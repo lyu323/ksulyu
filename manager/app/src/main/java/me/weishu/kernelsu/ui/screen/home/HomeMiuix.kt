@@ -47,6 +47,7 @@ import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.WarningLevel
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
+import me.weishu.kernelsu.ui.component.aurora.AuroraSectionTitle
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailCenterObstructionStart
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailTitleAlpha
 import me.weishu.kernelsu.ui.component.bottombar.miuixPageHorizontalInsets
@@ -171,13 +172,12 @@ fun HomePagerMiuix(
                             state = state,
                             actions = actions,
                         )
-                        AuroraInfoCard(
-                            systemInfo = state.systemInfo,
-                        )
-                        AuroraToolboxCard(
-                            state = state,
-                            actions = actions,
-                        )
+                        AuroraInfoCard(state = state)
+                        AuroraSectionTitle(title = stringResource(R.string.aurora_links_section))
+                        AuroraRepoCard(state = state, actions = actions)
+                        AuroraSectionTitle(title = stringResource(R.string.aurora_features_section))
+                        AuroraQuickActionsCard(actions = actions)
+                        AuroraBuiltinModulesCard(actions = actions)
                         SupportLinks(
                             onOpenUrl = actions.onOpenUrl,
                             modifier = Modifier.fillMaxWidth(),
