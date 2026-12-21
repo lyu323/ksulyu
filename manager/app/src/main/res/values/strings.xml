@@ -402,7 +402,7 @@
     <string name="aurora_upstream_repo_summary">tiann/KernelSU · source of this fork</string>
     <string name="aurora_repo_update_available">New version found: %1$d · tap to view the release</string>
     <string name="aurora_repo_up_to_date">Up to date</string>
-    <string name="aurora_repo_update_hint">Tap to check this repository's release channel</string>
+    <string name="aurora_repo_update_hint">Tap to check this repository\'s release channel</string>
     <string name="aurora_links_section">Repositories &amp; updates</string>
     <string name="aurora_features_section">More features</string>
     <string name="aurora_quick_title">Quick access</string>
