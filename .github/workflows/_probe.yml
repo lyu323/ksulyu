@@ -6,6 +6,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Collect environment
         run: |
           {
@@ -27,6 +28,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan env-probe
+          git rm -rf . >/dev/null 2>&1 || true
           git add env.txt -f
           git commit -m "probe"
           git push -f origin env-probe
