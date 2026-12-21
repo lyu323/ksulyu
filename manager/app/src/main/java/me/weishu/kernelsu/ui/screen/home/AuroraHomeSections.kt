@@ -61,8 +61,8 @@ private data class BuiltinModule(
     val icon: ImageVector,
 )
 
-private val builtinModules
-    @Composable get() = listOf(
+@Composable
+private fun builtinModules(): List<BuiltinModule> = listOf(
         BuiltinModule(
             title = stringResource(R.string.aurora_builtin_diag_title),
             summary = stringResource(R.string.aurora_builtin_diag_summary),
@@ -423,7 +423,6 @@ fun AuroraRepoCard(state: HomeUiState, actions: HomeActions) {
 @Composable
 private fun AuroraUpdateBanner(state: HomeUiState, actions: HomeActions) {
     val hasUpdate = state.hasUpdate
-    val version = state.latestVersionInfo
     val accent = if (hasUpdate) AuroraAmber else AuroraMint
     Box(
         modifier = Modifier
@@ -432,7 +431,7 @@ private fun AuroraUpdateBanner(state: HomeUiState, actions: HomeActions) {
             .clip(RoundedCornerShape(18.dp))
             .background(accent.copy(alpha = 0.12f))
             .clickable {
-                actions.onOpenUrl(if (hasUpdate && version.downloadUrl.isNotEmpty()) REPO_RELEASES else REPO_RELEASES)
+                actions.onOpenUrl(REPO_RELEASES)
             }
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
@@ -548,7 +547,7 @@ private fun AuroraQuickTile(
 fun AuroraBuiltinModulesCard(actions: HomeActions) {
     val context = LocalContext.current
     val copied = stringResource(R.string.aurora_builtin_copied)
-    val modules = builtinModules
+    val modules = builtinModules()
     AuroraGlassCard(contentPadding = 8.dp) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
