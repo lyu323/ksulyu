@@ -1,3 +1,9 @@
+> **Aurora fork（本仓库 `lyu323/ksulyu`）**：这是上游 KernelSU 的原始文档。
+> 本仓库改版说明、下载与 Release 直链见 [根目录 README](../README.md)，
+> 可直接下载 [可安装预览 APK](https://github.com/lyu323/ksulyu/releases/download/aurora-installable-20261221/KernelSU_Aurora_arm64-v8a_installable.apk)，
+> 或访问 [本仓库 Releases](https://github.com/lyu323/ksulyu/releases)。
+> 下方 "Latest release" 徽章指向**上游** tiann/KernelSU，不是本仓库的 Release。
+
 **English** | [Español](README_ES.md) | [简体中文](README_CN.md) | [繁體中文](README_TW.md) | [日本語](README_JP.md) | [한국어](README_KR.md) | [Polski](README_PL.md) | [Português (Brasil)](README_PT-BR.md) | [Türkçe](README_TR.md) | [Русский](README_RU.md) | [Tiếng Việt](README_VI.md) | [Indonesia](README_ID.md) | [עברית](README_IW.md) | [हिंदी](README_IN.md) | [Italiano](README_IT.md)
 
 # KernelSU

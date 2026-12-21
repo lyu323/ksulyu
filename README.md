@@ -1,0 +1,46 @@
+# KernelSU Aurora（lyu323/ksulyu）
+
+基于 [KernelSU v3.3.2](https://github.com/tiann/KernelSU) 的非官方改版：Aurora 极光玻璃首页、
+诊断报告复制/分享、独立签名与可复现发布链。包名仍为 `me.weishu.kernelsu`。
+
+> 上游英文文档见 [docs/README.md](docs/README.md)；中文说明见
+> [AURORA_README.zh-CN.md](AURORA_README.zh-CN.md)；改动清单见
+> [AURORA_CHANGES.md](AURORA_CHANGES.md)；发布与签名规范见 [DISTRIBUTION.md](DISTRIBUTION.md)。
+
+## 下载（Release 直链）
+
+| 包 | 说明 |
+| --- | --- |
+| [**可安装预览 APK**](https://github.com/lyu323/ksulyu/releases/download/aurora-installable-20261221/KernelSU_Aurora_arm64-v8a_installable.apk) | **推荐**。修掉 `-15` 安装错误，arm64-v8a |
+| [SHA256SUMS.txt](https://github.com/lyu323/ksulyu/releases/download/aurora-installable-20261221/SHA256SUMS.txt) | 校验值 |
+| [原 debug 预览包](https://github.com/lyu323/ksulyu/releases/download/debug-preview-20261220/KernelSU_Aurora_arm64-v8a_debug.apk) | 仅归档，系统安装器会报 `-15`，勿直接安装 |
+| [完整源码 ZIP](https://github.com/lyu323/ksulyu/releases/download/debug-preview-20261220/KernelSU-Aurora-source.zip) | 对应 `456a69b` |
+
+- [Releases 页面](https://github.com/lyu323/ksulyu/releases)（或 [最新 Release](https://github.com/lyu323/ksulyu/releases/latest)）
+- [预发布说明](https://github.com/lyu323/ksulyu/releases/tag/debug-preview-20261220) ·
+  [可安装版说明](https://github.com/lyu323/ksulyu/releases/tag/aurora-installable-20261221)
+
+**为什么之前装不上**：debug 变体由 AGP 注入 `android:testOnly="true"`，PackageManager 以
+`INSTALL_FAILED_TEST_ONLY (-15)` 拒绝，vivo/OriginOS 表现为「应用未安装：软件包似乎无效 /
+应用程序安装异常 (-15)」。`scripts/make_installable.py` 把二进制清单里该布尔值改为 false，
+再由 `.github/workflows/aurora-installable.yml` 对齐、重签并发布，载荷与来源 APK 完全一致。
+
+> 可安装包使用独立证书，与官方 KernelSU、原 debug 预览包均不同：
+> **先卸载同包名的管理器再安装**。安装管理器不等于获得 root；官方内核/LKM 不会自动信任
+> Aurora 证书，完整方案需要签名匹配的内核或 LKM。真机 root / 模块 / 授权尚未验证。
+
+## 仓库与发布链
+
+- `.github/workflows/aurora-build.yml`：完整正式发布链（固定证书 + 匹配证书的 LKM + 三 ABI ksud + Release）
+- `.github/workflows/aurora-installable.yml`：预览包 `-15` 修复与资产发布（可 `workflow_dispatch` 手动重跑）
+- `scripts/make_installable.py`：AXML `testOnly` 修补与 ZIP 重打包（纯 Python，无第三方依赖）
+- `repack_apk.py`：上游重打包工具，替换 `libksud.so`、strip、zipalign、重签
+
+标签发布需先在 Settings → Secrets and variables → Actions 配置 `KEYSTORE`、
+`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`；未配置时正式标签构建会主动失败，
+避免用一次性密钥发布正式版本。
+
+## 许可
+
+上游 KernelSU 为 GPL-3.0（`kernel/` 与 `uapi/` 目录为 GPL-2.0-only）。Aurora 继续按
+GPL-3.0 分发，并保留上游版权与许可声明；每次发布 APK 同时提供对应源码。

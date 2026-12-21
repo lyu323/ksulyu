@@ -89,6 +89,20 @@ KernelSU 内核/LKM 会校验管理器签名。Aurora 使用自己的证书后�
 
 公开仓库或源码 Release 是履行对应源码提供义务的一种方式。即使以后仓库转为私有，也不能拒绝已收到 APK 的用户依据 GPL 索取对应源码。
 
+## 3.5 预发布、下载直链与 -15 安装错误
+
+- 只有 Pre-release 时，`/releases/latest` 不会返回任何资产：请发布一个普通 Release，或在
+  README 中给出 `https://github.com/lyu323/ksulyu/releases/download/<tag>/<asset>` 固定直链。
+- 发布说明、README、AURORA_README.zh-CN.md 里的链接必须与真实资产名一致；
+  `gh release view <tag>` / REST API 的 assets 列表可用于核对，不要凭记忆写链接。
+- `assembleDebug` 产出的 APK 带 `android:testOnly="true"`，系统安装器会报
+  `INSTALL_FAILED_TEST_ONLY (-15)`（vivo/OriginOS 显示「软件包似乎无效」）。
+  对外提供预览包前，用 `scripts/make_installable.py` 修补二进制清单，
+  再 `zipalign -f 4` 与 `apksigner sign`；`.github/workflows/aurora-installable.yml`
+  把这套流程自动化并发布到 Release。
+- 修补/重签后证书会变化，发布说明需写明「先卸载同包名管理器再安装」，
+  并注明该包仅 arm64-v8a、安装不等于获取 root。
+
 ## 4. 设备完整内核包另行适配
 
 管理器 APK 可独立安装，但不能据此承诺获取 root。机型适配需要 `uname -r`、Android 版本、机型代号及设备内核源码/boot 镜像；详见 `AURORA_README.zh-CN.md` 第“完整内核适配”部分。

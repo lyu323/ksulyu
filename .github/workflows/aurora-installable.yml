@@ -1,0 +1,156 @@
+name: Aurora Installable Preview
+
+# 把 Gradle debug 预览包里的 android:testOnly="true" 去掉并重新签名，
+# 解决系统安装器 INSTALL_FAILED_TEST_ONLY (-15) / "软件包似乎无效"。
+# 不重新编译内核与 ksud，只做二进制清单修补 + 对齐 + 重签，产物仍为 arm64-v8a 预览包。
+on:
+  workflow_dispatch:
+    inputs:
+      source_tag:
+        description: '来源 Release 标签'
+        required: true
+        default: 'debug-preview-20261220'
+      source_asset:
+        description: '来源 APK 资产名'
+        required: true
+        default: 'KernelSU_Aurora_arm64-v8a_debug.apk'
+      release_tag:
+        description: '新 Release 标签（非预发布，使 /releases/latest 可用）'
+        required: true
+        default: 'aurora-installable-20261221'
+
+permissions:
+  contents: write
+
+jobs:
+  fix-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download source preview APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p input
+          gh release download "${{ inputs.source_tag }}" \
+            --repo "$GITHUB_REPOSITORY" --pattern "${{ inputs.source_asset }}" --dir input
+          ls -lh input
+
+      - name: Inspect and patch binary manifest
+        run: |
+          set -euo pipefail
+          SRC="input/${{ inputs.source_asset }}"
+          echo "== 原始清单 =="
+          python3 scripts/make_installable.py "$SRC" --check
+          python3 scripts/make_installable.py "$SRC" unsigned.apk
+          echo "== 补丁后清单（必须显示 false / 0）=="
+          python3 scripts/make_installable.py unsigned.apk --check
+
+      - name: Locate Android build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK"
+          mkdir -p "$SDK/build-tools"
+          BT="$(find "$SDK/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)"
+          if [ -z "$BT" ]; then
+            yes | sdkmanager --licenses >/dev/null 2>&1 || true
+            sdkmanager "build-tools;35.0.0"
+            BT="$SDK/build-tools/35.0.0"
+          fi
+          echo "BT=$BT" >> "$GITHUB_ENV"
+          echo "zipalign/apksigner: $BT"
+
+      - name: zipalign
+        run: "$BT/zipalign" -f 4 unsigned.apk aligned.apk
+
+      - name: Resolve signing key
+        env:
+          PROD_KEYSTORE: ${{ secrets.KEYSTORE }}
+          PROD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          PROD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          PROD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${PROD_KEYSTORE:-}" ]; then
+            printf '%s' "$PROD_KEYSTORE" | base64 --decode > signing.jks
+            echo "SIGN_PASS=$PROD_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "SIGN_KEYPASS=$PROD_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "SIGN_ALIAS=$PROD_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "SIGN_MODE=production" >> "$GITHUB_ENV"
+          else
+            # 与来源预览包 / 官方 KernelSU 证书不同：需先卸载旧管理器再安装
+            STORE="$(openssl rand -hex 24)"
+            keytool -genkeypair -keystore signing.jks -alias aurora-installable \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$STORE" -keypass "$STORE" \
+              -dname "CN=KernelSU Aurora Installable Preview, O=KernelSU Aurora, C=CN"
+            echo "SIGN_PASS=$STORE" >> "$GITHUB_ENV"
+            echo "SIGN_KEYPASS=$STORE" >> "$GITHUB_ENV"
+            echo "SIGN_ALIAS=aurora-installable" >> "$GITHUB_ENV"
+            echo "SIGN_MODE=ephemeral" >> "$GITHUB_ENV"
+          fi
+
+      - name: Sign and verify
+        run: |
+          set -euo pipefail
+          OUT="KernelSU_Aurora_arm64-v8a_installable.apk"
+          "$BT/apksigner" sign --ks signing.jks \
+            --ks-pass "pass:$SIGN_PASS" --key-pass "pass:$SIGN_KEYPASS" \
+            --ks-key-alias "$SIGN_ALIAS" \
+            --v1-signing-enabled true --v2-signing-enabled true \
+            --out "$OUT" aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs "$OUT"
+          python3 scripts/make_installable.py "$OUT" --check
+          sha256sum "$OUT" > SHA256SUMS.txt
+          echo "APK=$OUT" >> "$GITHUB_ENV"
+          ls -lh "$OUT"
+          cat SHA256SUMS.txt
+
+      - name: Write release notes
+        run: |
+          cat > RELEASE_BODY.md <<'EOF'
+          # Aurora arm64 可安装预览包
+
+          修复 `debug-preview-20261220` 预览包在 vivo / OriginOS 等系统安装器上
+          「应用未安装：软件包似乎无效 / 应用程序安装异常 (-15)」的问题。
+
+          原因：Gradle debug 变体由 AGP 注入 `android:testOnly="true"`，PackageManager
+          以 `INSTALL_FAILED_TEST_ONLY (-15)` 拒绝，系统安装器据此显示「软件包似乎无效」。
+          本包只把二进制清单里该布尔值改为 false，并对齐、重新签名；DEX、资源、
+          `libksud.so` 等载荷与来源预览包完全一致。
+
+          - 仅 arm64-v8a，包名 `me.weishu.kernelsu`，版本 `30000 / aurora-source`。
+          - 签名模式见构建日志（`ephemeral` 为独立临时证书）。证书与来源预览包、
+            官方 KernelSU 均不同，安装前需先卸载已有同包名管理器。
+          - 这只是管理器预览包：安装不等于获得 root，官方内核/LKM 不会自动信任
+            Aurora 证书；真机 root、模块与授权测试尚未完成。
+          - 校验值见 `SHA256SUMS.txt`；对应源码为本仓库 `main` 分支提交。
+
+          下载：`https://github.com/lyu323/ksulyu/releases/download/${{ inputs.release_tag }}/KernelSU_Aurora_arm64-v8a_installable.apk`
+          EOF
+
+      - name: Create stable release and upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.release_tag }}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file RELEASE_BODY.md
+          else
+            gh release create "$TAG" "$APK" SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Aurora arm64 installable preview (-15 fix)" \
+              --notes-file RELEASE_BODY.md
+          fi
+          # 旧预览页同步挂上可安装包，避免用户还去下不能装的 debug 包
+          gh release upload "${{ inputs.source_tag }}" "$APK" \
+            --repo "$GITHUB_REPOSITORY" --clobber || true
+          echo "下载直链：https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK"

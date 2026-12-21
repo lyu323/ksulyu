@@ -31,7 +31,23 @@
 
 ## 下载、安装与签名边界
 
-正式 Release 发布后，在仓库 **Releases** 页面下载 APK 和 `SHA256SUMS.txt`。测试构建可在 GitHub Actions Artifacts 下载。
+在 [Releases 页面](https://github.com/lyu323/ksulyu/releases) 下载；当前可用的直链：
+
+- 可安装预览 APK（arm64-v8a）：
+  `https://github.com/lyu323/ksulyu/releases/download/aurora-installable-20261221/KernelSU_Aurora_arm64-v8a_installable.apk`
+- 校验值：`https://github.com/lyu323/ksulyu/releases/download/aurora-installable-20261221/SHA256SUMS.txt`
+- 原 debug 预览包（归档，勿直接安装）：
+  `https://github.com/lyu323/ksulyu/releases/download/debug-preview-20261220/KernelSU_Aurora_arm64-v8a_debug.apk`
+
+只有预发布（Pre-release）时 `/releases/latest` 不会返回 APK，请使用上面的固定直链或
+[Releases 页面](https://github.com/lyu323/ksulyu/releases)；可安装版发布为普通 Release 后
+`/releases/latest` 才可用。测试构建可在 GitHub Actions Artifacts 下载。
+
+**安装报 `-15` /「软件包似乎无效」怎么办**：Gradle debug 变体会被 AGP 注入
+`android:testOnly="true"`，PackageManager 以 `INSTALL_FAILED_TEST_ONLY (-15)` 拒绝。
+不要反复点安装，改用上面的**可安装预览 APK**；它由
+`scripts/make_installable.py` 把二进制清单中的该布尔值改为 false 后重新对齐、重签，
+DEX / 资源 / `libksud.so` 与来源包一致。也可用 `adb install -t <debug.apk>` 强制安装调试包。
 
 不同签名的管理器不能直接覆盖安装：
 

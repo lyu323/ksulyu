@@ -55,6 +55,25 @@ This file records the manager changes made by the Aurora fork so that modified v
 - `.github/workflows/release.yml`
   - Skip the upstream manager release chain for tags containing `-aurora`, preventing official-certificate LKM assets from being mixed into an Aurora release.
 
+## Installability fix / 安装性修复（2026-12-21）
+
+vivo/OriginOS 安装 `debug-preview-20261220` 的 debug 预览 APK 时报
+「应用未安装：软件包似乎无效」「应用程序安装异常 (-15)」。根因是 AGP 给 debug 变体注入
+`android:testOnly="true"`，PackageManager 返回 `INSTALL_FAILED_TEST_ONLY (-15)`；
+同时仓库首页 README 使用上游 KernelSU 文档，缺少本仓库 Release 与 APK 直链，
+且只有 Pre-release 时 `/releases/latest` 无资产。
+
+新增 / 修改：
+
+- `scripts/make_installable.py`：解析二进制 AXML，把 `android:testOnly` 的
+  `TYPE_INT_BOOLEAN` 值改为 false（长度不变，保留 ZIP 条目偏移与对齐），
+  重算 CRC、移除旧签名文件并重写 APK；提供 `--check` 只读检查。
+- `.github/workflows/aurora-installable.yml`：下载来源预览 APK → 修补清单 → zipalign →
+  重签（优先使用签名 Secrets，否则独立临时证书）→ 校验 → 发布普通 Release 并同步上传
+  到来源 Release；不重新编译内核、ksud 或 DEX。
+- `README.md`（新建）、`docs/README.md`、`AURORA_README.zh-CN.md`、`DISTRIBUTION.md`：
+  补本仓库 Release 入口、固定下载直链、校验值、`-15` 原因与解决办法、预发布链接规则。
+
 ## Source correspondence / 源码对应
 
 The exact source for a distributed APK is identified by the Git tag and commit from which it was built. For tag builds, the workflow publishes `git archive HEAD` as the source ZIP. Users may also obtain the corresponding source from the public repository at that tag.
