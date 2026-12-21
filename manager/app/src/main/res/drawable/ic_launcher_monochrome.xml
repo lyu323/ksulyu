@@ -4,19 +4,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <group
-        android:scaleX="0.135"
-        android:scaleY="0.135">
+    <group android:scaleX="0.135" android:scaleY="0.135">
         <path
-            android:pathData="M 259 259 H 541 V 541 H 259 V 259 Z"
+            android:pathData="M 259 259 H 541 Q 559 259 559 277 V 523 Q 559 541 541 541 H 259 Q 241 541 241 523 V 277 Q 241 259 259 259 Z"
             android:strokeWidth="18"
             android:strokeColor="#000000" />
         <path
             android:fillColor="#000000"
-            android:pathData="M 257 257 H 407 V 407 H 257 V 257 Z" />
+            android:pathData="M 257 257 H 407 Q 420 257 420 270 V 407 Q 420 420 407 420 H 257 Q 244 420 244 407 V 270 Q 244 257 257 257 Z" />
         <path
             android:fillColor="#000000"
-            android:pathData="M 393 393 H 543 V 543 H 393 V 393 Z" />
+            android:pathData="M 393 393 H 543 Q 556 393 556 406 V 543 Q 556 556 543 556 H 393 Q 380 556 380 543 V 406 Q 380 393 393 393 Z" />
     </group>
 </vector>
