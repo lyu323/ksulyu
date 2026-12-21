@@ -17,6 +17,10 @@
 | [完整源码 ZIP](https://github.com/lyu323/ksulyu/releases/download/debug-preview-20261220/KernelSU-Aurora-source.zip) | 对应 `456a69b` |
 
 - [Releases 页面](https://github.com/lyu323/ksulyu/releases)（或 [最新 Release](https://github.com/lyu323/ksulyu/releases/latest)）
+- 备用下载通道（不经过 release-assets CDN，逐字节同 Release 资产）：
+  `https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/download/KernelSU_Aurora_arm64-v8a_installable.apk`
+  （由 `.github/workflows/sync-apk-to-repo.yml` 同步到 `apk-assets` 分支；`download/SHA256SUMS.txt` 为校验值）
+
 - [预发布说明](https://github.com/lyu323/ksulyu/releases/tag/debug-preview-20261220) ·
   [可安装版说明](https://github.com/lyu323/ksulyu/releases/tag/aurora-installable-20261221)
 
