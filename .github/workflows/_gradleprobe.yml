@@ -25,16 +25,21 @@ jobs:
           cd manager
           ./gradlew assembleRelease --no-daemon > ../gradle.log 2>&1
           echo "EXIT=$?" >> ../gradle.log
-          tail -n 80 ../gradle.log
-      - name: Push log
+          tail -n 60 ../gradle.log
+      - name: Publish log
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -e
+          cp gradle.log /tmp/gradle.log
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan gradle-probe
+          git checkout --orphan gradle-log
           git rm -rf . >/dev/null 2>&1 || true
-          cp /tmp/gradle.log gradle.log
-          cp gradle.log /tmp/gradle.log
-          git add gradle.log -f
-          git commit -m "gradle log"
-          git push -f origin gradle-probe
+          echo init > INIT.txt
+          git add INIT.txt
+          git commit -m init
+          git push -f origin gradle-log
+          CONTENT=$(base64 -w0 /tmp/gradle.log)
+          gh api --method PUT /repos/$GITHUB_REPOSITORY/contents/gradle.log -f message="gradle log" -f content="$CONTENT" -f branch="gradle-log"
