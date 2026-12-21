@@ -446,7 +446,7 @@ private fun AuroraUpdateBanner(state: HomeUiState, actions: HomeActions) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (hasUpdate) {
-                        stringResource(R.string.aurora_repo_update_available, version.versionCode)
+                        stringResource(R.string.aurora_repo_update_available, state.latestVersionInfo.versionCode)
                     } else {
                         stringResource(R.string.aurora_repo_up_to_date)
                     },
