@@ -53,7 +53,11 @@ internal suspend fun isDownloadAvailable(uri: Uri): Boolean = withContext(Dispat
 }
 
 suspend fun checkNewVersion(): LatestVersionInfo = runCatching {
-    val url = "https://api.github.com/repos/tiann/KernelSU/releases/latest"
+    // Aurora 使用独立签名与独立发布链：不能把上游 tiann/KernelSU 的 versionCode
+    // （例如 v3.3.2 的 32767）当作本管理器更新，否则会出现「发现新版本：32767」
+    // 误报，点击还会下载官方证书签名、无法覆盖安装的 APK。
+    // 这里只检查本仓库 Release；资产名不含 versionCode 时返回默认值（不提示升级）。
+    val url = "https://api.github.com/repos/lyu323/ksulyu/releases/latest"
     val request = Request.Builder().url(url).build()
     val json = ksuApp.updateHttpClient.newCall(request).readJson(timeoutMillis = 5_000)
     val changelog = json.optString("body")
