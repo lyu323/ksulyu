@@ -143,12 +143,15 @@ jobs:
           if [ -z "${ANDROID_HOME:-}" ]; then
             echo "ANDROID_HOME=${ANDROID_SDK_ROOT:?Android SDK is unavailable on this runner}" >> "$GITHUB_ENV"
           fi
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager \
-            "platforms;android-37.2" \
-            "build-tools;37.0.0" \
-            "ndk;30.0.16248370" \
-            "cmake;3.22.1"
+          # sdkmanager 不在 GitHub runner 的 PATH 里，必须用完整路径；
+          # 运行器通常已预装所需 SDK，安装失败不应阻断构建。
+          SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SM" || SM="$(command -v sdkmanager || true)"
+          if [ -n "$SM" ] && [ -x "$SM" ]; then
+            yes | "$SM" --licenses >/dev/null 2>&1 || true
+            "$SM" "platforms;android-37.2" "build-tools;37.0.0" \
+              "ndk;30.0.16248370" "cmake;3.22.1" || true
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -219,8 +222,11 @@ jobs:
           if [ -z "${ANDROID_HOME:-}" ]; then
             echo "ANDROID_HOME=${ANDROID_SDK_ROOT:?Android SDK is unavailable on this runner}" >> "$GITHUB_ENV"
           fi
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "build-tools;37.0.0"
+          SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SM" ]; then
+            yes | "$SM" --licenses >/dev/null 2>&1 || true
+            "$SM" "build-tools;37.0.0" || true
+          fi
 
       - name: Download manager APK
         uses: actions/download-artifact@v8
