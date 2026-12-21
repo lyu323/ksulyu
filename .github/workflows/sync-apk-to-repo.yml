@@ -1,0 +1,97 @@
+name: Sync Installable APK to Repo
+
+# 把已发布的可安装预览 APK 同步进仓库分支，提供不依赖 release-assets CDN 的
+# raw.githubusercontent.com 下载通道；同时验证清单无 testOnly、签名与校验值。
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: '来源 Release 标签'
+        required: true
+        default: 'aurora-installable-20261221'
+      asset_name:
+        description: '可安装 APK 资产名'
+        required: true
+        default: 'KernelSU_Aurora_arm64-v8a_installable.apk'
+      target_branch:
+        description: '同步目标分支'
+        required: true
+        default: 'apk-assets'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download installable APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dl
+          gh release download "${{ inputs.release_tag }}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "${{ inputs.asset_name }}" --dir dl
+          gh release download "${{ inputs.release_tag }}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern 'SHA256SUMS.txt' --dir dl || true
+          ls -lh dl
+          sha256sum "dl/${{ inputs.asset_name }}"
+
+      - name: Verify manifest, signature and checksums
+        run: |
+          set -euo pipefail
+          APK="dl/${{ inputs.asset_name }}"
+          echo "== AXML testOnly 检查（必须 0 处或值 0）=="
+          python3 scripts/make_installable.py "$APK" --check
+          echo "== 签名校验 =="
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BT="$(find "$SDK/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)"
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | head -n 20
+          "$BT/zipalign" -c -v 4 "$APK" | tail -n 2
+          if [ -f dl/SHA256SUMS.txt ]; then
+            (cd dl && sha256sum -c SHA256SUMS.txt)
+          fi
+
+      - name: Publish APK to distribution branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="dl/${{ inputs.asset_name }}"
+          BR="${{ inputs.target_branch }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan "$BR"
+          git rm -rf . >/dev/null 2>&1 || true
+          mkdir -p download
+          cp "$APK" "download/${{ inputs.asset_name }}"
+          [ -f dl/SHA256SUMS.txt ] && cp dl/SHA256SUMS.txt download/SHA256SUMS.txt
+          cat > download/README.md <<'EOF'
+          # 可安装预览 APK（仓库内分发通道）
+
+          本目录由 `.github/workflows/sync-apk-to-repo.yml` 从对应 Release 同步，
+          内容与 Release 资产逐字节一致，提供不依赖 release-assets CDN 的
+          `raw.githubusercontent.com` 下载通道。
+
+          推荐下载（本分支固定直链）：
+          `https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/download/KernelSU_Aurora_arm64-v8a_installable.apk`
+
+          Release 页面：`https://github.com/lyu323/ksulyu/releases/latest`
+
+          - 仅 arm64-v8a；证书与官方 KernelSU、原 debug 预览包不同，安装前需先卸载同包名管理器。
+          - 安装管理器不等于获得 root；官方内核/LKM 不会自动信任 Aurora 证书。
+          - 校验值见同目录 `SHA256SUMS.txt`。
+          EOF
+          git add -A
+          git commit -m "sync: 可安装预览 APK 入库（raw 下载通道）"
+          git push -f origin "$BR"
+          echo "完成：https://github.com/$GITHUB_REPOSITORY/tree/$BR/download"
