@@ -1,0 +1,30 @@
+name: Repo Probe
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Query plugin versions
+        run: |
+          {
+            echo "=== kotlin android plugin ==="
+            curl -sSL --max-time 30 https://plugins.gradle.org/m2/org/jetbrains/kotlin/android/org.jetbrains.kotlin.android.gradle.plugin/maven-metadata.xml | tail -60
+            echo "=== compose compiler plugin ==="
+            curl -sSL --max-time 30 https://plugins.gradle.org/m2/org/jetbrains/kotlin/plugin/compose/org.jetbrains.kotlin.plugin.compose.gradle.plugin/maven-metadata.xml | tail -40
+            echo "=== AGP ==="
+            curl -sSL --max-time 30 https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml | tail -40
+          } > repo.log 2>&1
+          cat repo.log
+      - name: Push log
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan repo-probe
+          git rm -rf . >/dev/null 2>&1 || true
+          git add repo.log -f
+          git commit -m "repo log"
+          git push -f origin repo-probe
