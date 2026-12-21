@@ -1,0 +1,106 @@
+name: Sync Production Release to Repo
+
+# 把正式发布链产出的 APK 与匹配证书 LKM 同步进 apk-assets 分支，
+# 提供不依赖 release-assets CDN 的 raw.githubusercontent.com 下载通道。
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: '正式 Release 标签'
+        required: true
+        default: 'v3.3.2-aurora.3'
+      apk_name:
+        description: 'APK 资产名'
+        required: true
+        default: 'KernelSU_Aurora_v3.3.2-aurora.3_30044-release.apk'
+      lkm_name:
+        description: '匹配证书 LKM 资产名'
+        required: true
+        default: 'lkm-aarch64-android12-5.10_kernelsu.ko'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download production assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dl
+          gh release download "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" \
+            --pattern "${{ inputs.apk_name }}" --dir dl
+          gh release download "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" \
+            --pattern "${{ inputs.lkm_name }}" --dir dl
+          gh release download "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'SHA256SUMS.txt' --dir dl
+          ls -lh dl
+
+      - name: Verify signature, manifest and checksums
+        env:
+          EXPECTED_CERT: 6b5e159bec47c3b9981fa920188f19f9002f7761ff3e0688e889b84d16f861d2
+        run: |
+          set -euo pipefail
+          APK="dl/${{ inputs.apk_name }}"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BT="$(find "$SDK/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)"
+          echo "== 签名与证书 =="
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee apksigner.txt
+          grep -qi "$EXPECTED_CERT" apksigner.txt
+          echo "证书哈希匹配 Aurora 固定发布证书"
+          echo "== 版本号（应大于 30000，避免「已安装相同版本」）=="
+          "$BT/aapt2" dump badging "$APK" | head -n 2
+          echo "== ZIP 完整性 =="
+          python3 -c "
+          import zipfile,sys
+          z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None
+          print('条目',len(z.infolist()))
+          print('三 ABI:',[n for n in z.namelist() if n.startswith('lib/') and n.endswith('libksud.so')])
+          " "$APK"
+          echo "== 校验值 =="
+          grep -E "(\Q${{ inputs.apk_name }}\E|\Q${{ inputs.lkm_name }}\E)" dl/SHA256SUMS.txt > dl/SELECTED_SHA256SUMS.txt
+          (cd dl && sha256sum -c SELECTED_SHA256SUMS.txt)
+
+      - name: Publish to apk-assets branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="dl/${{ inputs.apk_name }}"
+          LKM="dl/${{ inputs.lkm_name }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan apk-assets-sync
+          git rm -rf . >/dev/null 2>&1 || true
+          mkdir -p production
+          cp "$APK" "production/${{ inputs.apk_name }}"
+          cp "$LKM" "production/${{ inputs.lkm_name }}"
+          cp dl/SELECTED_SHA256SUMS.txt production/SHA256SUMS.txt
+          rm -rf dl
+          cat > production/README.md <<'EOF'
+          # 正式版资产（仓库内分发通道）
+
+          由 `.github/workflows/sync-production.yml` 从 `v3.3.2-aurora.3` Release 同步，
+          与 Release 资产逐字节一致，提供不依赖 release-assets CDN 的
+          `raw.githubusercontent.com` 下载通道。
+
+          - APK：`KernelSU_Aurora_v3.3.2-aurora.3_30044-release.apk`
+            （versionCode 30044，三 ABI，固定 Aurora 证书签名，Aurora 极光玻璃 UI）
+          - 匹配证书 LKM：`lkm-aarch64-android12-5.10_kernelsu.ko`
+            （内置 Aurora 证书哈希，供 iQOO Neo8 / android12-5.10 替换「越狱模式」的自定义 LKM）
+          - 校验值：`SHA256SUMS.txt`
+
+          原因与操作见仓库 `AURORA_CERT.md`、`AURORA_GAP.md`。
+          EOF
+          git add production
+          git commit -m "sync: 正式版 APK 与匹配证书 LKM 入库"
+          git push -f origin apk-assets-sync:apk-assets
+          echo "完成：https://github.com/$GITHUB_REPOSITORY/tree/apk-assets/production"
