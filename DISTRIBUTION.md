@@ -56,8 +56,8 @@ keystore 和密码必须另行安全备份；丢失后通常无法给已安装�
 配置完成并推送 `main` 分支后，执行：
 
 ```bash
-git tag v3.3.2-aurora.1
-git push origin v3.3.2-aurora.1
+git tag v3.3.2-aurora.3
+git push origin v3.3.2-aurora.3
 ```
 
 在 GitHub 仓库的 **Actions → Aurora Manager Build** 查看构建。成功后：
@@ -100,9 +100,11 @@ KernelSU 内核/LKM 会校验管理器签名。Aurora 使用自己的证书后�
   对外提供预览包前，用 `scripts/make_installable.py` 修补二进制清单，
   再 `zipalign -f 4` 与 `apksigner sign`；`.github/workflows/aurora-installable.yml`
   把这套流程自动化并发布到 Release。
-- `.github/workflows/sync-apk-to-repo.yml` 把可安装 APK 同步到 `apk-assets` 分支的
-  `download/`，提供 `raw.githubusercontent.com` 备用直链；Release 资产与分支文件
-  SHA-256 必须一致，发布说明、README 与中文说明应同时给出该直链。
+- `.github/workflows/sync-apk-to-repo.yml` 把预览 APK 同步到 `apk-assets` 分支的
+  `download/`；`.github/workflows/sync-production.yml` 把正式版 APK 与匹配证书 LKM
+  同步到同一分支的 `production/`，提供 `raw.githubusercontent.com` 备用直链。
+  Release 资产与分支文件 SHA-256 必须一致，发布说明、README 与中文说明应同时给出
+  当前有效的直链（现为 `production/`）。
 - 修补/重签后证书会变化，发布说明需写明「先卸载同包名管理器再安装」，
   并注明该包仅 arm64-v8a、安装不等于获取 root。
 
