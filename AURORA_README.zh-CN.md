@@ -62,6 +62,17 @@ DEX / 资源 / `libksud.so` 与来源包一致。也可用 `adb install -t <debu
 
 没有匹配的内核支持时，管理器可以安装、打开并显示诊断信息，但不代表设备已经获得 root。
 
+
+## 本版更新与「没有超级用户」说明
+
+- 换成全新「Aurora Core」自适应图标；修掉「发现新版本：32767」误报（那取自上游
+  `KernelSU_v3.3.2_32767-release.apk`，官方证书的 APK 不能作为 Aurora 升级包）。
+- 超级用户、模块、App Profile 等页面**都在**，没有删减；但它们的数据来自与管理器
+  证书匹配的内核驱动。诊断报告显示 `KernelSU: not installed` 时列表必然为空，
+  面具（Magisk）也不会出现授权请求。提权日志末尾 `EXPLOIT FAILED: TIMEOUT`
+  说明内核模块 bootstrap 超时，提权并未真正成功 —— 这需要匹配证书的 LKM/内核，
+  不是更换图标或补 UI 页面能解决的。完整清单见 [AURORA_GAP.md](AURORA_GAP.md)。
+
 ## 从源码构建
 
 完整构建请直接参考 `.github/workflows/aurora-build.yml`。只执行 Gradle 并不等同于生成完整发行 APK：`ksud` 还需要对应 KMI 的 LKM 和 `ksuinit`，最终 APK 也需要重打包与签名。
