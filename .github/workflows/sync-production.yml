@@ -54,7 +54,7 @@ jobs:
           BT="$(find "$SDK/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)"
           echo "== 签名与证书 =="
           "$BT/apksigner" verify --verbose --print-certs "$APK" | tee apksigner.txt
-          grep -qi "$EXPECTED_CERT" apksigner.txt
+          sed "s/://g" apksigner.txt | grep -qi "$EXPECTED_CERT"
           echo "证书哈希匹配 Aurora 固定发布证书"
           echo "== 版本号（应大于 30000，避免「已安装相同版本」）=="
           "$BT/aapt2" dump badging "$APK" | head -n 2
@@ -66,7 +66,8 @@ jobs:
           print('三 ABI:',[n for n in z.namelist() if n.startswith('lib/') and n.endswith('libksud.so')])
           " "$APK"
           echo "== 校验值 =="
-          grep -E "(\Q${{ inputs.apk_name }}\E|\Q${{ inputs.lkm_name }}\E)" dl/SHA256SUMS.txt > dl/SELECTED_SHA256SUMS.txt
+          grep -F "${{ inputs.apk_name }}" dl/SHA256SUMS.txt > dl/SELECTED_SHA256SUMS.txt
+          grep -F "${{ inputs.lkm_name }}" dl/SHA256SUMS.txt >> dl/SELECTED_SHA256SUMS.txt
           (cd dl && sha256sum -c SELECTED_SHA256SUMS.txt)
 
       - name: Publish to apk-assets branch
