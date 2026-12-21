@@ -1,0 +1,17 @@
+name: Env Probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print environment
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "--- build-tools ---"; ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
+          echo "--- platforms ---"; ls "$ANDROID_HOME/platforms" 2>/dev/null || true
+          echo "--- ndk ---"; ls "$ANDROID_HOME/ndk" 2>/dev/null || true
+          echo "--- cmdline-tools ---"; ls -R "$ANDROID_HOME/cmdline-tools" 2>/dev/null | head -20 || true
+          echo "--- sdkmanager ---"; command -v sdkmanager || echo NONE
+          echo "--- java ---"; java -version 2>&1 | head -3
+          echo "--- cmake ---"; ls "$ANDROID_HOME/cmake" 2>/dev/null || true
