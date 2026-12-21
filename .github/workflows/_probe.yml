@@ -1,17 +1,32 @@
 name: Env Probe
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Print environment
+      - name: Collect environment
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          echo "--- build-tools ---"; ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
-          echo "--- platforms ---"; ls "$ANDROID_HOME/platforms" 2>/dev/null || true
-          echo "--- ndk ---"; ls "$ANDROID_HOME/ndk" 2>/dev/null || true
-          echo "--- cmdline-tools ---"; ls -R "$ANDROID_HOME/cmdline-tools" 2>/dev/null | head -20 || true
-          echo "--- sdkmanager ---"; command -v sdkmanager || echo NONE
-          echo "--- java ---"; java -version 2>&1 | head -3
-          echo "--- cmake ---"; ls "$ANDROID_HOME/cmake" 2>/dev/null || true
+          {
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+            echo "=== build-tools ==="; ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
+            echo "=== platforms ==="; ls "$ANDROID_HOME/platforms" 2>/dev/null || true
+            echo "=== ndk ==="; ls "$ANDROID_HOME/ndk" 2>/dev/null || true
+            echo "=== cmdline-tools ==="; find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -name sdkmanager 2>/dev/null || true
+            echo "=== sdkmanager PATH ==="; command -v sdkmanager || echo NONE
+            echo "=== cmake ==="; ls "$ANDROID_HOME/cmake" 2>/dev/null || true
+            echo "=== java ==="; java -version 2>&1 | head -3
+            echo "=== gradle ==="; command -v gradle || echo NONE
+            echo "=== env PATH ==="; echo "$PATH"
+          } > env.txt 2>&1
+          cat env.txt
+      - name: Push report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan env-probe
+          git add env.txt -f
+          git commit -m "probe"
+          git push -f origin env-probe
