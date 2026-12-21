@@ -70,7 +70,7 @@ jobs:
           " "$APK"
             echo "== 校验值 =="
             grep -F "${{ inputs.apk_name }}" dl/SHA256SUMS.txt > dl/SELECTED_SHA256SUMS.txt
-            grep -F "${{ inputs.lkm_name }}" dl/SHA256SUMS.txt >> dl/SELECTED_SHA256SUMS.txt
+            grep -F "${{ inputs.lkm_name }}" dl/SHA256SUMS.txt | sed 's#\./kernel-assets/lkm/##' >> dl/SELECTED_SHA256SUMS.txt
             (cd dl && sha256sum -c SELECTED_SHA256SUMS.txt)
             echo "== 下载文件大小 =="
             stat -c '%n %s' "$APK" "$LKM"
