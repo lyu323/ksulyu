@@ -72,6 +72,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan "$BR"
           git rm -rf . >/dev/null 2>&1 || true
+          rm -rf dl
           mkdir -p download
           cp "$APK" "download/${{ inputs.asset_name }}"
           [ -f dl/SHA256SUMS.txt ] && cp dl/SHA256SUMS.txt download/SHA256SUMS.txt
@@ -91,7 +92,7 @@ jobs:
           - 安装管理器不等于获得 root；官方内核/LKM 不会自动信任 Aurora 证书。
           - 校验值见同目录 `SHA256SUMS.txt`。
           EOF
-          git add -A
+          git add download
           git commit -m "sync: 可安装预览 APK 入库（raw 下载通道）"
           git push -f origin "$BR"
           echo "完成：https://github.com/$GITHUB_REPOSITORY/tree/$BR/download"
