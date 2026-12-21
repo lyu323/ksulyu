@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.BuildConfig
+import me.weishu.kernelsu.R
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.data.repository.SettingsRepository
 import me.weishu.kernelsu.data.repository.SettingsRepositoryImpl
@@ -45,7 +46,13 @@ class HomeViewModel(
     fun refresh() {
         viewModelScope.launch {
             val baseState = withContext(Dispatchers.IO) { buildState() }
-            _uiState.update { baseState.copy(latestVersionInfo = it.latestVersionInfo) }
+            _uiState.update {
+                baseState.copy(
+                    latestVersionInfo = it.latestVersionInfo,
+                    updateChecking = it.updateChecking,
+                    updateCheckMessage = it.updateCheckMessage,
+                )
+            }
             if (!baseState.checkUpdateEnabled || updateCheckInProgress ||
                 SystemClock.elapsedRealtime() < nextUpdateCheckAt
             ) return@launch
@@ -62,6 +69,29 @@ class HomeViewModel(
                 nextUpdateCheckAt = SystemClock.elapsedRealtime() + interval
             } finally {
                 updateCheckInProgress = false
+            }
+        }
+    }
+
+    /** 手动检查本仓库 Release（不受节流间隔限制）。 */
+    fun checkUpdateNow() {
+        if (updateCheckInProgress) return
+        updateCheckInProgress = true
+        _uiState.update { it.copy(updateChecking = true, updateCheckMessage = null) }
+        viewModelScope.launch {
+            try {
+                val info = checkNewVersion()
+                val message = when {
+                    info.versionCode <= 0 -> ksuApp.getString(R.string.aurora_check_result_failed)
+                    info.versionCode > _uiState.value.currentManagerVersionCode ->
+                        ksuApp.getString(R.string.aurora_check_result_new, info.versionCode)
+                    else -> ksuApp.getString(R.string.aurora_check_result_latest)
+                }
+                _uiState.update { it.copy(latestVersionInfo = info, updateCheckMessage = message) }
+                nextUpdateCheckAt = SystemClock.elapsedRealtime() + UPDATE_CHECK_INTERVAL_MILLIS
+            } finally {
+                updateCheckInProgress = false
+                _uiState.update { it.copy(updateChecking = false) }
             }
         }
     }
