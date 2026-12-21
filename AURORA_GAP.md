@@ -38,16 +38,23 @@
 
 | 项目 | 状态与原因 |
 | --- | --- |
-| 与 Aurora 证书匹配的 GKI LKM / 内核 | 缺失。官方预编译内核内置上游证书，不信任 Aurora；需要 `uname -r`、KMI、机型内核源码或 boot 镜像重新编译/刷写 |
-| 三 ABI 完整 `ksud` + 正式签名发行版 | 缺失。需在 Actions 配置 `KEYSTORE`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD` 四个 Secrets 后打 `-aurora` 标签 |
-| 固定发布证书 | 预览包用一次性/独立证书，不同批次不能覆盖升级；长期维护需安全备份 keystore |
+| 与 Aurora 证书匹配的 GKI LKM / 内核 | **已产出**：`v3.3.2-aurora.1` Release 提供内置 Aurora 证书哈希的各 KMI LKM（本机为 `lkm-android12-5.10_kernelsu.ko`）；需在设备上替换「越狱模式」当前加载的 `dfroot.ko`，见 `AURORA_CERT.md` |
+| 三 ABI 完整 `ksud` + 正式签名发行版 | **已产出**：`aurora-build.yml` 完整链构建，含上游 v3.3.2 管理器全部代码 + Aurora UI |
+| 固定发布证书 | **已配置**：`manager-cert.der` + 4 个 Actions Secrets，后续版本同证书可覆盖升级 |
 | 真机 root / 模块 / 授权验证 | 未完成。只做了本地编译、AXML/dex/ZIP 校验、v1/v2/v3 签名与 zipalign 校验 |
 | 上游版本号的跨仓库升级 | 已主动移除：Aurora 与官方签名体系不同，官方 APK 不能作为本管理器升级包 |
 | 设备内核适配（iQOO Neo8 / Android 16 / 5.10 GKI） | 不在本仓库范围：需要设备内核源码、boot/init_boot 分区备份与 KMI 匹配的 LKM |
 
-## 四、落地顺序建议
+## 四、为什么官方管理器能显示超级用户
 
-1. 安装本仓库可安装预览 APK（新图标版），确认界面与诊断信息正常。
+见 [AURORA_CERT.md](AURORA_CERT.md)：内核 `is_manager_apk()` 用 `EXPECTED_HASH`
+校验管理器 v2 签名证书；设备「越狱模式」的自定义 LKM 内置官方证书，故官方
+v3.3.2 管理器被 `crown_manager()` 授信，Aurora 旧证书则被拒。这是证书信任问题，
+不是缺页面/缺代码；合并官方代码不会改变结果。修复靠**匹配证书的 LKM** 而非改 UI。
+
+## 五、落地顺序建议
+
+1. 安装正式版 APK（Aurora Core 图标 + 图4 极光玻璃 UI），确认界面与诊断信息正常。
 2. 若目标是获得 root：先按设备内核版本构建与当前管理器证书匹配的 LKM/内核，
    再刷入并验证 `KernelSU: installed` 与内核 API 版本。
 3. 配置签名 Secrets 后用 `aurora-build.yml` 产出三 ABI 正式版，之后版本即可同证书覆盖升级。
