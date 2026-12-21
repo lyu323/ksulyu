@@ -10,12 +10,15 @@ jobs:
       - name: Query plugin versions
         run: |
           {
-            echo "=== kotlin android plugin ==="
-            curl -sSL --max-time 30 https://plugins.gradle.org/m2/org/jetbrains/kotlin/android/org.jetbrains.kotlin.android.gradle.plugin/maven-metadata.xml | tail -60
-            echo "=== compose compiler plugin ==="
-            curl -sSL --max-time 30 https://plugins.gradle.org/m2/org/jetbrains/kotlin/plugin/compose/org.jetbrains.kotlin.plugin.compose.gradle.plugin/maven-metadata.xml | tail -40
-            echo "=== AGP ==="
-            curl -sSL --max-time 30 https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml | tail -40
+            for u in \
+             "https://plugins.gradle.org/m2/org/jetbrains/kotlin/android/org.jetbrains.kotlin.android.gradle.plugin/2.5.0/org.jetbrains.kotlin.android.gradle.plugin-2.5.0.pom" \
+             "https://plugins.gradle.org/m2/org/jetbrains/kotlin/android/org.jetbrains.kotlin.android.gradle.plugin/maven-metadata.xml" \
+             "https://repo1.maven.org/maven2/org/jetbrains/kotlin/android/org.jetbrains.kotlin.android.gradle.plugin/2.5.0/org.jetbrains.kotlin.android.gradle.plugin-2.5.0.pom" \
+             "https://plugins.gradle.org/m2/org/jetbrains/kotlin/android/org.jetbrains.kotlin.android.gradle.plugin/2.4.21/org.jetbrains.kotlin.android.gradle.plugin-2.4.21.pom"; do
+               echo "URL $u"
+               curl -sSL --max-time 30 -o /tmp/x -w "  code=%{http_code} size=%{size_download}\n" "$u"
+               head -c 300 /tmp/x; echo
+            done
           } > repo.log 2>&1
           cat repo.log
       - name: Push log
