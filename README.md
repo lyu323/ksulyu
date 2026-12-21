@@ -19,8 +19,9 @@
 
 - [Releases 页面](https://github.com/lyu323/ksulyu/releases)（或 [最新 Release](https://github.com/lyu323/ksulyu/releases/latest)）
 - 备用下载通道（不经过 release-assets CDN，逐字节同 Release 资产）：
-  `https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/download/KernelSU_Aurora_arm64-v8a_installable.apk`
-  （由 `.github/workflows/sync-apk-to-repo.yml` 同步到 `apk-assets` 分支；`download/SHA256SUMS.txt` 为校验值）
+  `https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/KernelSU_Aurora_v3.3.2-aurora.3_30044-release.apk`、`https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/lkm-aarch64-android12-5.10_kernelsu.ko`
+  （由 `.github/workflows/sync-production.yml` 同步到 `apk-assets` 分支 `production/`；
+   同目录 `SHA256SUMS.txt` 为校验值）
 
 - [正式版说明](https://github.com/lyu323/ksulyu/releases/tag/v3.3.2-aurora.3) ·
   [预发布说明](https://github.com/lyu323/ksulyu/releases/tag/debug-preview-20261220)
