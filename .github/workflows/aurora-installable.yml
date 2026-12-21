@@ -107,11 +107,34 @@ jobs:
             --v1-signing-enabled true --v2-signing-enabled true \
             --out "$OUT" aligned.apk
           "$BT/apksigner" verify --verbose --print-certs "$OUT"
+          "$BT/zipalign" -c -v 4 "$OUT" | tail -n 3
           python3 scripts/make_installable.py "$OUT" --check
           sha256sum "$OUT" > SHA256SUMS.txt
           echo "APK=$OUT" >> "$GITHUB_ENV"
           ls -lh "$OUT"
           cat SHA256SUMS.txt
+
+      - name: Verify payload parity with source APK
+        run: |
+          python3 - "input/${{ inputs.source_asset }}" "$APK" <<'PY'
+          import sys, zipfile
+          a, b = zipfile.ZipFile(sys.argv[1]), zipfile.ZipFile(sys.argv[2])
+          ia = {i.filename: i for i in a.infolist()}
+          ib = {i.filename: i for i in b.infolist()}
+          def is_sig(n):
+              return n.startswith("META-INF/") and (
+                  n.upper().endswith((".SF", ".RSA", ".DSA", ".EC")) or n.endswith("MANIFEST.MF"))
+          assert all(is_sig(n) for n in set(ia) - set(ib)), "丢失了非签名条目"
+          assert all(is_sig(n) for n in set(ib) - set(ia)), "新增了意外条目"
+          for n in sorted(set(ia) & set(ib)):
+              x, y = ia[n], ib[n]
+              assert x.file_size == y.file_size, f"{n} 解压大小不一致"
+              assert x.compress_type == y.compress_type, f"{n} 压缩方式被改"
+              if n == "AndroidManifest.xml" or is_sig(n):
+                  continue  # 清单被修补、签名文件被重新生成
+              assert x.CRC == y.CRC, f"{n} 载荷 CRC 不一致"
+          print("载荷校验通过：%d 个条目逐一比对，仅 AndroidManifest.xml 被修补" % len(ia))
+          PY
 
       - name: Write release notes
         run: |
