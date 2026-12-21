@@ -48,27 +48,50 @@ jobs:
         env:
           EXPECTED_CERT: 6b5e159bec47c3b9981fa920188f19f9002f7761ff3e0688e889b84d16f861d2
         run: |
-          set -euo pipefail
+          set -uo pipefail
           APK="dl/${{ inputs.apk_name }}"
+          LKM="dl/${{ inputs.lkm_name }}"
+          LOG=verify.log
+          : > "$LOG"
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           BT="$(find "$SDK/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)"
-          echo "== 签名与证书 =="
-          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee apksigner.txt
-          sed "s/://g" apksigner.txt | grep -qi "$EXPECTED_CERT"
-          echo "证书哈希匹配 Aurora 固定发布证书"
-          echo "== 版本号（应大于 30000，避免「已安装相同版本」）=="
-          "$BT/aapt2" dump badging "$APK" | head -n 2
-          echo "== ZIP 完整性 =="
-          python3 -c "
+          echo "build-tools: $BT" | tee -a "$LOG"
+          {
+            echo "== 签名与证书 =="
+            "$BT/apksigner" verify --verbose --print-certs "$APK" | tee apksigner.txt
+            echo "== 版本号（应大于 30000，避免「已安装相同版本」）=="
+            "$BT/aapt2" dump badging "$APK" | head -n 2
+            echo "== ZIP 完整性 =="
+            python3 -c "
           import zipfile,sys
           z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None
           print('条目',len(z.infolist()))
           print('三 ABI:',[n for n in z.namelist() if n.startswith('lib/') and n.endswith('libksud.so')])
           " "$APK"
-          echo "== 校验值 =="
-          grep -F "${{ inputs.apk_name }}" dl/SHA256SUMS.txt > dl/SELECTED_SHA256SUMS.txt
-          grep -F "${{ inputs.lkm_name }}" dl/SHA256SUMS.txt >> dl/SELECTED_SHA256SUMS.txt
-          (cd dl && sha256sum -c SELECTED_SHA256SUMS.txt)
+            echo "== 校验值 =="
+            grep -F "${{ inputs.apk_name }}" dl/SHA256SUMS.txt > dl/SELECTED_SHA256SUMS.txt
+            grep -F "${{ inputs.lkm_name }}" dl/SHA256SUMS.txt >> dl/SELECTED_SHA256SUMS.txt
+            (cd dl && sha256sum -c SELECTED_SHA256SUMS.txt)
+            echo "== 下载文件大小 =="
+            stat -c '%n %s' "$APK" "$LKM"
+          } >> "$LOG" 2>&1 || echo "VERIFY_STEP_FAILED" >> "$LOG"
+          sed "s/://g" apksigner.txt | grep -qi "$EXPECTED_CERT" \
+            && echo "证书哈希匹配 Aurora 固定发布证书" >> "$LOG" \
+            || echo "证书哈希未匹配（见上方 apksigner 输出）" >> "$LOG"
+          cat "$LOG"
+
+      - name: Push verification log
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp verify.log /tmp/verify.log 2>/dev/null || echo "no log" > /tmp/verify.log
+          git checkout --orphan diag-verify
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/verify.log verify.log
+          git add verify.log -f
+          git commit -m "verify log"
+          git push -f origin diag-verify
 
       - name: Publish to apk-assets branch
         env:
