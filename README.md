@@ -33,6 +33,15 @@
 > **先卸载同包名的管理器再安装**。安装管理器不等于获得 root；官方内核/LKM 不会自动信任
 > Aurora 证书，完整方案需要签名匹配的内核或 LKM。真机 root / 模块 / 授权尚未验证。
 
+
+## 本版更新（Aurora Core 图标版）
+
+- 全新「Aurora Core」自适应图标（预览见 Release 资产的 `Aurora_Core_Icon_Preview.png`）。
+- 修掉「发现新版本：32767，点击升级」误报：那是上游 `KernelSU_v3.3.2_32767-release.apk`
+  的官方版本号，不是 Aurora 更新；现在更新检查指向本仓库 Release。
+- 与上游的完整差异、已保留功能与尚未纳入项见 [AURORA_GAP.md](AURORA_GAP.md)。
+- 本版证书变更：安装前需先卸载同包名管理器。
+
 ## 仓库与发布链
 
 - `.github/workflows/aurora-build.yml`：完整正式发布链（固定证书 + 匹配证书的 LKM + 三 ABI ksud + Release）
