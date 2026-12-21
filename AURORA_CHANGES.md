@@ -74,6 +74,24 @@ vivo/OriginOS 安装 `debug-preview-20261220` 的 debug 预览 APK 时报
 - `README.md`（新建）、`docs/README.md`、`AURORA_README.zh-CN.md`、`DISTRIBUTION.md`：
   补本仓库 Release 入口、固定下载直链、校验值、`-15` 原因与解决办法、预发布链接规则。
 
+
+## Icon and update-check fixes / 图标与更新检查修复（2026-12-21 第二轮）
+
+- `manager/app/src/main/res/drawable/ic_launcher_foreground.xml`、
+  `ic_launcher_aurora_background.xml`、`ic_launcher_monochrome.xml`：
+  全新「Aurora Core / 极光晶核」自适应图标 —— 深蓝到靛紫渐变、两枚错位叠放的
+  薄荷青/亮青圆角晶体、环绕极光弧带、重叠高光与星点；单色主题图标同步重绘。
+  `mipmap-anydpi/ic_launcher.xml` 的 background/foreground/monochrome 引用不变。
+- `manager/app/src/main/java/me/weishu/kernelsu/ui/util/Downloader.kt`：
+  「发现新版本：32767」误报修复。原逻辑从上游 `tiann/KernelSU` 最新 Release 的
+  `KernelSU_v3.3.2_32767-release.apk` 解析出官方 versionCode 32767，大于 Aurora 的
+  30000 即提示升级，且点击会下载官方证书 APK。改为检查本仓库 `lyu323/ksulyu`
+  Release；资产名不匹配版本正则时不提示升级，杜绝跨签名误升级。
+- 交付 APK 以二进制补丁方式同步：只替换 4 个图标 AXML 与 `classes9.dex` 内
+  1 处等长 URL 常量（重算 dex checksum / SHA-1），DEX 字节码、`libksud.so`、
+  `resources.arsc`、清单与权限逐条保持不变，再 zipalign + 重签并完整校验。
+- `AURORA_GAP.md`：新增「与上游 v3.3.2 的差异 / 已纳入 / 尚未纳入」完整清单。
+
 ## Source correspondence / 源码对应
 
 The exact source for a distributed APK is identified by the Git tag and commit from which it was built. For tag builds, the workflow publishes `git archive HEAD` as the source ZIP. Users may also obtain the corresponding source from the public repository at that tag.
