@@ -387,7 +387,7 @@
     <string name="script_param_below_min">Must be at least %d</string>
     <string name="script_param_above_max">Must be at most %d</string>
     <string name="script_param_invalid">Invalid value</string>
-    <string name="aurora_device_section">Device & security</string>
+    <string name="aurora_device_section">Device &amp; security</string>
     <string name="aurora_device_section_summary">Versions, kernel, device and runtime status</string>
     <string name="aurora_copy_report_short">Copy report</string>
     <string name="aurora_repo_title">Repository & updates</string>
