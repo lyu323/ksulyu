@@ -67,7 +67,8 @@ jobs:
           echo "zipalign/apksigner: $BT"
 
       - name: zipalign
-        run: "$BT/zipalign" -f 4 unsigned.apk aligned.apk
+        run: |
+          "$BT/zipalign" -f 4 unsigned.apk aligned.apk
 
       - name: Resolve signing key
         env:
