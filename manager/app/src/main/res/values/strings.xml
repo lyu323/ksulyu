@@ -390,7 +390,7 @@
     <string name="aurora_device_section">Device &amp; security</string>
     <string name="aurora_device_section_summary">Versions, kernel, device and runtime status</string>
     <string name="aurora_copy_report_short">Copy report</string>
-    <string name="aurora_repo_title">Repository & updates</string>
+    <string name="aurora_repo_title">Repository &amp; updates</string>
     <string name="aurora_repo_subtitle">Aurora releases, update checks and official upstream</string>
     <string name="aurora_my_repo">My repository</string>
     <string name="aurora_my_releases">My releases</string>
@@ -403,7 +403,7 @@
     <string name="aurora_repo_update_available">New version found: %1$d · tap to view the release</string>
     <string name="aurora_repo_up_to_date">Up to date</string>
     <string name="aurora_repo_update_hint">Tap to check this repository's release channel</string>
-    <string name="aurora_links_section">Repositories & updates</string>
+    <string name="aurora_links_section">Repositories &amp; updates</string>
     <string name="aurora_features_section">More features</string>
     <string name="aurora_quick_title">Quick access</string>
     <string name="aurora_quick_subtitle">Jump straight to the manager features you use most</string>
