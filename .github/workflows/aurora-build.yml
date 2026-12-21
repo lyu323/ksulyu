@@ -1,0 +1,438 @@
+name: Aurora Manager Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*-aurora*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aurora-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare-signing:
+    name: Prepare signing and manager certificate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.signing.outputs.mode }}
+      expected_size: ${{ steps.signing.outputs.expected_size }}
+      expected_hash: ${{ steps.signing.outputs.expected_hash }}
+      # These are populated only for a one-off manual-build key. Production
+      # keystore material and passwords are read directly from Secrets below.
+      keystore: ${{ steps.signing.outputs.keystore }}
+      keystore_password: ${{ steps.signing.outputs.keystore_password }}
+      key_password: ${{ steps.signing.outputs.key_password }}
+      key_alias: ${{ steps.signing.outputs.key_alias }}
+    steps:
+      - name: Resolve release key or create an ephemeral CI key
+        id: signing
+        shell: bash
+        env:
+          PROD_KEYSTORE: ${{ secrets.KEYSTORE }}
+          PROD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          PROD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          PROD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "${PROD_KEYSTORE:-}" ]; then
+            : "${PROD_KEYSTORE_PASSWORD:?KEYSTORE_PASSWORD secret is required}"
+            : "${PROD_KEY_ALIAS:?KEY_ALIAS secret is required}"
+            : "${PROD_KEY_PASSWORD:?KEY_PASSWORD secret is required}"
+            printf '%s' "$PROD_KEYSTORE" | base64 --decode > signing.jks
+            STORE_PASS="$PROD_KEYSTORE_PASSWORD"
+            KEY_PASS="$PROD_KEY_PASSWORD"
+            ALIAS="$PROD_KEY_ALIAS"
+            echo "mode=production" >> "$GITHUB_OUTPUT"
+          else
+            if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+              echo "::error::Tag releases require KEYSTORE, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD secrets. A tag must not be signed with a one-off key."
+              exit 1
+            fi
+            STORE_PASS="$(openssl rand -hex 32)"
+            KEY_PASS="$STORE_PASS"
+            ALIAS="aurora-ci"
+            keytool -genkeypair \
+              -keystore signing.jks -alias "$ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=KernelSU Aurora CI, O=KernelSU Aurora, C=CN"
+            {
+              echo "mode=ephemeral"
+              echo "keystore=$(base64 -w 0 signing.jks)"
+              echo "keystore_password=$STORE_PASS"
+              echo "key_password=$KEY_PASS"
+              echo "key_alias=$ALIAS"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+          keytool -exportcert \
+            -alias "$ALIAS" \
+            -keystore signing.jks \
+            -storepass "$STORE_PASS" \
+            -file manager-cert.der
+
+          SIZE_DEC="$(stat -c%s manager-cert.der)"
+          if [ "$SIZE_DEC" -gt 1024 ]; then
+            echo "::error::Manager certificate is $SIZE_DEC bytes; KernelSU accepts at most 1024 bytes. Use an RSA-2048 key without a long certificate chain."
+            exit 1
+          fi
+          SIZE_HEX="$(printf '0x%04x' "$SIZE_DEC")"
+          HASH="$(sha256sum manager-cert.der | cut -d' ' -f1)"
+          {
+            echo "expected_size=$SIZE_HEX"
+            echo "expected_hash=$HASH"
+          } >> "$GITHUB_OUTPUT"
+          echo "Manager certificate size: $SIZE_HEX"
+          echo "Manager certificate SHA-256: $HASH"
+
+  build-lkm:
+    name: Build GKI LKM assets
+    needs: prepare-signing
+    uses: ./.github/workflows/build-lkm.yml
+    with:
+      package_name: me.weishu.kernelsu
+      expected_size: ${{ needs.prepare-signing.outputs.expected_size }}
+      expected_hash: ${{ needs.prepare-signing.outputs.expected_hash }}
+
+  build-ksuinit:
+    name: Build ksuinit assets
+    uses: ./.github/workflows/ksuinit.yml
+
+  build-ksud:
+    name: Build complete ksud (${{ matrix.target }})
+    needs: [build-lkm, build-ksuinit]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-linux-android
+          - target: x86_64-linux-android
+          - target: riscv64-linux-android
+    uses: ./.github/workflows/ksud.yml
+    with:
+      target: ${{ matrix.target }}
+      pack_lkm: true
+      pack_ksuinit: true
+
+  build-manager:
+    name: Build Aurora manager APK
+    needs: prepare-signing
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout full source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK, NDK and CMake
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            echo "ANDROID_HOME=${ANDROID_SDK_ROOT:?Android SDK is unavailable on this runner}" >> "$GITHUB_ENV"
+          fi
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager \
+            "platforms;android-37.2" \
+            "build-tools;37.0.0" \
+            "ndk;30.0.16248370" \
+            "cmake;3.22.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Configure signing
+        shell: bash
+        env:
+          SIGN_MODE: ${{ needs.prepare-signing.outputs.mode }}
+          PROD_KEYSTORE: ${{ secrets.KEYSTORE }}
+          PROD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          PROD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          PROD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          CI_KEYSTORE: ${{ needs.prepare-signing.outputs.keystore }}
+          CI_KEYSTORE_PASSWORD: ${{ needs.prepare-signing.outputs.keystore_password }}
+          CI_KEY_PASSWORD: ${{ needs.prepare-signing.outputs.key_password }}
+          CI_KEY_ALIAS: ${{ needs.prepare-signing.outputs.key_alias }}
+        run: |
+          set -euo pipefail
+          if [ "$SIGN_MODE" = "production" ]; then
+            printf '%s' "$PROD_KEYSTORE" | base64 --decode > manager/aurora.jks
+            STORE_PASS="$PROD_KEYSTORE_PASSWORD"
+            KEY_PASS="$PROD_KEY_PASSWORD"
+            ALIAS="$PROD_KEY_ALIAS"
+          else
+            printf '%s' "$CI_KEYSTORE" | base64 --decode > manager/aurora.jks
+            STORE_PASS="$CI_KEYSTORE_PASSWORD"
+            KEY_PASS="$CI_KEY_PASSWORD"
+            ALIAS="$CI_KEY_ALIAS"
+          fi
+          {
+            echo "KEYSTORE_FILE=aurora.jks"
+            echo "KEYSTORE_PASSWORD=$STORE_PASS"
+            echo "KEY_ALIAS=$ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASS"
+          } >> manager/gradle.properties
+
+      - name: Build release APK
+        working-directory: manager
+        run: ./gradlew clean assembleRelease --no-daemon
+
+      - name: Upload unsigned-for-repack manager artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: aurora-manager-gradle
+          path: manager/app/build/outputs/apk/release/*.apk
+
+      - name: Upload R8 mappings
+        uses: actions/upload-artifact@v7
+        with:
+          name: aurora-mappings
+          path: manager/app/build/outputs/mapping/release/
+          if-no-files-found: warn
+
+  repack-and-release:
+    name: Repack, verify and publish APK
+    needs: [prepare-signing, build-manager, build-ksud]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout full source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Android build tools
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            echo "ANDROID_HOME=${ANDROID_SDK_ROOT:?Android SDK is unavailable on this runner}" >> "$GITHUB_ENV"
+          fi
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "build-tools;37.0.0"
+
+      - name: Download manager APK
+        uses: actions/download-artifact@v8
+        with:
+          name: aurora-manager-gradle
+          path: artifacts/manager
+
+      - name: Download arm64 ksud
+        uses: actions/download-artifact@v8
+        with:
+          name: ksud-aarch64-linux-android
+          path: artifacts/ksud-arm64
+
+      - name: Download x86_64 ksud
+        uses: actions/download-artifact@v8
+        with:
+          name: ksud-x86_64-linux-android
+          path: artifacts/ksud-x86_64
+
+      - name: Download RISC-V ksud
+        uses: actions/download-artifact@v8
+        with:
+          name: ksud-riscv64-linux-android
+          path: artifacts/ksud-riscv64
+
+      - name: Download matching LKM and init assets
+        uses: actions/download-artifact@v8
+        with:
+          pattern: '*-lkm'
+          path: artifacts/lkm
+          merge-multiple: false
+
+      - name: Download standalone ksuinit binaries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: 'ksuinit-*'
+          path: artifacts/ksuinit
+          merge-multiple: false
+
+      - name: Publish standalone ksud binaries
+        run: |
+          set -euo pipefail
+          mkdir -p dist/kernel-assets/ksud dist/kernel-assets/ksuinit dist/kernel-assets/lkm
+
+          for dir in artifacts/ksuinit/ksuinit-*; do
+            [ -d "$dir" ] || continue
+            abi="${dir##*/ksuinit-}"
+            cp -f "$dir/ksuinit" "dist/kernel-assets/ksuinit/ksuinit-$abi"
+          done
+
+          for dir in artifacts/lkm/*-android*-lkm; do
+            [ -d "$dir" ] || continue
+            name="${dir##*/}"
+            name="lkm-${name%-lkm}_kernelsu.ko"
+            ko="$(find "$dir" -maxdepth 1 -type f -name '*_kernelsu.ko' | head -n 1)"
+            test -n "$ko"
+            cp -f "$ko" "dist/kernel-assets/lkm/$name"
+          done
+
+          test "$(find dist/kernel-assets/lkm -maxdepth 1 -type f -name '*.ko' | wc -l)" -eq 16
+          test "$(find dist/kernel-assets/ksuinit -maxdepth 1 -type f | wc -l)" -eq 3
+
+      - name: Place APK and complete ksud binaries
+        run: |
+          set -euo pipefail
+          mkdir -p manager/app/build/outputs/apk/release \
+                   target/aarch64-linux-android/release \
+                   target/x86_64-linux-android/release \
+                   target/riscv64-linux-android/release
+
+          APK="$(find artifacts/manager -type f -name '*.apk' | sort | tail -n 1)"
+          test -n "$APK"
+          cp -f "$APK" manager/app/build/outputs/apk/release/
+
+          ARM64_KSUD="$(find artifacts/ksud-arm64 -type f -name ksud | head -n 1)"
+          X86_64_KSUD="$(find artifacts/ksud-x86_64 -type f -name ksud | head -n 1)"
+          RISCV64_KSUD="$(find artifacts/ksud-riscv64 -type f -name ksud | head -n 1)"
+          test -n "$ARM64_KSUD"
+          test -n "$X86_64_KSUD"
+          test -n "$RISCV64_KSUD"
+          cp -f "$ARM64_KSUD" target/aarch64-linux-android/release/ksud
+          cp -f "$X86_64_KSUD" target/x86_64-linux-android/release/ksud
+          cp -f "$RISCV64_KSUD" target/riscv64-linux-android/release/ksud
+          cp -f "$ARM64_KSUD" dist/kernel-assets/ksud/ksud-aarch64-linux-android
+          cp -f "$X86_64_KSUD" dist/kernel-assets/ksud/ksud-x86_64-linux-android
+          cp -f "$RISCV64_KSUD" dist/kernel-assets/ksud/ksud-riscv64-linux-android
+
+      - name: Configure final signing key
+        shell: bash
+        env:
+          SIGN_MODE: ${{ needs.prepare-signing.outputs.mode }}
+          PROD_KEYSTORE: ${{ secrets.KEYSTORE }}
+          PROD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          PROD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          PROD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          CI_KEYSTORE: ${{ needs.prepare-signing.outputs.keystore }}
+          CI_KEYSTORE_PASSWORD: ${{ needs.prepare-signing.outputs.keystore_password }}
+          CI_KEY_PASSWORD: ${{ needs.prepare-signing.outputs.key_password }}
+          CI_KEY_ALIAS: ${{ needs.prepare-signing.outputs.key_alias }}
+        run: |
+          set -euo pipefail
+          if [ "$SIGN_MODE" = "production" ]; then
+            printf '%s' "$PROD_KEYSTORE" | base64 --decode > signing.jks
+            {
+              echo "SIGN_KEYSTORE_FILE=signing.jks"
+              echo "SIGN_KEY_ALIAS=$PROD_KEY_ALIAS"
+              echo "SIGN_KEYSTORE_PASSWORD=$PROD_KEYSTORE_PASSWORD"
+              echo "SIGN_KEY_PASSWORD=$PROD_KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          else
+            printf '%s' "$CI_KEYSTORE" | base64 --decode > signing.jks
+            {
+              echo "SIGN_KEYSTORE_FILE=signing.jks"
+              echo "SIGN_KEY_ALIAS=$CI_KEY_ALIAS"
+              echo "SIGN_KEYSTORE_PASSWORD=$CI_KEYSTORE_PASSWORD"
+              echo "SIGN_KEY_PASSWORD=$CI_KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - name: Repack all ABIs, zipalign and sign
+        run: |
+          set -euo pipefail
+          python3 repack_apk.py repack \
+            -b release \
+            -t release \
+            -a arm64-v8a \
+            -a x86_64 \
+            -a riscv64 \
+            -K "$SIGN_KEYSTORE_FILE" \
+            -A "$SIGN_KEY_ALIAS" \
+            -P "$SIGN_KEYSTORE_PASSWORD" \
+            -S "$SIGN_KEY_PASSWORD" \
+            --strip
+
+      - name: Verify signature, certificate and ABI payloads
+        env:
+          EXPECTED_HASH: ${{ needs.prepare-signing.outputs.expected_hash }}
+        run: |
+          set -euo pipefail
+          APK="$(find dist -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+          test -n "$APK"
+          python3 - "$APK" <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          apk = Path(sys.argv[1])
+          required = {
+              "lib/arm64-v8a/libksud.so",
+              "lib/x86_64/libksud.so",
+              "lib/riscv64/libksud.so",
+              "AndroidManifest.xml",
+              "resources.arsc",
+          }
+          with zipfile.ZipFile(apk) as zf:
+              names = set(zf.namelist())
+              missing = sorted(required - names)
+              assert not missing, f"APK is missing required entries: {missing}"
+              assert any(name.startswith("classes") and name.endswith(".dex") for name in names)
+              for name in sorted(required):
+                  if name.startswith("lib/"):
+                      assert zf.getinfo(name).file_size > 1_000_000, f"{name} looks truncated"
+
+          sdk = Path(os.environ["ANDROID_HOME"])
+          apksigner = sdk / "build-tools" / "37.0.0" / "apksigner"
+          result = subprocess.run(
+              [str(apksigner), "verify", "--verbose", "--print-certs", str(apk)],
+              check=True,
+              text=True,
+              capture_output=True,
+          )
+          output = result.stdout + result.stderr
+          print(output)
+          hashes = re.findall(r"certificate SHA-256 digest:\s*([0-9a-fA-F]+)", output)
+          expected = os.environ["EXPECTED_HASH"].lower()
+          assert hashes, "apksigner did not report a certificate hash"
+          assert expected in {value.lower() for value in hashes}, "APK signing certificate does not match the LKM certificate"
+          print(f"Verified {apk.name}: all three ksud ABIs present; certificate matches LKM.")
+          PY
+
+      - name: Generate release asset checksums
+        working-directory: dist
+        run: find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+
+      - name: Upload verified APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: KernelSU-Aurora-verified-apk
+          path: dist/*
+
+      - name: Create corresponding source archive
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          git archive --format=zip --prefix="KernelSU-${TAG}-source/" HEAD > "KernelSU-${TAG}-source.zip"
+          sha256sum "KernelSU-${TAG}-source.zip" > source-SHA256SUMS.txt
+
+      - name: Publish APK and corresponding source to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/*.apk
+            dist/kernel-assets/lkm/*.ko
+            dist/kernel-assets/ksud/*
+            dist/kernel-assets/ksuinit/*
+            dist/SHA256SUMS.txt
+            KernelSU-*-source.zip
+            source-SHA256SUMS.txt
