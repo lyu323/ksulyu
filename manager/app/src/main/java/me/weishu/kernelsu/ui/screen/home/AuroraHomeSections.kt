@@ -7,24 +7,10 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircleOutline
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.IosShare
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,11 +27,12 @@ import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.aurora.AuroraBadge
 import me.weishu.kernelsu.ui.component.aurora.AuroraGlassCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraIconTile
-import me.weishu.kernelsu.ui.theme.isInDarkTheme
+import me.weishu.kernelsu.ui.component.aurora.AuroraSectionTitle
+import me.weishu.kernelsu.ui.navigation3.Route
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Filter
 import top.yukonga.miuix.kmp.icon.symbol.FingerprintFacePassword
@@ -55,11 +42,46 @@ import top.yukonga.miuix.kmp.icon.symbol.Security2
 import top.yukonga.miuix.kmp.icon.symbol.Tags
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 private val AuroraMint = Color(0xFF43D9A3)
 private val AuroraCyan = Color(0xFF58CDE4)
+private val AuroraViolet = Color(0xFF8E9CFF)
+private val AuroraAmber = Color(0xFFFFB454)
+
+private const val REPO_URL = "https://github.com/lyu323/ksulyu"
+private const val REPO_RELEASES = "https://github.com/lyu323/ksulyu/releases/latest"
+private const val UPSTREAM_URL = "https://github.com/tiann/KernelSU"
+private const val UPSTREAM_RELEASES = "https://github.com/tiann/KernelSU/releases/latest"
+
+private data class BuiltinModule(
+    val title: String,
+    val summary: String,
+    val prop: String,
+    val icon: ImageVector,
+)
+
+private val builtinModules
+    @Composable get() = listOf(
+        BuiltinModule(
+            title = stringResource(R.string.aurora_builtin_diag_title),
+            summary = stringResource(R.string.aurora_builtin_diag_summary),
+            prop = "id=aurora_diagnostics\nname=Aurora Diagnostics\nversion=v1.0\nversionCode=100\nauthor=lyu323\ndescription=Diagnostic helper template for KernelSU Aurora",
+            icon = Icons.Rounded.Description,
+        ),
+        BuiltinModule(
+            title = stringResource(R.string.aurora_builtin_theme_title),
+            summary = stringResource(R.string.aurora_builtin_theme_summary),
+            prop = "id=aurora_theme\nname=Aurora Theme Assets\nversion=v1.0\nversionCode=100\nauthor=lyu323\ndescription=Aurora glass color palette template",
+            icon = Icons.Rounded.Style,
+        ),
+        BuiltinModule(
+            title = stringResource(R.string.aurora_builtin_policy_title),
+            summary = stringResource(R.string.aurora_builtin_policy_summary),
+            prop = "id=aurora_policy\nname=Aurora Policy Sample\nversion=v1.0\nversionCode=100\nauthor=lyu323\ndescription=App Profile / SELinux policy sample template",
+            icon = Icons.Rounded.RemoveModerator,
+        ),
+    )
 
 @Composable
 fun AuroraStatusCard(
@@ -75,7 +97,7 @@ fun AuroraStatusCard(
             false -> "GKI"
             null -> null
         }
-        val accent = if (state.showRootWarning) Color(0xFFFFB454) else AuroraMint
+        val accent = if (state.showRootWarning) AuroraAmber else AuroraMint
         AuroraGlassCard(
             onClick = if (!state.isLateLoadMode) actions.onInstallClick else null,
             cornerRadius = 30.dp,
@@ -84,23 +106,23 @@ fun AuroraStatusCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 178.dp)
+                    .heightIn(min = 190.dp)
                     .background(
                         Brush.radialGradient(
-                            colors = listOf(accent.copy(alpha = 0.20f), Color.Transparent),
-                            center = androidx.compose.ui.geometry.Offset(920f, 80f),
-                            radius = 720f,
+                            colors = listOf(accent.copy(alpha = 0.22f), Color.Transparent),
+                            center = androidx.compose.ui.geometry.Offset(880f, 60f),
+                            radius = 760f,
                         )
                     )
             ) {
                 Icon(
                     imageVector = Icons.Rounded.CheckCircleOutline,
                     contentDescription = null,
-                    tint = accent.copy(alpha = 0.13f),
+                    tint = accent.copy(alpha = 0.12f),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = 18.dp, bottom = 8.dp)
-                        .size(126.dp)
+                        .size(132.dp)
                 )
                 Column(modifier = Modifier.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -114,7 +136,7 @@ fun AuroraStatusCard(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.home_working) + safeSuffix + lateSuffix,
-                                fontSize = 24.sp,
+                                fontSize = 23.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
                             )
@@ -131,13 +153,39 @@ fun AuroraStatusCard(
                     }
                     Spacer(Modifier.height(14.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        AuroraBadge(text = "AURORA CORE", accent = AuroraCyan)
+                        Spacer(Modifier.width(8.dp))
                         if (mode != null) {
                             AuroraBadge(text = mode, accent = accent)
                             Spacer(Modifier.width(8.dp))
                         }
                         if (state.showCustomLkmBadge) {
-                            AuroraBadge(text = stringResource(R.string.home_lkm_custom), accent = AuroraCyan)
+                            AuroraBadge(text = stringResource(R.string.home_lkm_custom), accent = AuroraViolet)
                         }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AuroraMiniChip(
+                            label = "SELinux",
+                            value = state.systemInfo.selinuxStatus,
+                            accent = AuroraMint,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AuroraMiniChip(
+                            label = "Seccomp",
+                            value = state.systemInfo.seccompStatus.toString(),
+                            accent = AuroraCyan,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AuroraMiniChip(
+                            label = "API",
+                            value = "${state.kernelUAPIVersion ?: "-"}/${state.managerUAPIVersion}",
+                            accent = AuroraViolet,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                     Text(
                         text = stringResource(
@@ -187,14 +235,42 @@ fun AuroraStatusCard(
 }
 
 @Composable
-fun AuroraInfoCard(systemInfo: SystemInfo) {
-    val selinux = when (systemInfo.selinuxStatus) {
+private fun AuroraMiniChip(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(accent.copy(alpha = 0.10f))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(text = label, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
+        Text(
+            text = value,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = accent,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+@Composable
+fun AuroraInfoCard(state: HomeUiState) {
+    val info = state.systemInfo
+    val context = LocalContext.current
+    val report = rememberAuroraReport(state)
+    val copied = stringResource(R.string.aurora_report_copied)
+    val selinux = when (info.selinuxStatus) {
         "Enforcing" -> stringResource(R.string.selinux_status_enforcing)
         "Permissive" -> stringResource(R.string.selinux_status_permissive)
         "Disabled" -> stringResource(R.string.selinux_status_disabled)
         else -> stringResource(R.string.selinux_status_unknown)
     }
-    val seccomp = when (systemInfo.seccompStatus) {
+    val seccomp = when (info.seccompStatus) {
         -1 -> stringResource(R.string.seccomp_status_not_supported)
         0 -> stringResource(R.string.seccomp_status_disabled)
         1 -> stringResource(R.string.seccomp_status_strict)
@@ -202,15 +278,44 @@ fun AuroraInfoCard(systemInfo: SystemInfo) {
         else -> stringResource(R.string.seccomp_status_unknown)
     }
     val entries = listOf(
-        AuroraInfoEntry(MiuixIcons.Symbol.Tags.toImageVector(SymbolWeights.Medium), stringResource(R.string.home_manager_version), systemInfo.managerVersion, AuroraCyan),
-        AuroraInfoEntry(MiuixIcons.Symbol.Processor.toImageVector(SymbolWeights.Medium), stringResource(R.string.home_kernel), systemInfo.kernelVersion, Color(0xFF8E9CFF)),
-        AuroraInfoEntry(MiuixIcons.Symbol.PhoneBackupRestore.toImageVector(SymbolWeights.Medium), stringResource(R.string.home_device_model), systemInfo.deviceModel, AuroraMint),
-        AuroraInfoEntry(MiuixIcons.Symbol.FingerprintFacePassword.toImageVector(SymbolWeights.Regular), stringResource(R.string.home_fingerprint), systemInfo.fingerprint, Color(0xFFFFB777)),
+        AuroraInfoEntry(MiuixIcons.Symbol.Tags.toImageVector(SymbolWeights.Medium), stringResource(R.string.home_manager_version), info.managerVersion, AuroraCyan),
+        AuroraInfoEntry(MiuixIcons.Symbol.Processor.toImageVector(SymbolWeights.Medium), stringResource(R.string.home_kernel), info.kernelVersion, AuroraViolet),
+        AuroraInfoEntry(MiuixIcons.Symbol.PhoneBackupRestore.toImageVector(SymbolWeights.Medium), stringResource(R.string.home_device_model), info.deviceModel, AuroraMint),
+        AuroraInfoEntry(MiuixIcons.Symbol.FingerprintFacePassword.toImageVector(SymbolWeights.Regular), stringResource(R.string.home_fingerprint), info.fingerprint, Color(0xFFFFB777)),
         AuroraInfoEntry(MiuixIcons.Symbol.Security2.toImageVector(SymbolWeights.Medium), stringResource(R.string.home_selinux_status), selinux, AuroraMint),
         AuroraInfoEntry(MiuixIcons.Symbol.Filter.toImageVector(SymbolWeights.Medium), stringResource(R.string.home_seccomp_status), seccomp, AuroraCyan),
     )
     AuroraGlassCard(contentPadding = 8.dp) {
         Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.aurora_device_section),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(R.string.aurora_device_section_summary),
+                        fontSize = 12.sp,
+                        color = colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                TextButton(
+                    text = stringResource(R.string.aurora_copy_report_short),
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("KernelSU diagnostic", report))
+                        Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                    },
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
             entries.forEachIndexed { index, entry ->
                 Row(
                     modifier = Modifier
@@ -256,60 +361,232 @@ private data class AuroraInfoEntry(
     val tint: Color,
 )
 
+/** Replaces the old Aurora toolbox: repository links, repo update prompt and upstream links. */
 @Composable
-fun AuroraToolboxCard(state: HomeUiState, actions: HomeActions) {
-    val context = LocalContext.current
-    val report = rememberAuroraReport(state)
-    val copied = stringResource(R.string.aurora_report_copied)
+fun AuroraRepoCard(state: HomeUiState, actions: HomeActions) {
     AuroraGlassCard(contentPadding = 8.dp) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
-                text = stringResource(R.string.aurora_toolbox_title),
+                text = stringResource(R.string.aurora_repo_title),
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
             Text(
-                text = stringResource(R.string.aurora_toolbox_subtitle),
+                text = stringResource(R.string.aurora_repo_subtitle),
                 fontSize = 12.sp,
                 color = colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 10.dp),
             )
-            AuroraToolRow(
-                icon = Icons.Rounded.ContentCopy,
-                title = stringResource(R.string.aurora_copy_report),
-                summary = stringResource(R.string.aurora_copy_report_summary),
-                onClick = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("KernelSU diagnostic", report))
-                    Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
-                }
+            AuroraUpdateBanner(state = state, actions = actions)
+            AuroraActionRow(
+                icon = Icons.Rounded.Code,
+                title = stringResource(R.string.aurora_my_repo),
+                summary = REPO_URL,
+                onClick = { actions.onOpenUrl(REPO_URL) },
             )
-            AuroraToolRow(
-                icon = Icons.Rounded.IosShare,
-                title = stringResource(R.string.aurora_share_report),
-                summary = stringResource(R.string.aurora_share_report_summary),
-                onClick = {
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, "KernelSU Aurora diagnostic")
-                        putExtra(Intent.EXTRA_TEXT, report)
-                    }
-                    context.startActivity(Intent.createChooser(intent, context.getString(R.string.aurora_share_report)))
-                }
-            )
-            AuroraToolRow(
+            AuroraActionRow(
                 icon = Icons.Rounded.SystemUpdate,
+                title = stringResource(R.string.aurora_my_releases),
+                summary = stringResource(R.string.aurora_my_releases_summary),
+                onClick = { actions.onOpenUrl(REPO_RELEASES) },
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.Refresh,
+                title = if (state.updateChecking) stringResource(R.string.aurora_checking_update) else stringResource(R.string.aurora_check_repo_update),
+                summary = stringResource(R.string.aurora_check_repo_update_summary),
+                onClick = actions.onCheckRepoUpdate,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 55.dp, end = 10.dp, top = 4.dp, bottom = 4.dp)
+                    .height(1.dp)
+                    .background(colorScheme.dividerLine.copy(alpha = 0.45f))
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.Star,
+                title = stringResource(R.string.aurora_upstream_repo),
+                summary = stringResource(R.string.aurora_upstream_repo_summary),
+                onClick = { actions.onOpenUrl(UPSTREAM_URL) },
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.IosShare,
                 title = stringResource(R.string.aurora_upstream_updates),
                 summary = stringResource(R.string.aurora_upstream_updates_summary),
-                onClick = { actions.onOpenUrl("https://github.com/tiann/KernelSU/releases/latest") }
+                onClick = { actions.onOpenUrl(UPSTREAM_RELEASES) },
             )
         }
     }
 }
 
 @Composable
-private fun AuroraToolRow(
+private fun AuroraUpdateBanner(state: HomeUiState, actions: HomeActions) {
+    val hasUpdate = state.hasUpdate
+    val version = state.latestVersionInfo
+    val accent = if (hasUpdate) AuroraAmber else AuroraMint
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(accent.copy(alpha = 0.12f))
+            .clickable {
+                actions.onOpenUrl(if (hasUpdate && version.downloadUrl.isNotEmpty()) REPO_RELEASES else REPO_RELEASES)
+            }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AuroraIconTile(
+                icon = if (hasUpdate) Icons.Rounded.SystemUpdate else Icons.Rounded.CheckCircle,
+                contentDescription = null,
+                tint = accent,
+                size = 38.dp,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (hasUpdate) {
+                        stringResource(R.string.aurora_repo_update_available, version.versionCode)
+                    } else {
+                        stringResource(R.string.aurora_repo_up_to_date)
+                    },
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                )
+                Text(
+                    text = state.updateCheckMessage ?: stringResource(R.string.aurora_repo_update_hint),
+                    fontSize = 12.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+}
+
+/** More features: quick shortcuts to existing manager screens. */
+@Composable
+fun AuroraQuickActionsCard(actions: HomeActions) {
+    val items = listOf(
+        AuroraQuickAction(R.string.aurora_qa_module_repo, Icons.Rounded.ViewCarousel, AuroraCyan) { actions.onNavigate(Route.ModuleRepo) },
+        AuroraQuickAction(R.string.aurora_qa_template, Icons.Rounded.Create, AuroraViolet) { actions.onNavigate(Route.AppProfileTemplate) },
+        AuroraQuickAction(R.string.aurora_qa_sulog, Icons.Rounded.Description, AuroraMint) { actions.onNavigate(Route.Sulog) },
+        AuroraQuickAction(R.string.aurora_qa_install, Icons.Rounded.SystemUpdate, AuroraAmber) { actions.onNavigate(Route.Install) },
+        AuroraQuickAction(R.string.aurora_qa_palette, Icons.Rounded.DesignServices, AuroraCyan) { actions.onNavigate(Route.ColorPalette) },
+        AuroraQuickAction(R.string.aurora_qa_about, Icons.Rounded.CheckCircleOutline, AuroraViolet) { actions.onNavigate(Route.About) },
+    )
+    AuroraGlassCard(contentPadding = 8.dp) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                text = stringResource(R.string.aurora_quick_title),
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            Text(
+                text = stringResource(R.string.aurora_quick_subtitle),
+                fontSize = 12.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 8.dp),
+            )
+            items.chunked(2).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    row.forEach { item ->
+                        AuroraQuickTile(
+                            title = stringResource(item.titleRes),
+                            icon = item.icon,
+                            accent = item.accent,
+                            onClick = item.onClick,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
+private data class AuroraQuickAction(
+    val titleRes: Int,
+    val icon: ImageVector,
+    val accent: Color,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun AuroraQuickTile(
+    title: String,
+    icon: ImageVector,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(accent.copy(alpha = 0.09f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AuroraIconTile(icon, title, tint = accent, size = 32.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/** Built-in module templates (module.prop), not flashable binaries. */
+@Composable
+fun AuroraBuiltinModulesCard(actions: HomeActions) {
+    val context = LocalContext.current
+    val copied = stringResource(R.string.aurora_builtin_copied)
+    val modules = builtinModules
+    AuroraGlassCard(contentPadding = 8.dp) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                text = stringResource(R.string.aurora_builtin_title),
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            Text(
+                text = stringResource(R.string.aurora_builtin_subtitle),
+                fontSize = 12.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 8.dp),
+            )
+            modules.forEach { module ->
+                AuroraActionRow(
+                    icon = module.icon,
+                    title = module.title,
+                    summary = module.summary,
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("module.prop", module.prop))
+                        Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
+            AuroraActionRow(
+                icon = Icons.Rounded.ViewCarousel,
+                title = stringResource(R.string.aurora_builtin_open_repo),
+                summary = stringResource(R.string.aurora_builtin_open_repo_summary),
+                onClick = { actions.onNavigate(Route.ModuleRepo) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuroraActionRow(
     icon: ImageVector,
     title: String,
     summary: String,
