@@ -5,30 +5,33 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Aurora orbit highlight -->
+    <!-- Aurora Core · 极光弧带 -->
     <path
-        android:pathData="M29,34C38,22 60,20 75,31"
+        android:pathData="M22,48C34,26 66,22 86,38"
         android:strokeWidth="3.2"
         android:strokeLineCap="round"
         android:strokeColor="#B8FFFFFF" />
     <path
-        android:pathData="M78,74C68,86 47,88 33,78"
+        android:pathData="M86,66C72,88 42,90 22,70"
         android:strokeWidth="2.2"
         android:strokeLineCap="round"
-        android:strokeColor="#6678F4FF" />
+        android:strokeColor="#6688E0FF" />
 
-    <!-- Reinterpreted KernelSU mark -->
+    <!-- 晶核外轮廓 -->
     <path
-        android:pathData="M38,38H70V70H38V38Z"
+        android:pathData="M36,32H72Q78,32 78,38V72Q78,78 72,78H36Q30,78 30,72V38Q30,32 36,32Z"
         android:strokeWidth="4.6"
-        android:strokeColor="#F4FFFFFF" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M37,37H54V54H37V37Z" />
+        android:strokeColor="#FFD8FFFF" />
+    <!-- 左上薄荷晶体 -->
     <path
         android:fillColor="#FF9FF8EC"
-        android:pathData="M53,53H71V71H53V53Z" />
+        android:pathData="M34,34H58Q61,34 61,37V58Q61,61 58,61H34Q31,61 31,58V37Q31,34 34,34Z" />
+    <!-- 右下亮青晶体 -->
     <path
-        android:fillColor="#FF62D9E8"
-        android:pathData="M67,34H76V43H67V34Z" />
+        android:fillColor="#FF4FD6F0"
+        android:pathData="M50,50H74Q77,50 77,53V74Q77,77 74,77H50Q47,77 47,74V53Q47,50 50,50Z" />
+    <!-- 重叠高光 -->
+    <path
+        android:fillColor="#FFF4FFFF"
+        android:pathData="M50,50H58V58H50V50Z" />
 </vector>
