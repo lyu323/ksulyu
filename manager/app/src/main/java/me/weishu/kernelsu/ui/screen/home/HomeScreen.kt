@@ -60,6 +60,8 @@ fun HomePager(
                 }
             }
         },
+        onNavigate = { route -> navigator.push(route) },
+        onCheckRepoUpdate = viewModel::checkUpdateNow,
     )
 
     when (LocalUiMode.current) {
