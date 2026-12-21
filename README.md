@@ -11,8 +11,9 @@
 
 | 包 | 说明 |
 | --- | --- |
-| [**可安装预览 APK**](https://github.com/lyu323/ksulyu/releases/download/aurora-installable-20261221/KernelSU_Aurora_arm64-v8a_installable.apk) | **推荐**。修掉 `-15` 安装错误，arm64-v8a |
-| [SHA256SUMS.txt](https://github.com/lyu323/ksulyu/releases/download/aurora-installable-20261221/SHA256SUMS.txt) | 校验值 |
+| [**正式版 APK**](https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.3/KernelSU_Aurora_v3.3.2-aurora.3_30044-release.apk) | **推荐**。三 ABI、versionCode 30044、Aurora 极光玻璃 UI + 全新图标 |
+| [**匹配证书 LKM**](https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.3/lkm-aarch64-android12-5.10_kernelsu.ko) | iQOO Neo8 / android12-5.10 用，替换「越狱模式」的自定义 LKM 后 Aurora 才会被内核授信 |
+| [SHA256SUMS.txt](https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.3/SHA256SUMS.txt) | 全部资产校验值 |
 | [原 debug 预览包](https://github.com/lyu323/ksulyu/releases/download/debug-preview-20261220/KernelSU_Aurora_arm64-v8a_debug.apk) | 仅归档，系统安装器会报 `-15`，勿直接安装 |
 | [完整源码 ZIP](https://github.com/lyu323/ksulyu/releases/download/debug-preview-20261220/KernelSU-Aurora-source.zip) | 对应 `456a69b` |
 
@@ -21,8 +22,8 @@
   `https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/download/KernelSU_Aurora_arm64-v8a_installable.apk`
   （由 `.github/workflows/sync-apk-to-repo.yml` 同步到 `apk-assets` 分支；`download/SHA256SUMS.txt` 为校验值）
 
-- [预发布说明](https://github.com/lyu323/ksulyu/releases/tag/debug-preview-20261220) ·
-  [可安装版说明](https://github.com/lyu323/ksulyu/releases/tag/aurora-installable-20261221)
+- [正式版说明](https://github.com/lyu323/ksulyu/releases/tag/v3.3.2-aurora.3) ·
+  [预发布说明](https://github.com/lyu323/ksulyu/releases/tag/debug-preview-20261220)
 
 **为什么之前装不上**：debug 变体由 AGP 注入 `android:testOnly="true"`，PackageManager 以
 `INSTALL_FAILED_TEST_ONLY (-15)` 拒绝，vivo/OriginOS 表现为「应用未安装：软件包似乎无效 /
@@ -34,7 +35,14 @@
 > Aurora 证书，完整方案需要签名匹配的内核或 LKM。真机 root / 模块 / 授权尚未验证。
 
 
-## 本版更新（Aurora Core 图标版）
+## 本版更新（正式版 v3.3.2-aurora.3）
+
+- 完整上游 v3.3.2 管理器代码 + 图4 的 Aurora 极光玻璃 UI 与「Aurora Core」图标，三 ABI。
+- 修掉「已安装相同版本」：versionCode 由 30000 升到 30044，版本号按提交数生成。
+- 修掉「官方管理器显示超级用户、Aurora 不显示」：根因是内核按 `EXPECTED_HASH` 校验证书，
+  见 [AURORA_CERT.md](AURORA_CERT.md)；本版 APK 与 LKM 使用同一固定证书哈希。
+
+### 上一轮（Aurora Core 图标版）
 
 - 全新「Aurora Core」自适应图标（预览见 Release 资产的 `Aurora_Core_Icon_Preview.png`）。
 - 修掉「发现新版本：32767，点击升级」误报：那是上游 `KernelSU_v3.3.2_32767-release.apk`
@@ -45,6 +53,7 @@
 ## 仓库与发布链
 
 - `.github/workflows/aurora-build.yml`：完整正式发布链（固定证书 + 匹配证书的 LKM + 三 ABI ksud + Release）
+- `.github/workflows/sync-production.yml`：正式版 APK/LKM 入库到 `apk-assets` 分支 `production/` 并提供 raw 直链
 - `.github/workflows/aurora-installable.yml`：预览包 `-15` 修复与资产发布（可 `workflow_dispatch` 手动重跑）
 - `scripts/make_installable.py`：AXML `testOnly` 修补与 ZIP 重打包（纯 Python，无第三方依赖）
 - `repack_apk.py`：上游重打包工具，替换 `libksud.so`、strip、zipalign、重签
