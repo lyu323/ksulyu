@@ -36,6 +36,9 @@
 - 可安装预览 APK（arm64-v8a）：
   `https://github.com/lyu323/ksulyu/releases/download/aurora-installable-20261221/KernelSU_Aurora_arm64-v8a_installable.apk`
 - 校验值：`https://github.com/lyu323/ksulyu/releases/download/aurora-installable-20261221/SHA256SUMS.txt`
+- 备用直链（仓库 `apk-assets` 分支，内容与 Release 资产一致）：
+  `https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/download/KernelSU_Aurora_arm64-v8a_installable.apk`
+
 - 原 debug 预览包（归档，勿直接安装）：
   `https://github.com/lyu323/ksulyu/releases/download/debug-preview-20261220/KernelSU_Aurora_arm64-v8a_debug.apk`
 
