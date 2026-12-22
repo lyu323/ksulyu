@@ -12,10 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,7 +20,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -32,14 +28,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
-import top.yukonga.miuix.kmp.basic.Text
 
 private val SplashMint = Color(0xFF43D9A3)
 private val SplashCyan = Color(0xFF58CDE4)
@@ -52,7 +45,7 @@ object AuroraSplashController {
     fun request() { replay.intValue++ }
 }
 
-/** 炫酷启动动画：3 套样式（极光旋环 / 星轨 / 脉冲），带粒子、扫光与进度条。 */
+/** 纯图形启动动画：6 套样式，无任何品牌文字，带粒子、扫光与进度条。 */
 @Composable
 fun AuroraSplashOverlay() {
     var visible by remember { mutableStateOf(true) }
@@ -103,38 +96,12 @@ fun AuroraSplashOverlay() {
                 when (style) {
                     AuroraBackgroundPrefs.SPLASH_STARWAY -> drawStarway(c, r, spin, cycle, pulse, reveal, accent)
                     AuroraBackgroundPrefs.SPLASH_PULSE -> drawPulse(c, r, cycle, pulse, reveal, accent)
+                    AuroraBackgroundPrefs.SPLASH_VORTEX -> drawVortex(c, r, spin, cycle, pulse, reveal, accent)
+                    AuroraBackgroundPrefs.SPLASH_GRID -> drawGrid(c, r, spin, cycle, reveal, accent)
+                    AuroraBackgroundPrefs.SPLASH_ORBIT -> drawOrbit(c, r, spin, cycle, pulse, reveal, accent)
                     else -> drawRings(c, r, spin, cycle, pulse, reveal, accent)
                 }
                 drawProgressBar(progress, reveal, accent, dark)
-            }
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "KernelSU",
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Light,
-                    color = (if (dark) Color.White else Color(0xFF10202C)).copy(alpha = reveal),
-                )
-                Spacer(Modifier.height(7.dp))
-                Text(
-                    text = "A U R O R A",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = accent.copy(alpha = reveal),
-                )
-            }
-            Column(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "INITIALIZING AURORA CORE",
-                    fontSize = 11.sp,
-                    color = (if (dark) Color.White else Color(0xFF10202C)).copy(alpha = reveal * 0.62f),
-                )
-                Spacer(Modifier.height(52.dp))
             }
         }
     }
@@ -211,7 +178,6 @@ private fun DrawScope.drawRings(
             alpha = (0.45f + (i % 4) * 0.12f) * reveal,
         )
     }
-    // 旋转扫光
     val sa = Math.toRadians(spin.toDouble())
     drawLine(
         brush = Brush.linearGradient(
@@ -302,6 +268,182 @@ private fun DrawScope.drawPulse(
             alpha = 0.7f * reveal,
         )
     }
+}
+
+/** 螺旋星云：对数螺旋臂 + 流动光点 + 发光核。 */
+private fun DrawScope.drawVortex(
+    c: Offset, r: Float, spin: Float, cycle: Float, pulse: Float, reveal: Float, accent: Color
+) {
+    val arms = 4
+    val dots = 26
+    for (arm in 0 until arms) {
+        val base = Math.toRadians((spin * 0.6f + arm * (360f / arms)).toDouble())
+        for (i in 0 until dots) {
+            val t = (i.toFloat() / dots + cycle * 0.12f) % 1f
+            val ang = base + t * 4.2f
+            val rad = r * (0.16f + t * 2.35f) * pulse
+            val x = c.x + (cos(ang) * rad).toFloat()
+            val y = c.y + (sin(ang) * rad).toFloat()
+            val col = when (arm) {
+                0 -> accent
+                1 -> SplashCyan
+                2 -> SplashViolet
+                else -> SplashMint
+            }
+            drawCircle(
+                color = col,
+                radius = (1.2f + t * 3.4f).dp.toPx() * reveal,
+                center = Offset(x, y),
+                alpha = (0.30f + (1f - t) * 0.55f) * reveal,
+            )
+        }
+    }
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color.White.copy(alpha = 0.95f * reveal), accent.copy(alpha = 0.45f * reveal), Color.Transparent),
+            center = c, radius = r * 0.62f * pulse,
+        ),
+        center = c, radius = r * 0.62f * pulse,
+    )
+    drawCircle(
+        brush = Brush.sweepGradient(listOf(accent, SplashCyan, SplashViolet, accent), center = c),
+        radius = r * 0.42f * pulse,
+        center = c,
+        style = Stroke(width = 4.dp.toPx()),
+        alpha = 0.9f * reveal,
+    )
+}
+
+/** 霓虹波浪网格：透视网格 + 起伏波 + 交点光点。 */
+private fun DrawScope.drawGrid(
+    c: Offset, r: Float, spin: Float, cycle: Float, reveal: Float, accent: Color
+) {
+    val s = size
+    val rows = 9
+    val cols = 11
+    val top = c.y - r * 1.9f
+    val height = r * 3.8f
+    val halfW = r * 2.3f
+    val wave = cycle * 6.2831853f
+    fun point(row: Int, col: Int): Offset {
+        val vt = row.toFloat() / (rows - 1)
+        val ht = col.toFloat() / (cols - 1)
+        val perspective = 0.32f + vt * 0.68f
+        val y = top + height * vt + sin(wave + ht * 5f + vt * 2f) * r * 0.10f * vt
+        val x = c.x + (ht * 2f - 1f) * halfW * perspective
+        return Offset(x, y)
+    }
+    for (row in 0 until rows) {
+        drawLine(
+            brush = Brush.horizontalGradient(
+                listOf(Color.Transparent, if (row % 2 == 0) SplashCyan else accent, Color.Transparent),
+                start = Offset(c.x - halfW, top),
+                end = Offset(c.x + halfW, top),
+            ),
+            start = point(row, 0), end = point(row, cols - 1),
+            strokeWidth = 1.4f.dp.toPx(),
+            alpha = (0.25f + row * 0.055f) * reveal,
+        )
+    }
+    for (col in 0 until cols) {
+        drawLine(
+            color = if (col == cols / 2) accent else SplashViolet,
+            start = point(0, col), end = point(rows - 1, col),
+            strokeWidth = 1.2f.dp.toPx(),
+            alpha = 0.38f * reveal,
+        )
+    }
+    for (row in 0 until rows) {
+        for (col in 0 until cols) {
+            if ((row + col) % 3 != 0) continue
+            val p = point(row, col)
+            drawCircle(
+                color = if ((row * cols + col) % 4 == 0) SplashPink else SplashCyan,
+                radius = (1.4f + row * 0.18f).dp.toPx() * reveal,
+                center = p,
+                alpha = 0.75f * reveal,
+            )
+        }
+    }
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(accent.copy(alpha = 0.7f * reveal), Color.Transparent),
+            center = c, radius = r * 1.1f,
+        ),
+        center = c, radius = r * 1.1f,
+    )
+    drawCircle(
+        brush = Brush.sweepGradient(listOf(SplashMint, SplashCyan, SplashViolet, SplashMint), center = c),
+        radius = r * 0.46f * (1f + sin(wave) * 0.06f),
+        center = c,
+        style = Stroke(width = 4.dp.toPx()),
+        alpha = 0.85f * reveal,
+    )
+}
+
+/** 轨道星环：三层椭圆轨道 + 环绕星体 + 拖尾。 */
+private fun DrawScope.drawOrbit(
+    c: Offset, r: Float, spin: Float, cycle: Float, pulse: Float, reveal: Float, accent: Color
+) {
+    val orbits = listOf(
+        Triple(1.05f, 0.42f, 0f),
+        Triple(1.62f, 0.62f, 42f),
+        Triple(2.20f, 0.80f, -36f),
+    )
+    orbits.forEachIndexed { i, (rxMul, ryMul, tilt) ->
+        val a = Math.toRadians(tilt.toDouble())
+        val ca = cos(a).toFloat()
+        val sa = sin(a).toFloat()
+        val rx = r * rxMul
+        val ry = r * rxMul * ryMul
+        val points = 72
+        val step = 6.2831853f / points
+        for (k in 0 until points) {
+            val t0 = k * step
+            val t1 = (k + 1) * step
+            fun at(t: Float): Offset {
+                val px = (cos(t) * rx).toFloat()
+                val py = (sin(t) * ry).toFloat()
+                return Offset(c.x + px * ca - py * sa, c.y + px * sa + py * ca)
+            }
+            drawLine(
+                color = when (i) {
+                    0 -> accent
+                    1 -> SplashCyan
+                    else -> SplashViolet
+                },
+                start = at(t0), end = at(t1),
+                strokeWidth = (2.6f - i * 0.5f).dp.toPx(),
+                alpha = (0.55f - i * 0.10f) * reveal,
+            )
+        }
+        val t = (spin * (if (i % 2 == 0) 1f else 0.65f) * 0.0174533f + cycle * 1.2f + i * 1.9f)
+        val px = (cos(t) * rx).toFloat()
+        val py = (sin(t) * ry).toFloat()
+        val planet = Offset(c.x + px * ca - py * sa, c.y + px * sa + py * ca)
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color.White.copy(alpha = 0.95f * reveal), accent.copy(alpha = 0.35f * reveal), Color.Transparent),
+                center = planet, radius = (8f + i).dp.toPx(),
+            ),
+            center = planet, radius = (8f + i).dp.toPx(),
+        )
+        drawCircle(color = Color.White, radius = (3f + i * 0.5f).dp.toPx() * reveal, center = planet, alpha = 0.9f * reveal)
+    }
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(SplashMint.copy(alpha = 0.9f * reveal), Color.Transparent),
+            center = c, radius = r * 0.66f * pulse,
+        ),
+        center = c, radius = r * 0.66f * pulse,
+    )
+    drawCircle(
+        brush = Brush.sweepGradient(listOf(accent, SplashCyan, SplashViolet, accent), center = c),
+        radius = r * 0.52f * pulse,
+        center = c,
+        style = Stroke(width = 5.dp.toPx()),
+        alpha = 0.92f * reveal,
+    )
 }
 
 private fun DrawScope.drawProgressBar(progress: Float, reveal: Float, accent: Color, dark: Boolean) {
