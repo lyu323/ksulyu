@@ -65,9 +65,11 @@ fun AuroraGlassCard(
         else -> if (dark) 0.028f else 0.30f
     }
     val container = if (solid) {
+        // 原生 / 经典框架下也要透出根层壁纸（含自定义图片），
+        // 用磨砂半透明而非实色，边框额外补一层对比保证文字可读。
         listOf(
-            if (dark) Color(0xFF1B2128) else Color.White,
-            if (dark) Color(0xFF161C22) else Color(0xFFF7F9FB),
+            (if (dark) Color(0xFF1B2128) else Color.White).copy(alpha = 0.72f),
+            (if (dark) Color(0xFF161C22) else Color(0xFFF7F9FB)).copy(alpha = 0.62f),
         )
     } else {
         listOf(Color.White.copy(alpha = topAlpha), Color.White.copy(alpha = bottomAlpha))
@@ -76,9 +78,9 @@ fun AuroraGlassCard(
     val rim = Brush.linearGradient(
         colors = if (solid) {
             listOf(
+                (if (dark) Color.White else Color.Black).copy(alpha = 0.22f),
                 (if (dark) Color.White else Color.Black).copy(alpha = 0.10f),
-                (if (dark) Color.White else Color.Black).copy(alpha = 0.05f),
-                accent.copy(alpha = 0.18f),
+                accent.copy(alpha = 0.30f),
             )
         } else if (dark) {
             listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.05f), accent.copy(alpha = 0.22f))
