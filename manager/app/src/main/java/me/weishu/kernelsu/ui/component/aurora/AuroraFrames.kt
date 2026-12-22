@@ -218,7 +218,7 @@ fun NativeMainFrame(
                             .background(Brush.horizontalGradient(listOf(c.accent, Color(0xFF58CDE4), Color(0xFF8E9CFF))))
                     )
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        content(0.dp)
+                        content(6.dp)
                     }
                 }
             }
@@ -380,7 +380,7 @@ fun ClassicMainFrame(
                             .padding(4.dp)
                             .border(1.dp, c.inner.copy(alpha = 0.8f), RoundedCornerShape(5.dp))
                     ) {
-                        content(0.dp)
+                        content(6.dp)
                     }
                 }
                 Box(
