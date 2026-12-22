@@ -241,11 +241,20 @@ class MainActivity : ComponentActivity() {
                     //（含「更多功能」列表文字）不会透过半透明玻璃卡片，消除字重叠。
                     // Main 页自身仍保留 Aurora 壁纸，不受影响。
                     val opaquePage: @Composable (@Composable () -> Unit) -> Unit = { page ->
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .background(if (darkMode) Color(0xFF10151B) else Color(0xFFF2F6FA))
-                        ) { page() }
+                        Box(Modifier.fillMaxSize()) {
+                            // 本页自己铺一份壁纸，再叠高不透明度遮罩：
+                            // 既挡住下层页面文字（防字重叠），又不再是一片纯色。
+                            AuroraPageBackdrop(Modifier.matchParentSize())
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        if (darkMode) Color(0xFF0D1620).copy(alpha = 0.82f)
+                                        else Color.White.copy(alpha = 0.86f)
+                                    )
+                            )
+                            page()
+                        }
                     }
 
                     val navDisplay = @Composable {
