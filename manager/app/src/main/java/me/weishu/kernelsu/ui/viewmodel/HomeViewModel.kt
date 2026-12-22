@@ -43,15 +43,21 @@ class HomeViewModel(
 
     private var updateCheckInProgress = false
     private var nextUpdateCheckAt = 0L
+    private var lastLocalVersionCode = -1L
 
     fun refresh() {
         viewModelScope.launch {
             val baseState = withContext(Dispatchers.IO) { buildState() }
+            // 覆盖升级后本地版本号变化：立即丢弃旧缓存结果并重置节流，避免残留「新版本」提示。
+            val versionChanged = lastLocalVersionCode != -1L &&
+                lastLocalVersionCode != baseState.currentManagerVersionCode
+            lastLocalVersionCode = baseState.currentManagerVersionCode
+            if (versionChanged) nextUpdateCheckAt = 0L
             _uiState.update {
                 baseState.copy(
-                    latestVersionInfo = it.latestVersionInfo,
+                    latestVersionInfo = if (versionChanged) LatestVersionInfo() else it.latestVersionInfo,
                     updateChecking = it.updateChecking,
-                    updateCheckMessage = it.updateCheckMessage,
+                    updateCheckMessage = if (versionChanged) null else it.updateCheckMessage,
                 )
             }
             if (!baseState.checkUpdateEnabled || updateCheckInProgress ||
