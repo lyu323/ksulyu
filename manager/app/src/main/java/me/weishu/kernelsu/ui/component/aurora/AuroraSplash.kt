@@ -585,19 +585,19 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
                         .background(Brush.horizontalGradient(listOf(accent, Color.Transparent)))
                 )
             }
-        }
-        Spacer(Modifier.height(10.dp))
-        Box(
-            Modifier
-                .width(96.dp)
-                .height(2.dp)
-                .graphicsLayer { alpha = sub * 0.9f }
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, accent, SplashPink, Color.Transparent)
+            Spacer(Modifier.height(10.dp))
+            Box(
+                Modifier
+                    .width(96.dp)
+                    .height(2.dp)
+                    .graphicsLayer { alpha = sub * 0.9f }
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, accent, SplashPink, Color.Transparent)
+                        )
                     )
-                )
-        )
+            )
+        }
     }
 }
 
