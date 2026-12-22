@@ -134,3 +134,18 @@ Aurora is an independent modification. Do not represent it as an official Kernel
 - **启动动画更炫酷**：`AuroraSplashOverlay` 重写为 3 套样式——极光旋环（三层
   扫光环 + 24 粒子 + 旋转光线）、星轨粒子（48 条射线 + 流动光点）、脉冲波纹
   （三层扩散波 + 12 刻度环），带中心发光核、品牌字浮现与渐变进度条，约 1.65 秒淡出缩放退出。
+
+
+## v3.3.2-aurora.11 · 启动顺序修复与功能扩展
+
+- **修复「先弹官方启动界面、再进自定义动画」**：`Theme.KernelSU.Starting` 的
+  `windowSplashScreenAnimatedIcon` 改为透明矢量、`windowSplashScreenAnimationDuration=0`、
+  背景改为与动画首帧相同的纯色（浅色 `#F3F8FC` / 深色 `#06131B`），并移除
+  `windowSplashScreenIconBackgroundColor`；`MainActivity` 在 Compose 首帧后立即
+  `remove()` 系统 SplashScreen。现在第一眼就是 Aurora 动画，不再出现官方黑白 logo。
+- **更多功能**：设置页新增「外观方案」一键套用 4 套组合（极光默认 / 樱粉柔光 /
+  极夜通透 / 琥珀标准），改过单项自动显示「自定义」；新增「预览启动动画」，
+  首页「更多功能」卡也有直达入口，可随时重播。
+- **UI 优化**：玻璃卡新增底部冷光高光线（跟随强调色）。
+- **模块页优化**：Miuix / Material 模块列表顶部新增「模块概览」玻璃统计卡，
+  实时显示总数 / 已启用 / 可更新 / 待删除四个数值。
