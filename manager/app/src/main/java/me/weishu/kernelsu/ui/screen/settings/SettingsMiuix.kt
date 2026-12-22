@@ -220,6 +220,9 @@ fun SettingPagerMiuix(
                                 stringResource(id = R.string.aurora_splash_rings),
                                 stringResource(id = R.string.aurora_splash_starway),
                                 stringResource(id = R.string.aurora_splash_pulse),
+                                stringResource(id = R.string.aurora_splash_vortex),
+                                stringResource(id = R.string.aurora_splash_grid),
+                                stringResource(id = R.string.aurora_splash_orbit),
                             ),
                             selectedIndex = uiState.auroraSplash,
                             onSelectedIndexChange = actions.onSetAuroraSplash
@@ -246,9 +249,14 @@ fun SettingPagerMiuix(
                             backdrop = LocalPageBackdrop.current,
                             title = stringResource(id = R.string.settings_ui_mode),
                             summary = stringResource(id = R.string.settings_ui_mode_summary),
-                            items = UiMode.entries.map { it.name },
-                            selectedIndex = if (uiState.uiMode == UiMode.Material.value) 1 else 0,
-                            onSelectedIndexChange = actions.onSetUiModeIndex
+                            items = listOf(
+                                stringResource(id = R.string.aurora_style_miuix),
+                                stringResource(id = R.string.aurora_style_material),
+                                stringResource(id = R.string.aurora_style_native),
+                                stringResource(id = R.string.aurora_style_classic),
+                            ),
+                            selectedIndex = uiState.uiStyle,
+                            onSelectedIndexChange = actions.onSetUiStyle
                         )
                         ArrowPreference(
                             title = stringResource(id = R.string.settings_theme),
