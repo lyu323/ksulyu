@@ -60,6 +60,8 @@ class SettingsViewModel(
             val auroraAccent = AuroraBackgroundPrefs.accent
             val auroraPreset = AuroraBackgroundPrefs.currentPreset()
             val uiStyle = AuroraUiStyle.style
+            val auroraGlassEffect = AuroraBackgroundPrefs.glassEffect
+            val auroraBackdrop = AuroraBackgroundPrefs.backdrop
             val isLkmMode = repo.isLkmMode()
 
             // Async loading for natives/features
@@ -132,6 +134,8 @@ class SettingsViewModel(
                     auroraAccent = auroraAccent,
                     auroraPreset = auroraPreset,
                     uiStyle = uiStyle,
+                    auroraGlassEffect = auroraGlassEffect,
+                    auroraBackdrop = auroraBackdrop,
                     suCompatStatus = suCompatStatus,
                     suCompatMode = suCompatMode,
                     isSuEnabled = isSuEnabled,
@@ -204,6 +208,16 @@ class SettingsViewModel(
     fun setAuroraPreset(index: Int) {
         if (index < AuroraBackgroundPrefs.PRESET_CUSTOM) AuroraBackgroundPrefs.applyPreset(index)
         refresh() // 一次刷新：方案内所有偏好同步回 UI
+    }
+
+    fun setAuroraGlassEffect(value: Int) {
+        AuroraBackgroundPrefs.glassEffect = value
+        refresh()
+    }
+
+    fun setAuroraBackdrop(value: Int) {
+        AuroraBackgroundPrefs.backdrop = value
+        refresh()
     }
 
     fun setUiStyle(index: Int) {
