@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.data.model.AppInfo
 import me.weishu.kernelsu.ui.component.AppIconImage
+import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
 import me.weishu.kernelsu.ui.component.ScrollToTopOnChange
 import me.weishu.kernelsu.ui.component.SearchStatus
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailCenterObstructionStart
@@ -107,6 +108,7 @@ fun SuperUserPagerMiuix(
     val backdrop = rememberBlurBackdrop(enableBlur)
 
     Box(Modifier.fillMaxSize()) {
+        AuroraBackdrop(modifier = Modifier.matchParentSize())
         Scaffold(
             modifier = searchStatus.searchPageModifier(),
             topBar = {
