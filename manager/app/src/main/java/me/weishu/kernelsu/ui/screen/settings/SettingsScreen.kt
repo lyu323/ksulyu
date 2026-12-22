@@ -67,6 +67,7 @@ fun SettingPager(
         onSetAuroraMotion = viewModel::setAuroraMotion,
         onSetAuroraSplash = viewModel::setAuroraSplash,
         onSetAuroraAccent = viewModel::setAuroraAccent,
+        onSetAuroraPreset = viewModel::setAuroraPreset,
     )
 
     when (LocalUiMode.current) {
