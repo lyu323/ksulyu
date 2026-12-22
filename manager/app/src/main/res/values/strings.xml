@@ -542,4 +542,8 @@
     <string name="aurora_lkm_arch_hint">Tap to download aarch64; x86_64 in the full asset list</string>
     <string name="aurora_lkm_all">Open full asset list</string>
     <string name="aurora_lkm_all_summary">Release page with all 18 LKMs, ksud and ksuinit binaries</string>
+    <string name="aurora_perf_title">Performance mode</string>
+    <string name="aurora_perf_summary">Skip wallpaper drift, real blur and glass highlights for steadier frame rate on slower devices</string>
+    <string name="aurora_lkm_expand">Browse all KMI builds</string>
+    <string name="aurora_lkm_expand_summary">%1$d official KMI generations · tap a chip for aarch64 LKM</string>
 </resources>
