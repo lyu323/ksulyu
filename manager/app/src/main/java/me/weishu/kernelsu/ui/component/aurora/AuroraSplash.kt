@@ -82,7 +82,7 @@ fun AuroraSplashOverlay() {
     val style = if (oneShot >= 0) oneShot else AuroraBackgroundPrefs.splashStyle
     LaunchedEffect(replayToken) {
         visible = true
-        delay(2900)
+        delay(if (AuroraBackgroundPrefs.perfMode) 1200L else 2900L)
         visible = false
         AuroraSplashController.clearOnce()
     }
@@ -117,7 +117,7 @@ fun AuroraSplashOverlay() {
         val flight = remember { Animatable(0f) }
         LaunchedEffect(replayToken) {
             flight.snapTo(0f)
-            flight.animateTo(1f, tween(2300, easing = FastOutSlowInEasing))
+            flight.animateTo(1f, tween(if (AuroraBackgroundPrefs.perfMode) 1000 else 2300, easing = FastOutSlowInEasing))
         }
         val accent = AuroraBackgroundPrefs.accentColor()
         Box(modifier = Modifier.fillMaxSize()) {
