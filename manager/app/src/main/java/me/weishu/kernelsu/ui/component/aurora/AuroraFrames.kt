@@ -63,18 +63,19 @@ private data class FrameColors(
 private fun frameColors(): FrameColors {
     val dark = isInDarkTheme()
     val accent = AuroraBackgroundPrefs.accentColor()
+    val f = AuroraBackgroundPrefs.frameAlphaFactor()
     return if (dark) FrameColors(
         bg = Color(0xFF12171C), bar = Color(0xFF1B2229), card = Color(0xFF171E24),
         border = Color(0xFF3A4650), inner = Color(0xFF2C3740),
         on = Color(0xFFEAF1F5), dim = Color(0xFF9AA8B2), accent = accent,
         shellTop = 0.72f, shellMid = 0.58f, shellBottom = 0.80f,
-        cardAlpha = 0.30f, barAlpha = 0.52f,
+        cardAlpha = 0.30f * f, barAlpha = 0.52f * f,
     ) else FrameColors(
         bg = Color(0xFFF7F9FB), bar = Color.White, card = Color.White,
         border = Color(0xFFC9D3DB), inner = Color(0xFFE3E8ED),
         on = Color(0xFF152430), dim = Color(0xFF6C7C88), accent = accent,
         shellTop = 0.74f, shellMid = 0.58f, shellBottom = 0.84f,
-        cardAlpha = 0.32f, barAlpha = 0.56f,
+        cardAlpha = 0.32f * f, barAlpha = 0.56f * f,
     )
 }
 
@@ -89,7 +90,7 @@ private fun FrameWallpaper() {
                 .matchParentSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, Color(0xFF0B1420).copy(alpha = 0.025f), Color.Transparent)
+                        listOf(Color.Transparent, Color(0xFF0B1420).copy(alpha = AuroraBackgroundPrefs.wallpaperVeil()), Color.Transparent)
                     )
                 )
         )
@@ -461,6 +462,238 @@ private fun FrameIcon(index: Int, tint: Color, modifier: Modifier = Modifier) {
                     )
                 }
             }
+        }
+    }
+}
+
+
+/**
+ * 琉璃界面：全屏壁纸 + 顶部悬浮胶囊标签栏 + 大圆角低遮盖玻璃内容区 + 底部高光线。
+ * 与原生（顶栏+等宽标签）、经典（左侧竖排）、MIUI/Material（底部栏）都不同。
+ */
+@Composable
+fun GlassMainFrame(
+    selectedPage: Int,
+    onSelectPage: (Int) -> Unit,
+    badges: List<Int>,
+    content: @Composable (Dp) -> Unit,
+) {
+    val c = frameColors()
+    val tabs = frameTabs()
+    Box(Modifier.fillMaxSize()) {
+        FrameWallpaper()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp),
+        ) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .frosted(c, RoundedCornerShape(26.dp))
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEachIndexed { i, label ->
+                    val sel = i == selectedPage
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(if (sel) c.accent.copy(alpha = 0.22f) else Color.Transparent)
+                            .border(
+                                1.dp,
+                                if (sel) c.accent.copy(alpha = 0.55f) else Color.Transparent,
+                                RoundedCornerShape(20.dp),
+                            )
+                            .clickable { onSelectPage(i) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            FrameIcon(index = i, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            BasicText(
+                                text = label,
+                                style = TextStyle(
+                                    fontSize = 11.sp,
+                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (sel) c.on else c.dim,
+                                ),
+                            )
+                            val count = badges.getOrElse(i) { 0 }
+                            if (count > 0) {
+                                Spacer(Modifier.width(3.dp))
+                                BasicText(count.toString(), style = TextStyle(fontSize = 9.sp, color = c.accent))
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                c.card.copy(alpha = c.cardAlpha * 0.55f),
+                                c.card.copy(alpha = c.cardAlpha * 0.38f),
+                                c.card.copy(alpha = c.cardAlpha * 0.62f),
+                            )
+                        )
+                    )
+                    .border(1.dp, Color.White.copy(alpha = 0.60f), RoundedCornerShape(28.dp)),
+            ) {
+                Column {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 44.dp, vertical = 6.dp)
+                            .height(2.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color.Transparent, Color.White.copy(alpha = 0.85f), Color.Transparent)
+                                )
+                            )
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth()) { content(6.dp) }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(24.dp)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText("KSUYU · GLASS", style = TextStyle(fontSize = 10.sp, color = c.dim, letterSpacing = 1.sp))
+                Spacer(Modifier.weight(1f))
+                BasicText(
+                    tabs.getOrElse(selectedPage) { "" },
+                    style = TextStyle(fontSize = 10.sp, color = c.accent, letterSpacing = 1.sp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 影院界面：上下暗化渐变（壁纸中段清晰）+ 无边框宽幅内容 + 底部大胶囊四图标导航。
+ */
+@Composable
+fun CinemaMainFrame(
+    selectedPage: Int,
+    onSelectPage: (Int) -> Unit,
+    badges: List<Int>,
+    content: @Composable (Dp) -> Unit,
+) {
+    val c = frameColors()
+    val tabs = frameTabs()
+    Box(Modifier.fillMaxSize()) {
+        FrameWallpaper()
+        // 只在上下边缘压暗，中间大段壁纸保持清晰
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(0xFF0A1018).copy(alpha = 0.42f),
+                        Color.Transparent,
+                        Color.Transparent,
+                        Color(0xFF0A1018).copy(alpha = 0.52f),
+                    )
+                )
+            )
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(
+                    text = tabs.getOrElse(selectedPage) { "" },
+                    style = TextStyle(fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Color.White),
+                )
+                Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(c.accent.copy(alpha = 0.22f))
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                ) {
+                    BasicText(
+                        "KSUYU",
+                        style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = c.accent, letterSpacing = 1.4.sp),
+                    )
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) { content(6.dp) }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .clip(RoundedCornerShape(30.dp))
+                    .frosted(c, RoundedCornerShape(30.dp))
+                    .navigationBarsPadding(),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(62.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEachIndexed { i, label ->
+                        val sel = i == selectedPage
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable { onSelectPage(i) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            FrameIcon(index = i, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.height(3.dp))
+                            BasicText(
+                                text = label,
+                                style = TextStyle(
+                                    fontSize = 10.sp,
+                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (sel) c.on else c.dim,
+                                ),
+                            )
+                            val count = badges.getOrElse(i) { 0 }
+                            if (count > 0) {
+                                BasicText(count.toString(), style = TextStyle(fontSize = 9.sp, color = c.accent))
+                            }
+                            if (sel) {
+                                Spacer(Modifier.height(3.dp))
+                                Box(
+                                    Modifier
+                                        .width(22.dp)
+                                        .height(2.dp)
+                                        .clip(RoundedCornerShape(1.dp))
+                                        .background(c.accent)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
         }
     }
 }
