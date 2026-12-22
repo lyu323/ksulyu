@@ -536,4 +536,10 @@
     <string name="aurora_backdrop_soft">Soft</string>
     <string name="aurora_backdrop_clear">Clear</string>
     <string name="aurora_backdrop_ultimate">Ultimate</string>
+    <string name="aurora_lkm_title">Kernel &amp; LKM assets</string>
+    <string name="aurora_lkm_subtitle">All 9 official KMI generations · aarch64 / x86_64 · same fixed Aurora certificate</string>
+    <string name="aurora_lkm_kernel">Device kernel: %1$s</string>
+    <string name="aurora_lkm_arch_hint">Tap to download aarch64; x86_64 in the full asset list</string>
+    <string name="aurora_lkm_all">Open full asset list</string>
+    <string name="aurora_lkm_all_summary">Release page with all 18 LKMs, ksud and ksuinit binaries</string>
 </resources>
