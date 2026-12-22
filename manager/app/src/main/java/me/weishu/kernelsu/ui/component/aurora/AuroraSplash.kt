@@ -1,6 +1,7 @@
 package me.weishu.kernelsu.ui.component.aurora
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -12,7 +13,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,14 +26,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
@@ -42,7 +54,17 @@ private val SplashPink = Color(0xFFFF8FB1)
 /** 允许设置页 / 首页「预览启动动画」随时重播。 */
 object AuroraSplashController {
     val replay = mutableIntStateOf(0)
+    /** 仅本次启动强制使用的动画样式；-1 表示跟随用户偏好。 */
+    val oneShotStyle = mutableIntStateOf(-1)
+
     fun request() { replay.intValue++ }
+
+    fun showOnce(style: Int) {
+        oneShotStyle.intValue = style
+        replay.intValue++
+    }
+
+    fun clearOnce() { oneShotStyle.intValue = -1 }
 }
 
 /** 纯图形启动动画：6 套样式，无任何品牌文字，带粒子、扫光与进度条。 */
@@ -50,11 +72,13 @@ object AuroraSplashController {
 fun AuroraSplashOverlay() {
     var visible by remember { mutableStateOf(true) }
     val replayToken = AuroraSplashController.replay.intValue
-    val style = AuroraBackgroundPrefs.splashStyle
+    val oneShot = AuroraSplashController.oneShotStyle.intValue
+    val style = if (oneShot >= 0) oneShot else AuroraBackgroundPrefs.splashStyle
     LaunchedEffect(replayToken) {
         visible = true
         delay(1650)
         visible = false
+        AuroraSplashController.clearOnce()
     }
     AnimatedVisibility(
         visible = visible,
@@ -99,9 +123,13 @@ fun AuroraSplashOverlay() {
                     AuroraBackgroundPrefs.SPLASH_VORTEX -> drawVortex(c, r, spin, cycle, pulse, reveal, accent)
                     AuroraBackgroundPrefs.SPLASH_GRID -> drawGrid(c, r, spin, cycle, reveal, accent)
                     AuroraBackgroundPrefs.SPLASH_ORBIT -> drawOrbit(c, r, spin, cycle, pulse, reveal, accent)
+                    AuroraBackgroundPrefs.SPLASH_BUTTERFLY -> drawButterfly(c, r, progress, spin, reveal, accent, dark)
                     else -> drawRings(c, r, spin, cycle, pulse, reveal, accent)
                 }
                 drawProgressBar(progress, reveal, accent, dark)
+            }
+            if (style == AuroraBackgroundPrefs.SPLASH_BUTTERFLY) {
+                SplashFlyInText(replayToken, accent, dark)
             }
         }
     }
@@ -464,4 +492,170 @@ private fun DrawScope.drawProgressBar(progress: Float, reveal: Float, accent: Co
         cornerRadius = CornerRadius(h),
         alpha = 0.95f * reveal,
     )
+}
+
+
+/** 飞入文字：晚于蝴蝶约 0.8 秒出现，从右侧带缩放与透明度飞入。 */
+@Composable
+private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(replayToken) {
+        shown = false
+        delay(820)
+        shown = true
+    }
+    val t by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(760, easing = FastOutSlowInEasing),
+        label = "fly-in-text",
+    )
+    val fg = if (dark) Color.White else Color(0xFF10202C)
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .offset(y = 132.dp)
+                .graphicsLayer {
+                    alpha = t
+                    translationX = (1f - t) * 460f
+                    scaleX = 0.82f + 0.18f * t
+                    scaleY = scaleX
+                }
+        ) {
+            BasicText(
+                text = "KSUYU 重新定义自己",
+                style = TextStyle(
+                    brush = Brush.linearGradient(listOf(accent, SplashCyan, SplashViolet, SplashPink)),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp,
+                )
+            )
+            Spacer(Modifier.height(7.dp))
+            BasicText(
+                text = "FLY TO FREEDOM",
+                style = TextStyle(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 3.sp,
+                    color = fg.copy(alpha = 0.6f),
+                )
+            )
+        }
+    }
+}
+
+/** 伪 3D 蝴蝶：拍翅透视 + 贝塞尔飞行轨迹 + 星尘尾迹 + 光晕。 */
+private fun DrawScope.drawButterfly(
+    c: Offset, r: Float, t: Float, spin: Float, reveal: Float, accent: Color, dark: Boolean
+) {
+    val s = size
+    val u = t.coerceIn(0f, 1f)
+    val p0 = Offset(s.width * 0.18f, s.height * 0.78f)
+    val p1 = Offset(s.width * 0.50f, s.height * 0.30f)
+    val p2 = Offset(s.width * 0.82f, s.height * 0.26f)
+    fun bezier(q: Float): Offset {
+        val v = q.coerceIn(0f, 1f)
+        val a = (1f - v) * (1f - v)
+        val b = 2f * (1f - v) * v
+        val d = v * v
+        return Offset(
+            a * p0.x + b * p1.x + d * p2.x,
+            a * p0.y + b * p1.y + d * p2.y + sin(v * 9f) * r * 0.10f
+        )
+    }
+    for (i in 0 until 26) {
+        val q = u - i * 0.026f
+        if (q <= 0f) continue
+        val p = bezier(q)
+        drawCircle(
+            color = when (i % 3) { 0 -> accent; 1 -> SplashCyan; else -> SplashPink },
+            radius = (1.1f + (i % 4) * 0.55f).dp.toPx(),
+            center = p,
+            alpha = (1f - i / 26f) * 0.55f * reveal,
+        )
+    }
+    val pos = bezier(u)
+    val persp = 0.52f + u * 0.66f
+    val flap = 0.16f + 0.84f * kotlin.math.abs(cos(Math.toRadians(spin.toDouble() * 3.0)))
+    val tilt = -16f + u * 26f + sin(u * 8f) * 5f
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(accent.copy(alpha = 0.28f * reveal), Color.Transparent),
+            center = pos, radius = r * 2.1f * persp,
+        ),
+        center = pos, radius = r * 2.1f * persp,
+    )
+    if (flap < 0.92f) {
+        drawRoundRect(
+            color = Color(0xFF2A3550).copy(alpha = (1f - flap) * 0.42f * reveal),
+            topLeft = Offset(pos.x - r * 0.07f * persp, pos.y - r * 0.9f * persp),
+            size = Size(r * 0.14f * persp, r * 1.85f * persp),
+            cornerRadius = CornerRadius(r * 0.07f * persp),
+        )
+    }
+    withTransform({
+        translate(pos.x, pos.y)
+        rotate(tilt)
+        scale(persp * flap, persp)
+    }) {
+        drawButterflyBody(r, accent, reveal)
+    }
+}
+
+private fun DrawScope.drawButterflyBody(r: Float, accent: Color, reveal: Float) {
+    val leftWing = Brush.linearGradient(
+        listOf(SplashPink.copy(alpha = 0.95f), SplashViolet, SplashCyan),
+        start = Offset(-r, -r), end = Offset(0f, r),
+    )
+    val rightWing = Brush.linearGradient(
+        listOf(SplashCyan, accent, SplashMint),
+        start = Offset(0f, -r), end = Offset(r, r),
+    )
+    listOf(
+        Triple(-1f, true, leftWing),
+        Triple(-1f, false, leftWing),
+        Triple(1f, true, rightWing),
+        Triple(1f, false, rightWing),
+    ).forEach { (sign, front, brush) ->
+        val p = butterflyWing(sign, front, r)
+        drawPath(p, brush, alpha = 0.92f * reveal)
+        drawPath(p, Color.White.copy(alpha = 0.55f * reveal), style = Stroke(width = 1.3f.dp.toPx()))
+    }
+    listOf(
+        Offset(-r * 0.68f, -r * 0.48f), Offset(r * 0.68f, -r * 0.48f),
+        Offset(-r * 0.34f, r * 0.62f), Offset(r * 0.34f, r * 0.62f),
+    ).forEachIndexed { i, p ->
+        drawCircle(Color.White.copy(alpha = 0.7f * reveal), radius = (2f + i % 2).dp.toPx(), center = p)
+    }
+    drawRoundRect(
+        brush = Brush.verticalGradient(listOf(Color(0xFF22303A), accent)),
+        topLeft = Offset(-r * 0.055f, -r * 0.32f),
+        size = Size(r * 0.11f, r * 0.78f),
+        cornerRadius = CornerRadius(r * 0.055f),
+        alpha = reveal,
+    )
+    drawCircle(Color(0xFF22303A), radius = r * 0.10f, center = Offset(0f, -r * 0.36f), alpha = reveal)
+    val ant = Path().apply {
+        moveTo(-r * 0.02f, -r * 0.44f)
+        quadraticBezierTo(-r * 0.20f, -r * 0.78f, -r * 0.36f, -r * 0.80f)
+        moveTo(r * 0.02f, -r * 0.44f)
+        quadraticBezierTo(r * 0.20f, -r * 0.78f, r * 0.36f, -r * 0.80f)
+    }
+    drawPath(ant, Color.White.copy(alpha = 0.85f * reveal), style = Stroke(width = 1.4f.dp.toPx()))
+    drawCircle(accent, radius = r * 0.045f, center = Offset(-r * 0.36f, -r * 0.80f), alpha = reveal)
+    drawCircle(accent, radius = r * 0.045f, center = Offset(r * 0.36f, -r * 0.80f), alpha = reveal)
+}
+
+private fun butterflyWing(sign: Float, front: Boolean, r: Float): Path = Path().apply {
+    if (front) {
+        moveTo(0f, -r * 0.08f)
+        cubicTo(sign * r * 0.26f, -r * 1.02f, sign * r * 1.02f, -r * 0.96f, sign * r * 1.00f, -r * 0.26f)
+        cubicTo(sign * r * 0.97f, r * 0.10f, sign * r * 0.44f, r * 0.18f, 0f, r * 0.10f)
+    } else {
+        moveTo(0f, r * 0.04f)
+        cubicTo(sign * r * 0.52f, r * 0.28f, sign * r * 0.80f, r * 0.94f, sign * r * 0.30f, r * 1.02f)
+        cubicTo(sign * r * 0.08f, r * 1.02f, sign * r * 0.04f, r * 0.54f, 0f, r * 0.26f)
+    }
+    close()
 }
