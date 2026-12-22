@@ -14,14 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -58,12 +62,14 @@ fun AuroraFrostVeil(modifier: Modifier = Modifier) {
     val dark = isInDarkTheme()
     val f = AuroraBackgroundPrefs.glassAlphaFactor()
     Box(modifier = modifier) {
+        if (!AuroraBackgroundPrefs.perfMode) {
         AuroraStaticBackdrop(
             Modifier
                 .matchParentSize()
                 .blur(18.dp)
                 .graphicsLayer { alpha = (0.42f * f).coerceIn(0.20f, 0.48f) }
         )
+        }
         val veil = if (dark) Color(0xFF0B1420) else Color.White
         Box(
             Modifier
@@ -81,9 +87,20 @@ fun AuroraFrostVeil(modifier: Modifier = Modifier) {
     }
 }
 
-/** 玻璃卡/按钮统一的渐变底（跟随玻璃效果主题 + 壁纸可见度，带最低遮盖）。 */
+/** 玻璃卡/按钮统一的渐变底：按主题参数缓存 Brush，滚动时不再反复分配。 */
 @Composable
-fun auroraGlassBrush(): Brush = Brush.linearGradient(liquidGlassColors())
+fun auroraGlassBrush(): Brush {
+    val dark = isInDarkTheme()
+    val accent = AuroraBackgroundPrefs.accentColor()
+    val effect = AuroraBackgroundPrefs.glassEffect
+    val f = AuroraBackgroundPrefs.glassAlphaFactor()
+    return remember(dark, accent, effect, f) {
+        Brush.linearGradient(liquidGlassColors(dark, accent, effect, f))
+    }
+}
+
+/** 统一圆角：列表玻璃卡与首页大卡的视觉基准。 */
+object AuroraGlassDefaults { const val CornerDp = 20 }
 
 /** 圆角小按钮（执行 / 卸载等）用的玻璃色，带最低不透明度保证可读。 */
 @Composable
@@ -137,8 +154,7 @@ fun AuroraGlassCard(
             Color.White.copy(alpha = (((if (dark) 0.05f else 0.20f) * f).coerceAtLeast(0.12f)).coerceAtMost(0.92f)),
         )
     }
-    val rim = Brush.linearGradient(
-        colors = if (solid) {
+    val rimColors: List<Color> = if (solid) {
             listOf(
                 (if (dark) Color.White else Color.Black).copy(alpha = 0.22f),
                 (if (dark) Color.White else Color.Black).copy(alpha = 0.10f),
@@ -149,40 +165,19 @@ fun AuroraGlassCard(
         } else {
             listOf(Color.White.copy(alpha = 0.98f), Color.White.copy(alpha = 0.30f), accent.copy(alpha = 0.34f))
         }
-    )
+    val highlight = !AuroraBackgroundPrefs.perfMode
     var base = modifier
         .fillMaxWidth()
-        .clip(shape)
-        .background(Brush.linearGradient(if (useLegacy) listOf(Color.White.copy(alpha = topAlpha), Color.White.copy(alpha = bottomAlpha)) else container))
-        .border(width = 1.dp, brush = rim, shape = shape)
+        .auroraGlassSurface(
+            shape = shape,
+            highlight = highlight,
+            container = if (useLegacy) listOf(Color.White.copy(alpha = topAlpha), Color.White.copy(alpha = bottomAlpha)) else container,
+            rim = rimColors,
+        )
     if (onClick != null) {
         base = base.clickable(role = Role.Button, onClick = onClick)
     }
     Box(modifier = base) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp)
-                .size(width = 118.dp, height = 1.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = if (dark) 0.50f else 0.95f), Color.Transparent)
-                    )
-                )
-                .align(Alignment.TopCenter)
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 34.dp)
-                .size(width = 140.dp, height = 1.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, accent.copy(alpha = if (dark) 0.42f else 0.55f), Color.Transparent)
-                    )
-                )
-                .align(Alignment.BottomCenter)
-        )
         Box(modifier = Modifier.padding(contentPadding)) {
             content()
         }
@@ -297,20 +292,16 @@ fun auroraLiquidGlassColor(): Color {
     return auroraLiquidGlassTint(dark).copy(alpha = (a * f).coerceAtLeast(0.18f).coerceAtMost(0.92f))
 }
 
-/** 液态玻璃渐变列表：给 Card / 外壳做折射渐变，而不是纯白一块。 */
-@Composable
-private fun liquidGlassColors(): List<Color> {
-    val dark = isInDarkTheme()
+/** 液态玻璃渐变列表：普通函数，便于在 remember 中缓存 Brush。 */
+private fun liquidGlassColors(dark: Boolean, accent: Color, effect: Int, f: Float): List<Color> {
     val tint = auroraLiquidGlassTint(dark)
-    val accent = AuroraBackgroundPrefs.accentColor()
-    val f = AuroraBackgroundPrefs.glassAlphaFactor()
-    val a = (when (AuroraBackgroundPrefs.glassEffect) {
+    val a = (when (effect) {
         1 -> if (dark) 0.34f else 0.48f
         2 -> if (dark) 0.30f else 0.40f
         3 -> if (dark) 0.32f else 0.44f
         else -> if (dark) 0.24f else 0.34f
     } * f).coerceAtLeast(0.22f).coerceAtMost(0.92f)
-    return when (AuroraBackgroundPrefs.glassEffect) {
+    return when (effect) {
         2 -> listOf(
             accent.copy(alpha = a.coerceAtMost(0.92f)),
             Color(0xFF58CDE4).copy(alpha = (a * 0.60f).coerceAtMost(0.92f)),
@@ -335,28 +326,70 @@ private fun liquidGlassColors(): List<Color> {
  */
 @Composable
 fun Modifier.liquidGlass(
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = RoundedCornerShape(AuroraGlassDefaults.CornerDp.dp),
     highlight: Boolean = true,
 ): Modifier {
     val dark = isInDarkTheme()
     val accent = AuroraBackgroundPrefs.accentColor()
-    val rim = Brush.linearGradient(
-        listOf(
+    val effect = AuroraBackgroundPrefs.glassEffect
+    val f = AuroraBackgroundPrefs.glassAlphaFactor()
+    val colors = remember(dark, accent, effect, f) { liquidGlassColors(dark, accent, effect, f) }
+    return this.auroraGlassSurface(
+        shape = shape,
+        highlight = highlight && !AuroraBackgroundPrefs.perfMode,
+        container = colors,
+        rim = listOf(
             Color.White.copy(alpha = if (dark) 0.42f else 0.92f),
             Color.White.copy(alpha = 0.10f),
             accent.copy(alpha = 0.42f),
-        )
+        ),
     )
+}
+
+
+/**
+ * 液态玻璃表面：渐变底 + 折射描边 + 顶部提亮 + 两条高光线，
+ * 全部在单个 drawWithCache 节点的 onDrawBehind 一次绘制。
+ * 旧实现每张卡有 clip/background/border 三个 modifier 加两个高光 Box 节点，
+ * 列表滚动时组合树与 Brush 对象分配都很重；现在 Brush 只随尺寸/配色重建。
+ * 前置的 clip(shape) 会把这里的矩形绘制裁成圆角，无需自己构造 Outline。
+ */
+@Composable
+fun Modifier.auroraGlassSurface(
+    shape: Shape = RoundedCornerShape(AuroraGlassDefaults.CornerDp.dp),
+    highlight: Boolean = true,
+    container: List<Color>,
+    rim: List<Color>,
+): Modifier {
+    val dark = isInDarkTheme()
     return this
         .clip(shape)
-        .background(Brush.linearGradient(liquidGlassColors()))
-        .border(width = 1.dp, brush = rim, shape = shape)
-        .then(
-            if (highlight) Modifier.background(
-                Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = if (dark) 0.10f else 0.26f), Color.Transparent, Color.Transparent),
-                    startY = 0f, endY = 90f,
-                )
-            ) else Modifier
-        )
+        .drawWithCache {
+            val fill = Brush.linearGradient(container)
+            val rimBrush = Brush.linearGradient(rim)
+            val topLight = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = if (dark) 0.10f else 0.26f), Color.Transparent, Color.Transparent),
+                startY = 0f, endY = 90.dp.toPx(),
+            )
+            val topLine = Brush.horizontalGradient(
+                listOf(Color.Transparent, Color.White.copy(alpha = if (dark) 0.50f else 0.95f), Color.Transparent)
+            )
+            val bottomLine = Brush.horizontalGradient(
+                listOf(Color.Transparent, AuroraBackgroundPrefs.accentColor().copy(alpha = if (dark) 0.42f else 0.55f), Color.Transparent)
+            )
+            val w = size.width
+            val h = size.height
+            val lineH = 1.dp.toPx()
+            val hiW = 118.dp.toPx().coerceAtMost(w)
+            val loW = 140.dp.toPx().coerceAtMost(w)
+            onDrawBehind {
+                drawRect(fill)
+                drawRect(topLight, size = Size(w, 90.dp.toPx().coerceAtMost(h)))
+                drawRect(rimBrush, style = Stroke(width = lineH))
+                if (highlight) {
+                    drawRect(topLine, topLeft = Offset((w - hiW) / 2f, lineH), size = Size(hiW, lineH))
+                    drawRect(bottomLine, topLeft = Offset((w - loW) / 2f, h - lineH * 2f), size = Size(loW, lineH))
+                }
+            }
+        }
 }
