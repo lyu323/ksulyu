@@ -87,6 +87,7 @@ private fun frameColors(): FrameColors {
 private fun FrameWallpaper() {
     Box(Modifier.fillMaxSize()) {
         AuroraPageBackdrop(Modifier.matchParentSize())
+        AuroraFrostVeil(Modifier.matchParentSize())
         // 柔化遮罩：保证壁纸看得到，但不抢文字
         Box(
             Modifier
