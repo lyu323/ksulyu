@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -150,9 +151,10 @@ fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
         Canvas(modifier = Modifier.matchParentSize()) {
             drawAurora(p, if (dark) 0.42f else 0.48f, dark)
         }
-        if (style == AuroraBackgroundPrefs.STYLE_IMAGE && bitmap != null) {
+        val currentBitmap = bitmap
+        if (style == AuroraBackgroundPrefs.STYLE_IMAGE && currentBitmap != null) {
             Image(
-                bitmap = bitmap!!,
+                bitmap = currentBitmap,
                 contentDescription = null,
                 modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Crop,
