@@ -49,10 +49,11 @@ fun MiuixKernelSUTheme(
             val themedColors = when {
                 pureBlack -> colors.withPureBlackBackground()
                 AuroraUiStyle.isClassic -> colors.copy(
-                    background = if (darkTheme) Color(0xFF111418).copy(alpha = 0.36f)
-                        else Color(0xFFF5F6F8).copy(alpha = 0.30f),
-                    surface = if (darkTheme) Color(0xFF1C2126).copy(alpha = 0.86f)
-                        else Color.White.copy(alpha = 0.86f),
+                    // 壁纸由框架根层 AuroraPageBackdrop 绘制，background 必须接近实色：
+                    // 否则 NavDisplay 前后两页叠加时下层文字会透上来造成"字重叠"。
+                    background = if (darkTheme) Color(0xFF111418) else Color(0xFFF5F6F8),
+                    surface = if (darkTheme) Color(0xFF1C2126).copy(alpha = 0.94f)
+                        else Color.White.copy(alpha = 0.94f),
                 )
                 else -> colors.copy(surface = auroraGlass, primary = AuroraBackgroundPrefs.accentColor())
             }
