@@ -518,6 +518,7 @@
     <string name="aurora_splash_bloom">极光绽放</string>
     <string name="aurora_style_glass">琉璃界面</string>
     <string name="aurora_style_cinema">影院界面</string>
+    <string name="aurora_style_compact">精简界面</string>
     <string name="aurora_glass_effect_title">玻璃效果主题</string>
     <string name="aurora_glass_effect_summary">水晶 / 雾面 / 液态 / 彩玻四种玻璃材质</string>
     <string name="aurora_glass_effect_crystal">通透水晶</string>
