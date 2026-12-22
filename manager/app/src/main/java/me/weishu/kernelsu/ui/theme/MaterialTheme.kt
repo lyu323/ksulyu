@@ -39,9 +39,23 @@ fun MaterialKernelSUTheme(
     }
 
     val animatedColorScheme = colorScheme.animateAsState()
+    // Material 模式与 Miuix 极光主页统一底色：卡片半透明，透出同一套极光背景。
+    val auroraSurface = if (darkTheme) Color(0xFF0B1C26) else Color(0xFFF3F8FC)
+    val auroraScheme = animatedColorScheme.copy(
+        background = auroraSurface,
+        surface = auroraSurface,
+        surfaceContainerLowest = auroraSurface.copy(alpha = 0.88f),
+        surfaceContainerLow = auroraSurface.copy(alpha = 0.84f),
+        surfaceContainer = auroraSurface.copy(alpha = 0.74f),
+        surfaceContainerHigh = auroraSurface.copy(alpha = 0.80f),
+        surfaceContainerHighest = auroraSurface.copy(alpha = 0.88f),
+        primary = if (darkTheme) Color(0xFF7CE8C4) else Color(0xFF159C7C),
+        secondary = Color(0xFF58CDE4),
+        tertiary = Color(0xFF8E9CFF),
+    )
 
     MaterialExpressiveTheme(
-        colorScheme = animatedColorScheme,
+        colorScheme = auroraScheme,
         motionScheme = MotionScheme.expressive(),
         typography = Typography,
         content = {
