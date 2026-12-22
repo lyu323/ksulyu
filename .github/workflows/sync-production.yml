@@ -1,6 +1,6 @@
 name: Sync Production Release to Repo
 
-# 把正式发布链产出的 APK 与匹配证书 LKM 同步进 apk-assets 分支，
+# 把正式发布链产出的 APK 与全部匹配证书 LKM 同步进 apk-assets 分支，
 # 提供不依赖 release-assets CDN 的 raw.githubusercontent.com 下载通道。
 on:
   workflow_dispatch:
@@ -8,15 +8,11 @@ on:
       release_tag:
         description: '正式 Release 标签'
         required: true
-        default: 'v3.3.2-aurora.20'
+        default: 'v3.3.2-aurora.21'
       apk_name:
         description: 'APK 资产名'
         required: true
-        default: 'KSUYU_v3.3.2-aurora.20_30368-release.apk'
-      lkm_name:
-        description: '匹配证书 LKM 资产名'
-        required: true
-        default: 'lkm-aarch64-android12-5.10_kernelsu.ko'
+        default: 'KSUYU_v3.3.2-aurora.21_0-release.apk'
 
 permissions:
   contents: write
@@ -30,7 +26,7 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Download production assets
+      - name: Download production assets (APK + all LKMs)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -39,9 +35,10 @@ jobs:
           gh release download "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" \
             --pattern "${{ inputs.apk_name }}" --dir dl
           gh release download "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" \
-            --pattern "${{ inputs.lkm_name }}" --dir dl
+            --pattern '*_kernelsu.ko' --dir dl
           gh release download "${{ inputs.release_tag }}" --repo "$GITHUB_REPOSITORY" \
             --pattern 'SHA256SUMS.txt' --dir dl
+          test "$(find dl -maxdepth 1 -type f -name '*_kernelsu.ko' | wc -l)" -eq 18
           ls -lh dl
 
       - name: Verify signature, manifest and checksums
@@ -50,7 +47,6 @@ jobs:
         run: |
           set -uo pipefail
           APK="dl/${{ inputs.apk_name }}"
-          LKM="dl/${{ inputs.lkm_name }}"
           LOG=verify.log
           : > "$LOG"
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
@@ -68,12 +64,17 @@ jobs:
           print('条目',len(z.infolist()))
           print('三 ABI:',[n for n in z.namelist() if n.startswith('lib/') and n.endswith('libksud.so')])
           " "$APK"
+            echo "== LKM 数量与证书哈希 =="
+            find dl -maxdepth 1 -type f -name '*_kernelsu.ko' -printf '%f %s\n' | sort
+            echo "Aurora 证书哈希出现次数（每个 .ko 应 >= 1）:"
+            for ko in dl/*_kernelsu.ko; do
+              n=$(strings "$ko" | grep -c '6b5e159b' || true)
+              echo "$(basename "$ko") $n"
+            done
             echo "== 校验值 =="
             grep -F "${{ inputs.apk_name }}" dl/SHA256SUMS.txt > dl/SELECTED_SHA256SUMS.txt
-            grep -F "${{ inputs.lkm_name }}" dl/SHA256SUMS.txt | sed 's#\./kernel-assets/lkm/##' >> dl/SELECTED_SHA256SUMS.txt
+            grep -F '_kernelsu.ko' dl/SHA256SUMS.txt | sed 's#\./kernel-assets/lkm/##' >> dl/SELECTED_SHA256SUMS.txt
             (cd dl && sha256sum -c SELECTED_SHA256SUMS.txt)
-            echo "== 下载文件大小 =="
-            stat -c '%n %s' "$APK" "$LKM"
           } >> "$LOG" 2>&1 || echo "VERIFY_STEP_FAILED" >> "$LOG"
           sed "s/://g" apksigner.txt | grep -qi "$EXPECTED_CERT" \
             && echo "证书哈希匹配 Aurora 固定发布证书" >> "$LOG" \
@@ -99,32 +100,31 @@ jobs:
         run: |
           set -euo pipefail
           APK="dl/${{ inputs.apk_name }}"
-          LKM="dl/${{ inputs.lkm_name }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan apk-assets-sync
           git rm -rf . >/dev/null 2>&1 || true
-          mkdir -p production
+          mkdir -p production/lkm
           cp "$APK" "production/${{ inputs.apk_name }}"
-          cp "$LKM" "production/${{ inputs.lkm_name }}"
-          cp dl/SELECTED_SHA256SUMS.txt production/SHA256SUMS.txt
-          rm -rf dl
+          cp dl/*_kernelsu.ko production/lkm/
+          sed 's#\./kernel-assets/lkm/#lkm/#' dl/SELECTED_SHA256SUMS.txt > production/SHA256SUMS.txt
           cat > production/README.md <<'EOF'
           # 正式版资产（仓库内分发通道）
 
-          由 `.github/workflows/sync-production.yml` 从 `v3.3.2-aurora.20` Release 同步，
+          由 `.github/workflows/sync-production.yml` 从正式 Release 同步，
           与 Release 资产逐字节一致，提供不依赖 release-assets CDN 的
           `raw.githubusercontent.com` 下载通道。
 
-          - APK：`KSUYU_v3.3.2-aurora.20_30368-release.apk`
-            （versionCode 30368，三 ABI，固定 Aurora 证书签名，Aurora 极光玻璃 UI）
-          - 匹配证书 LKM：`lkm-aarch64-android12-5.10_kernelsu.ko`
-            （内置 Aurora 证书哈希，供 iQOO Neo8 / android12-5.10 替换「越狱模式」的自定义 LKM）
-          - 校验值：`SHA256SUMS.txt`
+          - APK：正式版三 ABI 管理器，固定 Aurora 证书签名
+          - `lkm/`：**官方全部 9 个 KMI × aarch64 / x86_64 = 18 份**
+            匹配证书 LKM，全部内置 Aurora 管理器证书哈希
+            `6b5e159bec47c3b9981fa920188f19f9002f7761ff3e0688e889b84d16f861d2`
+          - 校验值：`SHA256SUMS.txt`（含 APK 与全部 18 份 LKM）
 
-          原因与操作见仓库 `AURORA_CERT.md`、`AURORA_GAP.md`。
+          KMI 对照、选择方式与刷入备份提醒见仓库 `AURORA_CERT.md`、
+          `AURORA_GAP.md` 与 `AURORA_CHANGES.md`。
           EOF
           git add production
-          git commit -m "sync: 正式版 APK 与匹配证书 LKM 入库"
+          git commit -m "sync: 正式版 APK 与全部 18 份匹配证书 LKM 入库"
           git push -f origin apk-assets-sync:apk-assets
           echo "完成：https://github.com/$GITHUB_REPOSITORY/tree/apk-assets/production"
