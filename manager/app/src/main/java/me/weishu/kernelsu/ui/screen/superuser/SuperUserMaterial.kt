@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.data.model.AppInfo
 import me.weishu.kernelsu.ui.component.AppIconImage
+import me.weishu.kernelsu.ui.component.aurora.auroraLiquidGlassColor
 import me.weishu.kernelsu.ui.component.ScrollToTopOnChange
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.SearchAppBar
@@ -444,7 +445,7 @@ private fun SimpleAppItem(
             containerColor = if (matched) {
                 colorScheme.secondaryContainer
             } else {
-                colorScheme.surfaceColorAtElevation(3.dp)
+                auroraLiquidGlassColor()
             }
         ),
         content = { Text(app.label, overflow = TextOverflow.Ellipsis, maxLines = 1) },
