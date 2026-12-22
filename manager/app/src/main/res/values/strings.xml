@@ -425,7 +425,7 @@
     <string name="aurora_builtin_open_repo">Open module repository</string>
     <string name="aurora_builtin_open_repo_summary">Browse installable modules online</string>
     <string name="aurora_check_result_latest">This repository has no newer release</string>
-    <string name="aurora_check_result_new">New release found: %1$d</string>
+    <string name="aurora_check_result_new">Release %1$d detected, tap the banner above to view</string>
     <string name="aurora_check_result_failed">Update check failed · try again later</string>
     <string name="aurora_sign_title">Signing &amp; overwrite updates</string>
     <string name="aurora_sign_subtitle">Certificate identity, same-version reinstall and conflict troubleshooting</string>
