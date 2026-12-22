@@ -69,7 +69,16 @@ object AuroraBackgroundPrefs {
     private val dimState = mutableIntStateOf(prefs.getInt(KEY_DIM, 18))
     private val glassState = mutableIntStateOf(prefs.getInt(KEY_GLASS, 0))
     private val motionState = mutableStateOf(prefs.getBoolean(KEY_MOTION, true))
-    private val splashState = mutableIntStateOf(prefs.getInt(KEY_SPLASH, SPLASH_RINGS))
+    // 蝴蝶·飞向自由为本项目的默认启动动画；老版本已存过偏好时做一次性迁移。
+    private val splashState = mutableIntStateOf(run {
+        if (!prefs.getBoolean("splash_default_butterfly_v16", false)) {
+            prefs.edit().putBoolean("splash_default_butterfly_v16", true)
+                .putInt(KEY_SPLASH, SPLASH_BUTTERFLY).apply()
+            SPLASH_BUTTERFLY
+        } else {
+            prefs.getInt(KEY_SPLASH, SPLASH_BUTTERFLY)
+        }
+    })
     private val accentState = mutableIntStateOf(prefs.getInt(KEY_ACCENT, 0))
 
     private fun int(key: String, state: androidx.compose.runtime.MutableIntState, value: Int) {
