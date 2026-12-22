@@ -77,3 +77,26 @@ make KSU_EXPECTED_SIZE=0x0351 \
 
 但**证书变更仍需先卸载同包名管理器**（或在 vivo 弹窗选「重新安装当前版本」，
 它等价于卸载后安装，数据会清空）。此后同证书版本即可直接覆盖升级。
+
+
+## 全 KMI 资产对照（18 份，全部内置同一 Aurora 证书哈希）
+
+| KMI | aarch64 | x86_64 |
+|---|---|---|
+| android12-5.10 | ✓ | ✓ |
+| android13-5.10 | ✓ | ✓ |
+| android13-5.15 | ✓ | ✓ |
+| android14-5.15 | ✓ | ✓ |
+| android14-6.1 | ✓ | ✓ |
+| android15-6.6 | ✓ | ✓ |
+| android16-6.12 | ✓ | ✓ |
+| android17-6.18-kg5 | ✓ | ✓ |
+| android17-6.18-kg6 | ✓ | ✓ |
+
+文件名格式：`lkm-<aarch64|x86_64>-<KMI>_kernelsu.ko`。
+Release 直链：`https://github.com/lyu323/ksulyu/releases/download/<TAG>/<文件名>`；
+仓库内备用直链：`https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/lkm/<文件名>`。
+KMI 必须与设备实际内核接口一致（`cat /proc/sys/kernel/osrelease`），
+内核 SubLevel 不属于 KMI；刷入前务必备份 boot/init_boot。
+riscv64 只有 ksud，没有 LKM 驱动资产。
+
