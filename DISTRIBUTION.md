@@ -100,8 +100,7 @@ KernelSU 内核/LKM 会校验管理器签名。Aurora 使用自己的证书后�
   对外提供预览包前，用 `scripts/make_installable.py` 修补二进制清单，
   再 `zipalign -f 4` 与 `apksigner sign`；`.github/workflows/aurora-installable.yml`
   把这套流程自动化并发布到 Release。
-- `.github/workflows/sync-apk-to-repo.yml` 把预览 APK 同步到 `apk-assets` 分支的
-  `download/`；`.github/workflows/sync-production.yml` 把正式版 APK 与匹配证书 LKM
+- 旧预览包同步链已移除；`.github/workflows/sync-production.yml` 把正式版 APK 与匹配证书 LKM
   同步到同一分支的 `production/`，提供 `raw.githubusercontent.com` 备用直链。
   Release 资产与分支文件 SHA-256 必须一致，发布说明、README 与中文说明应同时给出
   当前有效的直链（现为 `production/`）。
