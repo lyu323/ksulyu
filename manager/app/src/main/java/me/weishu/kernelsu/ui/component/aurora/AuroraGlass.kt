@@ -37,41 +37,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
  */
 @Composable
 fun AuroraBackdrop(modifier: Modifier = Modifier) {
-    val dark = isInDarkTheme()
-    Canvas(modifier = modifier.fillMaxSize()) {
-        drawRect(if (dark) Color(0xFF08131C) else Color(0xFFF3F8FC))
-        val size = this.size
-        val auroraA = if (dark) Color(0xFF0D6C78).copy(alpha = 0.42f) else Color(0xFF8BE7E1).copy(alpha = 0.48f)
-        val auroraB = if (dark) Color(0xFF3D3C8E).copy(alpha = 0.34f) else Color(0xFFB7C8FF).copy(alpha = 0.42f)
-        val auroraC = if (dark) Color(0xFF7B3E68).copy(alpha = 0.20f) else Color(0xFFFFD4B8).copy(alpha = 0.36f)
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(auroraA, Color.Transparent),
-                center = Offset(size.width * 0.92f, size.height * 0.04f),
-                radius = size.width * 0.95f,
-            ),
-            center = Offset(size.width * 0.92f, size.height * 0.04f),
-            radius = size.width * 0.95f,
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(auroraB, Color.Transparent),
-                center = Offset(size.width * 0.02f, size.height * 0.28f),
-                radius = size.width * 0.82f,
-            ),
-            center = Offset(size.width * 0.02f, size.height * 0.28f),
-            radius = size.width * 0.82f,
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(auroraC, Color.Transparent),
-                center = Offset(size.width * 0.86f, size.height * 0.78f),
-                radius = size.width * 0.72f,
-            ),
-            center = Offset(size.width * 0.86f, size.height * 0.78f),
-            radius = size.width * 0.72f,
-        )
-    }
+    AuroraPageBackdrop(modifier = modifier)
 }
 
 @Composable
