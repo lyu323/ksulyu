@@ -64,14 +64,17 @@ private fun frameColors(): FrameColors {
     val dark = isInDarkTheme()
     val accent = AuroraBackgroundPrefs.accentColor()
     val f = AuroraBackgroundPrefs.frameAlphaFactor()
+    val tint = auroraLiquidGlassTint(dark)
+    val barTint = tint
+    val cardTint = tint
     return if (dark) FrameColors(
-        bg = Color(0xFF12171C), bar = Color(0xFF1B2229), card = Color(0xFF171E24),
+        bg = Color(0xFF12171C), bar = barTint, card = cardTint,
         border = Color(0xFF3A4650), inner = Color(0xFF2C3740),
         on = Color(0xFFEAF1F5), dim = Color(0xFF9AA8B2), accent = accent,
         shellTop = 0.72f, shellMid = 0.58f, shellBottom = 0.80f,
         cardAlpha = 0.30f * f, barAlpha = 0.52f * f,
     ) else FrameColors(
-        bg = Color(0xFFF7F9FB), bar = Color.White, card = Color.White,
+        bg = Color(0xFFF7F9FB), bar = barTint, card = cardTint,
         border = Color(0xFFC9D3DB), inner = Color(0xFFE3E8ED),
         on = Color(0xFF152430), dim = Color(0xFF6C7C88), accent = accent,
         shellTop = 0.74f, shellMid = 0.58f, shellBottom = 0.84f,
@@ -107,7 +110,13 @@ private fun Modifier.frosted(colors: FrameColors, shape: androidx.compose.ui.gra
         )
     )
     return this.background(brush).then(
-        if (shape != null) Modifier.border(1.dp, Color.White.copy(alpha = 0.55f), shape) else Modifier
+        if (shape != null) Modifier.border(
+            1.dp,
+            Brush.linearGradient(
+                listOf(Color.White.copy(alpha = 0.85f), AuroraBackgroundPrefs.accentColor().copy(alpha = 0.45f))
+            ),
+            shape,
+        ) else Modifier
     )
 }
 
@@ -689,6 +698,92 @@ fun CinemaMainFrame(
                                         .background(c.accent)
                                 )
                             }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+    }
+}
+
+
+/**
+ * 精简界面：只保留核心功能 UI 的极简框架。
+ * 无外壳、无标签栏、无状态条、无边框内容区；壁纸完全清晰，
+ * 顶部仅一行小标题，底部一条 44dp 纯图标胶囊导航（无文字 / 无角标）。
+ */
+@Composable
+fun CompactMainFrame(
+    selectedPage: Int,
+    onSelectPage: (Int) -> Unit,
+    badges: List<Int>,
+    content: @Composable (Dp) -> Unit,
+) {
+    val c = frameColors()
+    val tabs = frameTabs()
+    Box(Modifier.fillMaxSize()) {
+        FrameWallpaper()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(
+                    text = tabs.getOrElse(selectedPage) { "" },
+                    style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.on),
+                )
+                Spacer(Modifier.weight(1f))
+                Canvas(Modifier.size(7.dp)) { drawCircle(c.accent) }
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, c.accent.copy(alpha = 0.55f), Color.Transparent)
+                        )
+                    )
+            )
+            Box(Modifier.weight(1f).fillMaxWidth()) { content(6.dp) }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 26.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .frosted(c, RoundedCornerShape(24.dp))
+                    .navigationBarsPadding(),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEachIndexed { i, _ ->
+                        val sel = i == selectedPage
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable { onSelectPage(i) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            FrameIcon(index = i, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(19.dp))
+                            Spacer(Modifier.height(3.dp))
+                            Box(
+                                Modifier
+                                    .size(3.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(if (sel) c.accent else Color.Transparent)
+                            )
                         }
                     }
                 }
