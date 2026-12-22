@@ -494,4 +494,11 @@
     <string name="aurora_module_updatable">可更新</string>
     <string name="aurora_module_removed">待删除</string>
     <string name="aurora_extras_preview_anim">预览启动动画</string>
+    <string name="aurora_style_miuix">MIUI 风格</string>
+    <string name="aurora_style_material">Material 风格</string>
+    <string name="aurora_style_native">原生界面</string>
+    <string name="aurora_style_classic">经典界面</string>
+    <string name="aurora_splash_vortex">星云漩涡</string>
+    <string name="aurora_splash_grid">霓虹波浪网格</string>
+    <string name="aurora_splash_orbit">轨道星环</string>
 </resources>
