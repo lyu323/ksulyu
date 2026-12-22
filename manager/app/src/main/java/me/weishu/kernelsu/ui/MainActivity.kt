@@ -76,6 +76,7 @@ import me.weishu.kernelsu.ui.component.aurora.GlassMainFrame
 import me.weishu.kernelsu.ui.component.aurora.CinemaMainFrame
 import me.weishu.kernelsu.ui.component.aurora.CompactMainFrame
 import me.weishu.kernelsu.ui.component.aurora.auroraLiquidGlassTint
+import me.weishu.kernelsu.ui.component.aurora.AuroraStaticBackdrop
 import me.weishu.kernelsu.ui.component.aurora.NativeMainFrame
 import me.weishu.kernelsu.ui.component.aurora.AuroraSplashOverlay
 import me.weishu.kernelsu.ui.component.bottombar.BottomBar
@@ -248,7 +249,7 @@ class MainActivity : ComponentActivity() {
                         Box(Modifier.fillMaxSize()) {
                             // 本页自己铺一份壁纸，再叠高不透明度遮罩：
                             // 既挡住下层页面文字（防字重叠），又不再是一片纯色。
-                            AuroraPageBackdrop(Modifier.matchParentSize())
+                            AuroraStaticBackdrop(Modifier.matchParentSize())
                             Box(
                                 Modifier
                                     .fillMaxSize()
