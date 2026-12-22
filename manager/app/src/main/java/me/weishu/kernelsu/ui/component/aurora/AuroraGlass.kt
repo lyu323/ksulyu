@@ -50,6 +50,7 @@ fun AuroraGlassCard(
 ) {
     val dark = isInDarkTheme()
     val shape = RoundedCornerShape(cornerRadius)
+    val solid = !AuroraUiStyle.isAurora
     val glass = AuroraBackgroundPrefs.glass
     val topAlpha = when (glass) {
         1 -> if (dark) 0.115f else 0.76f
@@ -61,10 +62,23 @@ fun AuroraGlassCard(
         2 -> if (dark) 0.07f else 0.60f
         else -> if (dark) 0.028f else 0.30f
     }
-    val container = listOf(Color.White.copy(alpha = topAlpha), Color.White.copy(alpha = bottomAlpha))
+    val container = if (solid) {
+        listOf(
+            if (dark) Color(0xFF1B2128) else Color.White,
+            if (dark) Color(0xFF161C22) else Color(0xFFF7F9FB),
+        )
+    } else {
+        listOf(Color.White.copy(alpha = topAlpha), Color.White.copy(alpha = bottomAlpha))
+    }
     val accent = AuroraBackgroundPrefs.accentColor()
     val rim = Brush.linearGradient(
-        colors = if (dark) {
+        colors = if (solid) {
+            listOf(
+                (if (dark) Color.White else Color.Black).copy(alpha = 0.10f),
+                (if (dark) Color.White else Color.Black).copy(alpha = 0.05f),
+                accent.copy(alpha = 0.18f),
+            )
+        } else if (dark) {
             listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.05f), accent.copy(alpha = 0.22f))
         } else {
             listOf(Color.White.copy(alpha = 0.98f), Color.White.copy(alpha = 0.30f), accent.copy(alpha = 0.34f))
