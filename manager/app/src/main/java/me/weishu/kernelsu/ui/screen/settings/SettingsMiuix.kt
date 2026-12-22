@@ -148,7 +148,10 @@ fun SettingPagerMiuix(
                                 stringResource(id = R.string.aurora_bg_style_sakura),
                                 stringResource(id = R.string.aurora_bg_style_amber),
                                 stringResource(id = R.string.aurora_bg_style_night),
-                                stringResource(id = R.string.aurora_bg_style_lime),
+                                stringResource(id = R.string.aurora_bg_style_lime),                                stringResource(id = R.string.aurora_bg_style_rose),
+                                stringResource(id = R.string.aurora_bg_style_glacier),
+                                stringResource(id = R.string.aurora_bg_style_mist),
+
                             ),
                             selectedIndex = uiState.auroraBgStyle,
                             onSelectedIndexChange = actions.onSetAuroraBgStyle
@@ -182,6 +185,8 @@ fun SettingPagerMiuix(
                                 stringResource(id = R.string.aurora_preset_sakura),
                                 stringResource(id = R.string.aurora_preset_night),
                                 stringResource(id = R.string.aurora_preset_amber),
+                                stringResource(id = R.string.aurora_preset_rose),
+                                stringResource(id = R.string.aurora_preset_glacier),
                                 stringResource(id = R.string.aurora_preset_custom),
                             ),
                             selectedIndex = uiState.auroraPreset,
@@ -223,7 +228,10 @@ fun SettingPagerMiuix(
                                 stringResource(id = R.string.aurora_splash_vortex),
                                 stringResource(id = R.string.aurora_splash_grid),
                                 stringResource(id = R.string.aurora_splash_orbit),
-                                stringResource(id = R.string.aurora_splash_butterfly),
+                                stringResource(id = R.string.aurora_splash_butterfly),                                stringResource(id = R.string.aurora_splash_prism),
+                                stringResource(id = R.string.aurora_splash_tide),
+                                stringResource(id = R.string.aurora_splash_bloom),
+
                             ),
                             selectedIndex = uiState.auroraSplash,
                             onSelectedIndexChange = actions.onSetAuroraSplash
