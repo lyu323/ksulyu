@@ -11,6 +11,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -851,13 +856,32 @@ fun AuroraLkmAssetsCard(actions: HomeActions) {
                 color = colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
             )
-            SUPPORTED_KMIS.forEach { kmi ->
-                AuroraActionRow(
-                    icon = Icons.Rounded.Memory,
-                    title = kmi,
-                    summary = stringResource(R.string.aurora_lkm_arch_hint),
-                    onClick = { actions.onOpenUrl(lkmAssetUrl("aarch64", kmi)) },
-                )
+            var expanded by remember { mutableStateOf(false) }
+            AuroraActionRow(
+                icon = Icons.Rounded.ExpandMore,
+                title = stringResource(R.string.aurora_lkm_expand),
+                summary = stringResource(R.string.aurora_lkm_expand_summary, SUPPORTED_KMIS.size),
+                onClick = { expanded = !expanded },
+            )
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column {
+                    SUPPORTED_KMIS.chunked(2).forEach { row ->
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            row.forEach { kmi ->
+                                AuroraKmiChip(
+                                    title = kmi,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { actions.onOpenUrl(lkmAssetUrl("aarch64", kmi)) },
+                                )
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
             }
             AuroraActionRow(
                 icon = Icons.Rounded.Folder,
@@ -866,5 +890,45 @@ fun AuroraLkmAssetsCard(actions: HomeActions) {
                 onClick = { actions.onOpenUrl(REPO_RELEASES) },
             )
         }
+    }
+}
+
+/** KMI 紧凑双列芯片：比 9 行列表更短、更整齐。 */
+@Composable
+private fun AuroraKmiChip(
+    title: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = modifier
+            .padding(horizontal = 3.dp, vertical = 3.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        colorScheme.primary.copy(alpha = 0.14f),
+                        colorScheme.primary.copy(alpha = 0.05f),
+                    )
+                )
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Memory,
+            contentDescription = null,
+            tint = AuroraCyan,
+            modifier = Modifier.size(14.dp),
+        )
+        Text(
+            text = title,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            color = colorScheme.onSurface,
+            modifier = Modifier.padding(start = 5.dp),
+        )
     }
 }
