@@ -41,13 +41,13 @@ Aurora 用自己的证书签名，`is_manager` 为假，内核根本不把它当
 `EXPECTED_SIZE` 必须是证书 DER 字节数的十六进制（`0x0351`），`EXPECTED_HASH` 是
 该 DER 的 SHA-256。二者由 `.github/workflows/aurora-build.yml` 的 `prepare-signing`
 自动导出并传给 LKM 构建，最终 `repack-and-release` 会校验 APK 签名证书与 LKM
-使用的证书一致。已核对 `v3.3.2-aurora.12` 的 APK 证书指纹与
+使用的证书一致。已核对 `v3.3.2-aurora.13` 的 APK 证书指纹与
 `lkm-aarch64-android12-5.10_kernelsu.ko` 内内置的哈希均为 `6b5e159b…`，
 而上游官方证书哈希不在该 LKM 中。
 
 ## 3. 让真机信任 Aurora 的操作
 
-1. 打开本仓库 `v3.3.2-aurora.12` Release，取 APK（用上面固定证书签名）与
+1. 打开本仓库 `v3.3.2-aurora.13` Release，取 APK（用上面固定证书签名）与
    `lkm-aarch64-android12-5.10_kernelsu.ko`（与设备 `5.10.246-gki` / KMI `android12-5.10` 匹配，
    且已内置 Aurora 证书哈希）。
 2. 把当前「越狱模式」加载的 `dfroot.ko` 换成该匹配证书的 LKM（按你所用提权工具的
@@ -59,7 +59,7 @@ Aurora 用自己的证书签名，`is_manager` 为假，内核根本不把它当
    不是 App 的 bug。
 
 仓库内备用下载通道（与 Release 资产逐字节一致）：
-`https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/KernelSU_Aurora_v3.3.2-aurora.12_30044-release.apk`、`https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/lkm-aarch64-android12-5.10_kernelsu.ko`。
+`https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/KernelSU_Aurora_v3.3.2-aurora.13_30044-release.apk`、`https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/lkm-aarch64-android12-5.10_kernelsu.ko`。
 
 也可自行编译内核 LKM，显式指定：
 
