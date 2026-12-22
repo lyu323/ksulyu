@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.UiMode
 import me.weishu.kernelsu.ui.component.KsuIsValid
+import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailCenterObstructionStart
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailTitleAlpha
@@ -174,6 +175,20 @@ fun SettingPagerMiuix(
                     ) {
                         GlassDropdownPreference(
                             backdrop = LocalPageBackdrop.current,
+                            title = stringResource(id = R.string.aurora_preset_title),
+                            summary = stringResource(id = R.string.aurora_preset_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_preset_aurora),
+                                stringResource(id = R.string.aurora_preset_sakura),
+                                stringResource(id = R.string.aurora_preset_night),
+                                stringResource(id = R.string.aurora_preset_amber),
+                                stringResource(id = R.string.aurora_preset_custom),
+                            ),
+                            selectedIndex = uiState.auroraPreset,
+                            onSelectedIndexChange = actions.onSetAuroraPreset
+                        )
+                        GlassDropdownPreference(
+                            backdrop = LocalPageBackdrop.current,
                             title = stringResource(id = R.string.aurora_glass_title),
                             summary = stringResource(id = R.string.aurora_glass_summary),
                             items = listOf(
@@ -214,6 +229,11 @@ fun SettingPagerMiuix(
                             summary = stringResource(id = R.string.aurora_motion_summary),
                             checked = uiState.auroraMotion,
                             onCheckedChange = actions.onSetAuroraMotion
+                        )
+                        ArrowPreference(
+                            title = stringResource(id = R.string.aurora_splash_preview),
+                            summary = stringResource(id = R.string.aurora_splash_preview_summary),
+                            onClick = { AuroraSplashController.request() }
                         )
                     }
 
