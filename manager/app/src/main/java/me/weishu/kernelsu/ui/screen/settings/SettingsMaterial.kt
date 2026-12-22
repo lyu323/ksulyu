@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.UiMode
 import me.weishu.kernelsu.ui.component.KsuIsValid
+import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
 import me.weishu.kernelsu.ui.component.material.ExpressiveScaffold
 import me.weishu.kernelsu.ui.component.material.SegmentedColumn
 import me.weishu.kernelsu.ui.component.material.SegmentedDropdownItem
@@ -218,6 +219,22 @@ fun SettingPagerMaterial(
                 content = listOf(
                     {
                         SegmentedDropdownItem(
+                            icon = Icons.Filled.Palette,
+                            title = stringResource(id = R.string.aurora_preset_title),
+                            summary = stringResource(id = R.string.aurora_preset_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_preset_aurora),
+                                stringResource(id = R.string.aurora_preset_sakura),
+                                stringResource(id = R.string.aurora_preset_night),
+                                stringResource(id = R.string.aurora_preset_amber),
+                                stringResource(id = R.string.aurora_preset_custom),
+                            ),
+                            selectedIndex = uiState.auroraPreset,
+                            onItemSelected = actions.onSetAuroraPreset
+                        )
+                    },
+                    {
+                        SegmentedDropdownItem(
                             icon = Icons.Filled.DisplaySettings,
                             title = stringResource(id = R.string.aurora_glass_title),
                             summary = stringResource(id = R.string.aurora_glass_summary),
@@ -266,6 +283,14 @@ fun SettingPagerMaterial(
                             summary = stringResource(id = R.string.aurora_motion_summary),
                             checked = uiState.auroraMotion,
                             onCheckedChange = actions.onSetAuroraMotion
+                        )
+                    },
+                    {
+                        SegmentedListItem(
+                            onClick = { AuroraSplashController.request() },
+                            headlineContent = { Text(stringResource(id = R.string.aurora_splash_preview)) },
+                            supportingContent = { Text(stringResource(id = R.string.aurora_splash_preview_summary)) },
+                            leadingContent = { Icon(Icons.Filled.FlashOn, stringResource(id = R.string.aurora_splash_preview)) }
                         )
                     }
                 )
