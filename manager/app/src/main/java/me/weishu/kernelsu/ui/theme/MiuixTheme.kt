@@ -13,6 +13,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.materialkolor.dynamiccolor.ColorSpec
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
+import me.weishu.kernelsu.ui.component.aurora.auroraLiquidGlassColor
 import me.weishu.kernelsu.ui.webui.MonetColorsProvider
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
@@ -47,6 +48,7 @@ fun MiuixKernelSUTheme(
             // 首页/设置/超级用户/模块四个页面视觉统一。
             val auroraGlass = Color.White.copy(alpha = AuroraBackgroundPrefs.surfaceAlpha(darkTheme))
             val nf = AuroraBackgroundPrefs.themeAlphaFactor()
+            val liquid = auroraLiquidGlassColor()
             val themedColors = when {
                 pureBlack -> colors.withPureBlackBackground()
                 AuroraUiStyle.isNewFrame -> colors.copy(
@@ -55,12 +57,9 @@ fun MiuixKernelSUTheme(
                     // 壁纸（含自定义图片）由框架根层绘制：background 必须透明，
                     // 卡片也半透明；二级页面已有 opaquePage 背板，不会字重叠。
                     background = Color.Transparent,
-                    surface = (if (darkTheme) Color(0xFF1C2126).copy(alpha = 0.30f)
-                        else Color.White.copy(alpha = 0.36f)).let {
-                        it.copy(alpha = (it.alpha * nf).coerceAtMost(0.92f))
-                    },
+                    surface = liquid.copy(alpha = (liquid.alpha * nf).coerceAtMost(0.92f)),
                 )
-                else -> colors.copy(surface = auroraGlass, primary = AuroraBackgroundPrefs.accentColor())
+                else -> colors.copy(surface = if (AuroraBackgroundPrefs.glassEffect == 0) auroraGlass else liquid, primary = AuroraBackgroundPrefs.accentColor())
             }
             MiuixTheme(colors = themedColors) {
                 MonetColorsProvider.UpdateCss()
