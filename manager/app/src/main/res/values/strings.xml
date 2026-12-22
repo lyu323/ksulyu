@@ -500,4 +500,11 @@
     <string name="aurora_module_updatable">Updatable</string>
     <string name="aurora_module_removed">Pending removal</string>
     <string name="aurora_extras_preview_anim">Preview launch animation</string>
+    <string name="aurora_style_miuix">MIUI style</string>
+    <string name="aurora_style_material">Material style</string>
+    <string name="aurora_style_native">Native style</string>
+    <string name="aurora_style_classic">Classic style</string>
+    <string name="aurora_splash_vortex">Nebula vortex</string>
+    <string name="aurora_splash_grid">Neon wave grid</string>
+    <string name="aurora_splash_orbit">Orbit rings</string>
 </resources>
