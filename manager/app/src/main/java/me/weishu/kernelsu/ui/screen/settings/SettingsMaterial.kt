@@ -336,6 +336,15 @@ fun SettingPagerMaterial(
                     },
                     {
                         SegmentedSwitchItem(
+                            icon = Icons.Filled.Speed,
+                            title = stringResource(id = R.string.aurora_perf_title),
+                            summary = stringResource(id = R.string.aurora_perf_summary),
+                            checked = uiState.auroraPerfMode,
+                            onCheckedChange = actions.onSetAuroraPerfMode
+                        )
+                    },
+                    {
+                        SegmentedSwitchItem(
                             icon = Icons.Filled.Security,
                             title = stringResource(id = R.string.aurora_motion_title),
                             summary = stringResource(id = R.string.aurora_motion_summary),
