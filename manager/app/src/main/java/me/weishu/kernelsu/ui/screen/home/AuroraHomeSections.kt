@@ -32,6 +32,7 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraBadge
 import me.weishu.kernelsu.ui.component.aurora.AuroraGlassCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraIconTile
 import me.weishu.kernelsu.ui.component.aurora.AuroraSectionTitle
+import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
 import me.weishu.kernelsu.ui.navigation3.Route
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -752,6 +753,12 @@ fun AuroraExtrasCard(actions: HomeActions) {
                 title = stringResource(R.string.aurora_extras_check_update),
                 summary = REPO_RELEASES,
                 onClick = actions.onCheckRepoUpdate,
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.PlayArrow,
+                title = stringResource(R.string.aurora_extras_preview_anim),
+                summary = stringResource(R.string.aurora_splash_preview_summary),
+                onClick = { AuroraSplashController.request() },
             )
             AuroraActionRow(
                 icon = Icons.Rounded.Code,
