@@ -530,4 +530,10 @@
     <string name="aurora_backdrop_soft">柔和</string>
     <string name="aurora_backdrop_clear">清晰</string>
     <string name="aurora_backdrop_ultimate">极致</string>
+    <string name="aurora_lkm_title">内核与 LKM 全量资产</string>
+    <string name="aurora_lkm_subtitle">官方全部 9 个 KMI · aarch64 / x86_64 · 同一固定 Aurora 证书</string>
+    <string name="aurora_lkm_kernel">本机内核：%1$s</string>
+    <string name="aurora_lkm_arch_hint">点击下载 aarch64 版；x86_64 见完整资产页</string>
+    <string name="aurora_lkm_all">打开完整资产页</string>
+    <string name="aurora_lkm_all_summary">Release 页含全部 18 份 LKM、ksud 与 ksuinit</string>
 </resources>
