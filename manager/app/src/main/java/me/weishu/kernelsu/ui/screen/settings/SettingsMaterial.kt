@@ -336,7 +336,7 @@ fun SettingPagerMaterial(
                     },
                     {
                         SegmentedSwitchItem(
-                            icon = Icons.Filled.Speed,
+                            icon = Icons.Filled.DeveloperMode,
                             title = stringResource(id = R.string.aurora_perf_title),
                             summary = stringResource(id = R.string.aurora_perf_summary),
                             checked = uiState.auroraPerfMode,
