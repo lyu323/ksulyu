@@ -62,6 +62,7 @@ class SettingsViewModel(
             val uiStyle = AuroraUiStyle.style
             val auroraGlassEffect = AuroraBackgroundPrefs.glassEffect
             val auroraBackdrop = AuroraBackgroundPrefs.backdrop
+val auroraPerfMode = AuroraBackgroundPrefs.perfMode
             val isLkmMode = repo.isLkmMode()
 
             // Async loading for natives/features
@@ -136,6 +137,7 @@ class SettingsViewModel(
                     uiStyle = uiStyle,
                     auroraGlassEffect = auroraGlassEffect,
                     auroraBackdrop = auroraBackdrop,
+auroraPerfMode = auroraPerfMode,
                     suCompatStatus = suCompatStatus,
                     suCompatMode = suCompatMode,
                     isSuEnabled = isSuEnabled,
@@ -193,6 +195,11 @@ class SettingsViewModel(
     fun setAuroraMotion(value: Boolean) {
         AuroraBackgroundPrefs.motion = value
         _uiState.update { it.copy(auroraMotion = value) }
+    }
+
+    fun setAuroraPerfMode(value: Boolean) {
+        AuroraBackgroundPrefs.perfMode = value
+        _uiState.update { it.copy(auroraPerfMode = value) }
     }
 
     fun setAuroraSplash(value: Int) {
