@@ -37,6 +37,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
  */
 @Composable
 fun AuroraBackdrop(modifier: Modifier = Modifier) {
+    // 原生 / 经典框架已在根层铺满整屏壁纸，页面内不再画，避免出现"中间一条壁纸"。
+    if (AuroraUiStyle.isNewFrame) return
     AuroraPageBackdrop(modifier = modifier)
 }
 
