@@ -8,11 +8,11 @@ on:
       release_tag:
         description: '正式 Release 标签'
         required: true
-        default: 'v3.3.2-aurora.3'
+        default: 'v3.3.2-aurora.8'
       apk_name:
         description: 'APK 资产名'
         required: true
-        default: 'KernelSU_Aurora_v3.3.2-aurora.3_30044-release.apk'
+        default: 'KernelSU_Aurora_v3.3.2-aurora.8_30092-release.apk'
       lkm_name:
         description: '匹配证书 LKM 资产名'
         required: true
@@ -112,12 +112,12 @@ jobs:
           cat > production/README.md <<'EOF'
           # 正式版资产（仓库内分发通道）
 
-          由 `.github/workflows/sync-production.yml` 从 `v3.3.2-aurora.3` Release 同步，
+          由 `.github/workflows/sync-production.yml` 从 `v3.3.2-aurora.8` Release 同步，
           与 Release 资产逐字节一致，提供不依赖 release-assets CDN 的
           `raw.githubusercontent.com` 下载通道。
 
-          - APK：`KernelSU_Aurora_v3.3.2-aurora.3_30044-release.apk`
-            （versionCode 30044，三 ABI，固定 Aurora 证书签名，Aurora 极光玻璃 UI）
+          - APK：`KernelSU_Aurora_v3.3.2-aurora.8_30092-release.apk`
+            （versionCode 30092，三 ABI，固定 Aurora 证书签名，Aurora 极光玻璃 UI）
           - 匹配证书 LKM：`lkm-aarch64-android12-5.10_kernelsu.ko`
             （内置 Aurora 证书哈希，供 iQOO Neo8 / android12-5.10 替换「越狱模式」的自定义 LKM）
           - 校验值：`SHA256SUMS.txt`
