@@ -1,5 +1,8 @@
 package me.weishu.kernelsu.ui.screen.settings
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -44,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -148,6 +152,61 @@ fun SettingPagerMaterial(
                         )
                     }
                 }
+            )
+
+            val bgContext = LocalContext.current
+            val bgPicker = rememberLauncherForActivityResult(
+                ActivityResultContracts.GetContent()
+            ) { uri ->
+                if (uri != null) {
+                    runCatching {
+                        bgContext.contentResolver.takePersistableUriPermission(
+                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                    actions.onSetAuroraBgImage(uri.toString())
+                    actions.onSetAuroraBgStyle(4)
+                }
+            }
+            SegmentedColumn(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
+                content = listOf(
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.DisplaySettings,
+                            title = stringResource(id = R.string.aurora_bg_title),
+                            summary = stringResource(id = R.string.aurora_bg_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_bg_style_aurora),
+                                stringResource(id = R.string.aurora_bg_style_mint),
+                                stringResource(id = R.string.aurora_bg_style_ocean),
+                                stringResource(id = R.string.aurora_bg_style_violet),
+                                stringResource(id = R.string.aurora_bg_style_image),
+                            ),
+                            selectedIndex = uiState.auroraBgStyle,
+                            onItemSelected = actions.onSetAuroraBgStyle
+                        )
+                    },
+                    {
+                        SegmentedListItem(
+                            onClick = { bgPicker.launch("image/*") },
+                            headlineContent = { Text(stringResource(id = R.string.aurora_bg_pick_image)) },
+                            supportingContent = { Text(stringResource(id = R.string.aurora_bg_pick_image_summary)) },
+                            leadingContent = { Icon(Icons.Filled.Palette, stringResource(id = R.string.aurora_bg_pick_image)) }
+                        )
+                    },
+                    {
+                        SegmentedListItem(
+                            onClick = {
+                                actions.onSetAuroraBgImage("")
+                                actions.onSetAuroraBgStyle(0)
+                            },
+                            headlineContent = { Text(stringResource(id = R.string.aurora_bg_reset)) },
+                            supportingContent = { Text(stringResource(id = R.string.aurora_bg_reset_summary)) },
+                            leadingContent = { Icon(Icons.Filled.RestartAlt, stringResource(id = R.string.aurora_bg_reset)) }
+                        )
+                    }
+                )
             )
 
             val profileTemplate = stringResource(id = R.string.settings_profile_template)
