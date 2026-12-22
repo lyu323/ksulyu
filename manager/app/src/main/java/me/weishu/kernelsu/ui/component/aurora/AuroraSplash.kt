@@ -1,6 +1,7 @@
 package me.weishu.kernelsu.ui.component.aurora
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -110,11 +111,14 @@ fun AuroraSplashOverlay() {
             animationSpec = tween(720),
             label = "reveal",
         )
-        val progress by animateFloatAsState(
-            targetValue = 1f,
-            animationSpec = tween(1500, easing = LinearEasing),
-            label = "progress",
-        )
+        // 必须随 replayToken 重新从 0 飞到 1：否则 animateFloatAsState 首次组合
+        // 直接取目标值 1f，蝴蝶永远停在终点、不会飞。
+        val flight = remember { Animatable(0f) }
+        LaunchedEffect(replayToken) {
+            flight.snapTo(0f)
+            flight.animateTo(1f, tween(1500, easing = LinearEasing))
+        }
+        val progress = flight.value
         val accent = AuroraBackgroundPrefs.accentColor()
         Box(modifier = Modifier.fillMaxSize()) {
             Canvas(modifier = Modifier.matchParentSize()) {
@@ -505,13 +509,13 @@ private fun DrawScope.drawProgressBar(progress: Float, reveal: Float, accent: Co
 
 
 
-/** 飞入文字：逐字带延迟飞入 + 发光渐变 + 副标题细线，晚于蝴蝶约 0.8 秒。 */
+/** 飞入文字：逐字带延迟飞入 + 发光渐变 + 副标题细线，晚于蝴蝶约 0.76 秒。 */
 @Composable
 private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(replayToken) {
         shown = false
-        delay(880)
+        delay(760)
         shown = true
     }
     val fg = if (dark) Color.White else Color(0xFF10202C)
@@ -526,7 +530,7 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
                 chars.forEachIndexed { idx, ch ->
                     val t by animateFloatAsState(
                         targetValue = if (shown) 1f else 0f,
-                        animationSpec = tween(560, delayMillis = 55 * idx, easing = FastOutSlowInEasing),
+                        animationSpec = tween(600, delayMillis = 60 * idx, easing = FastOutSlowInEasing),
                         label = "fly-char-$idx",
                     )
                     BasicText(
@@ -540,7 +544,7 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
                         },
                         style = TextStyle(
                             brush = glow,
-                            fontSize = 21.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.6.sp,
                         ),
@@ -550,7 +554,7 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
             Spacer(Modifier.height(9.dp))
             val sub by animateFloatAsState(
                 targetValue = if (shown) 1f else 0f,
-                animationSpec = tween(720, delayMillis = 620, easing = FastOutSlowInEasing),
+                animationSpec = tween(720, delayMillis = 700, easing = FastOutSlowInEasing),
                 label = "fly-sub",
             )
             Row(
@@ -693,11 +697,12 @@ private fun DrawScope.drawButterfly(
     c: Offset, r: Float, t: Float, spin: Float, reveal: Float, accent: Color, dark: Boolean
 ) {
     val s = size
+    val br = r * 1.30f   // 蝴蝶比其它启动动画的基准半径更大，保证看得清
     val u = t.coerceIn(0f, 1f)
     val p0 = Offset(s.width * 0.16f, s.height * 0.80f)
     val p1 = Offset(s.width * 0.32f, s.height * 0.26f)
     val p2 = Offset(s.width * 0.64f, s.height * 0.58f)
-    val p3 = Offset(s.width * 0.84f, s.height * 0.20f)
+    val p3 = Offset(s.width * 0.79f, s.height * 0.28f)
     fun bezier(q: Float): Offset {
         val v = q.coerceIn(0f, 1f)
         val a = (1f - v) * (1f - v) * (1f - v)
@@ -706,7 +711,7 @@ private fun DrawScope.drawButterfly(
         val e = v * v * v
         return Offset(
             a * p0.x + b * p1.x + d * p2.x + e * p3.x,
-            a * p0.y + b * p1.y + d * p2.y + e * p3.y + sin(v * 11f) * r * 0.12f,
+            a * p0.y + b * p1.y + d * p2.y + e * p3.y + sin(v * 11f) * br * 0.12f,
         )
     }
     // 星尘尾迹
@@ -714,51 +719,54 @@ private fun DrawScope.drawButterfly(
         val q = u - i * 0.021f
         if (q <= 0f) continue
         val p = bezier(q)
-        val drift = sin(i * 1.9f + spin * 0.02f) * r * 0.10f * (i / 34f)
+        val drift = sin(i * 1.9f + spin * 0.02f) * br * 0.10f * (i / 34f)
         drawCircle(
             color = when (i % 4) { 0 -> accent; 1 -> SplashCyan; 2 -> SplashPink; else -> Color.White },
             radius = (0.9f + (i % 4) * 0.5f).dp.toPx(),
-            center = Offset(p.x + drift, p.y + cos(i * 1.3f) * r * 0.06f * (i / 34f)),
+            center = Offset(p.x + drift, p.y + cos(i * 1.3f) * br * 0.06f * (i / 34f)),
             alpha = (1f - i / 34f) * 0.62f * reveal,
         )
     }
     val pos = bezier(u)
     val persp = 0.48f + u * 0.78f
-    val flap = (0.20f + 0.80f * kotlin.math.abs(cos(Math.toRadians(spin.toDouble() * 3.4)))).toFloat()
+    val flap = (0.20f + 0.80f * kotlin.math.abs(cos(Math.toRadians(spin.toDouble() * 5.2)))).toFloat()
     val tilt = -18f + u * 30f + sin(u * 9f) * 6f
     drawCircle(
         brush = Brush.radialGradient(
             listOf(accent.copy(alpha = 0.30f * reveal), SplashCyan.copy(alpha = 0.10f * reveal), Color.Transparent),
-            center = pos, radius = r * 2.4f * persp,
+            center = pos, radius = br * 2.4f * persp,
         ),
-        center = pos, radius = r * 2.4f * persp,
+        center = pos, radius = br * 2.4f * persp,
     )
     // 侧视细影：拍翅接近合拢时可见
     if (flap < 0.88f) {
         drawRoundRect(
             color = Color(0xFF2A3550).copy(alpha = (1f - flap) * 0.40f * reveal),
-            topLeft = Offset(pos.x - r * 0.06f * persp, pos.y - r * 0.92f * persp),
-            size = Size(r * 0.12f * persp, r * 1.9f * persp),
-            cornerRadius = CornerRadius(r * 0.06f * persp),
+            topLeft = Offset(pos.x - br * 0.06f * persp, pos.y - br * 0.92f * persp),
+            size = Size(br * 0.12f * persp, br * 1.9f * persp),
+            cornerRadius = CornerRadius(br * 0.06f * persp),
         )
     }
+    // rotate/scale 的默认 pivot 是 DrawScope.center（整块 Canvas 中心），
+    // 在 translate(pos) 之后会把蝴蝶整体推到屏幕外 —— 这就是"蝴蝶不见了"的原因。
+    // 显式把 pivot 设为局部原点（蝴蝶中心），缩放与倾斜才围绕蝴蝶自身。
     withTransform({
         translate(pos.x, pos.y)
-        rotate(tilt)
-        scale(persp * flap, persp)
+        rotate(tilt, pivot = Offset.Zero)
+        scale(persp * flap, persp, pivot = Offset.Zero)
     }) {
-        drawButterflyArt(r, accent, reveal, flap)
+        drawButterflyArt(br, accent, reveal, flap)
     }
     // 鳞粉撒落
     for (i in 0 until 14) {
         val q = u - (i + 1) * 0.035f
         if (q <= 0f) continue
         val p = bezier(q)
-        val fall = (u - q) * r * 3.2f
+        val fall = (u - q) * br * 3.2f
         drawCircle(
             color = if (i % 3 == 0) SplashPink else SplashCyan,
             radius = (0.7f + (i % 3) * 0.4f).dp.toPx(),
-            center = Offset(p.x + sin(i * 2.4f) * r * 0.5f, p.y + fall),
+            center = Offset(p.x + sin(i * 2.4f) * br * 0.5f, p.y + fall),
             alpha = (1f - (u - q) * 2f).coerceIn(0f, 1f) * 0.5f * reveal,
         )
     }
