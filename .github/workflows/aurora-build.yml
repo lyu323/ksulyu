@@ -286,7 +286,14 @@ jobs:
             cp -f "$ko" "dist/kernel-assets/lkm/$name"
           done
 
-          test "$(find dist/kernel-assets/lkm -maxdepth 1 -type f -name '*.ko' | wc -l)" -eq 16
+          # 官方 9 个 KMI × aarch64/x86_64 = 18 份匹配证书 LKM
+          test "$(find dist/kernel-assets/lkm -maxdepth 1 -type f -name '*.ko' | wc -l)" -eq 18
+          for kmi in android12-5.10 android13-5.10 android13-5.15 android14-5.15 \
+                     android14-6.1 android15-6.6 android16-6.12 \
+                     android17-6.18-kg5 android17-6.18-kg6; do
+            test -s "dist/kernel-assets/lkm/lkm-aarch64-${kmi}_kernelsu.ko"
+            test -s "dist/kernel-assets/lkm/lkm-x86_64-${kmi}_kernelsu.ko"
+          done
           test "$(find dist/kernel-assets/ksuinit -maxdepth 1 -type f | wc -l)" -eq 3
 
       - name: Place APK and complete ksud binaries
