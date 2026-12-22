@@ -478,4 +478,20 @@
     <string name="aurora_extras_sulog_summary">查看超级用户请求记录</string>
     <string name="aurora_extras_about">关于 Aurora</string>
     <string name="aurora_extras_about_summary">版本、致谢与许可</string>
+    <string name="aurora_preset_title">外观方案</string>
+    <string name="aurora_preset_summary">一键套用主题、玻璃、强调色与启动动画组合</string>
+    <string name="aurora_preset_aurora">极光默认</string>
+    <string name="aurora_preset_sakura">樱粉柔光</string>
+    <string name="aurora_preset_night">极夜通透</string>
+    <string name="aurora_preset_amber">琥珀标准</string>
+    <string name="aurora_preset_custom">自定义</string>
+    <string name="aurora_splash_preview">预览启动动画</string>
+    <string name="aurora_splash_preview_summary">重播一次当前选择的 Aurora 启动动画</string>
+    <string name="aurora_module_overview_title">模块概览</string>
+    <string name="aurora_module_overview_subtitle">当前模块列表的实时统计</string>
+    <string name="aurora_module_total">总数</string>
+    <string name="aurora_module_enabled">已启用</string>
+    <string name="aurora_module_updatable">可更新</string>
+    <string name="aurora_module_removed">待删除</string>
+    <string name="aurora_extras_preview_anim">预览启动动画</string>
 </resources>
