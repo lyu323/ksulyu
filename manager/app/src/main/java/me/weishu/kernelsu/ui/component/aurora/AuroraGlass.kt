@@ -16,11 +16,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -40,8 +42,54 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 fun AuroraBackdrop(modifier: Modifier = Modifier) {
     // 原生 / 经典框架已在根层铺满整屏壁纸，页面内不再画，避免出现"中间一条壁纸"。
     if (AuroraUiStyle.isNewFrame) return
-    AuroraPageBackdrop(modifier = modifier)
+    Box(modifier = modifier) {
+        AuroraPageBackdrop(Modifier.matchParentSize())
+        AuroraFrostVeil(Modifier.matchParentSize())
+    }
 }
+
+/**
+ * 薄雾玻璃层：把同一份壁纸做一次 18dp 高斯模糊、极低不透明度地叠回去，
+ * 再铺一层极淡的竖向渐变蒙层。得到"像玻璃一样薄薄的一层模糊感"，
+ * 既解决设置页过于透明、图片细节直刺眼睛，也不盖住自定义背景。
+ */
+@Composable
+fun AuroraFrostVeil(modifier: Modifier = Modifier) {
+    val dark = isInDarkTheme()
+    val f = AuroraBackgroundPrefs.glassAlphaFactor()
+    Box(modifier = modifier) {
+        AuroraPageBackdrop(
+            Modifier
+                .matchParentSize()
+                .blur(18.dp)
+                .graphicsLayer { alpha = (0.42f * f).coerceIn(0.20f, 0.48f) }
+        )
+        val veil = if (dark) Color(0xFF0B1420) else Color.White
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            veil.copy(alpha = (0.10f * f).coerceAtLeast(0.045f)),
+                            Color.Transparent,
+                            veil.copy(alpha = (0.13f * f).coerceAtLeast(0.055f)),
+                        )
+                    )
+                )
+        )
+    }
+}
+
+/** 玻璃卡/按钮统一的渐变底（跟随玻璃效果主题 + 壁纸可见度，带最低遮盖）。 */
+@Composable
+fun auroraGlassBrush(): Brush = Brush.linearGradient(liquidGlassColors())
+
+/** 圆角小按钮（执行 / 卸载等）用的玻璃色，带最低不透明度保证可读。 */
+@Composable
+fun auroraGlassChipColor(): Color = auroraLiquidGlassTint(isInDarkTheme()).copy(
+    alpha = (auroraLiquidGlassColor().alpha + 0.12f).coerceAtLeast(0.28f).coerceAtMost(0.82f)
+)
 
 @Composable
 fun AuroraGlassCard(
@@ -72,8 +120,8 @@ fun AuroraGlassCard(
     // 低遮盖系数让根层自定义背景（含图片）清晰透出，描边保证文字对比。
     val container = when (AuroraBackgroundPrefs.glassEffect) {
         1 -> listOf(
-            Color.White.copy(alpha = ((if (dark) 0.20f else 0.46f) * f).coerceAtMost(0.92f)),
-            Color.White.copy(alpha = ((if (dark) 0.12f else 0.30f) * f).coerceAtMost(0.92f)),
+            Color.White.copy(alpha = (((if (dark) 0.20f else 0.50f) * f).coerceAtLeast(0.24f)).coerceAtMost(0.92f)),
+            Color.White.copy(alpha = (((if (dark) 0.12f else 0.34f) * f).coerceAtLeast(0.16f)).coerceAtMost(0.92f)),
         )
         2 -> listOf(
             accent.copy(alpha = (0.18f * f).coerceAtMost(0.92f)),
@@ -85,8 +133,8 @@ fun AuroraGlassCard(
             Color(0xFF58CDE4).copy(alpha = (0.12f * f).coerceAtMost(0.92f)),
         )
         else -> listOf(
-            Color.White.copy(alpha = ((if (dark) 0.11f else 0.26f) * f).coerceAtMost(0.92f)),
-            Color.White.copy(alpha = ((if (dark) 0.05f else 0.14f) * f).coerceAtMost(0.92f)),
+            Color.White.copy(alpha = (((if (dark) 0.11f else 0.32f) * f).coerceAtLeast(0.20f)).coerceAtMost(0.92f)),
+            Color.White.copy(alpha = (((if (dark) 0.05f else 0.20f) * f).coerceAtLeast(0.12f)).coerceAtMost(0.92f)),
         )
     }
     val rim = Brush.linearGradient(
@@ -246,7 +294,7 @@ fun auroraLiquidGlassColor(): Color {
         3 -> if (dark) 0.24f else 0.34f
         else -> if (dark) 0.16f else 0.24f
     }
-    return auroraLiquidGlassTint(dark).copy(alpha = (a * f).coerceAtMost(0.92f))
+    return auroraLiquidGlassTint(dark).copy(alpha = (a * f).coerceAtLeast(0.18f).coerceAtMost(0.92f))
 }
 
 /** 液态玻璃渐变列表：给 Card / 外壳做折射渐变，而不是纯白一块。 */
@@ -256,12 +304,12 @@ private fun liquidGlassColors(): List<Color> {
     val tint = auroraLiquidGlassTint(dark)
     val accent = AuroraBackgroundPrefs.accentColor()
     val f = AuroraBackgroundPrefs.glassAlphaFactor()
-    val a = when (AuroraBackgroundPrefs.glassEffect) {
-        1 -> if (dark) 0.30f else 0.42f
-        2 -> if (dark) 0.26f else 0.34f
-        3 -> if (dark) 0.28f else 0.38f
-        else -> if (dark) 0.20f else 0.28f
-    } * f
+    val a = (when (AuroraBackgroundPrefs.glassEffect) {
+        1 -> if (dark) 0.34f else 0.48f
+        2 -> if (dark) 0.30f else 0.40f
+        3 -> if (dark) 0.32f else 0.44f
+        else -> if (dark) 0.24f else 0.34f
+    } * f).coerceAtLeast(0.22f).coerceAtMost(0.92f)
     return when (AuroraBackgroundPrefs.glassEffect) {
         2 -> listOf(
             accent.copy(alpha = a.coerceAtMost(0.92f)),
