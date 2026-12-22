@@ -61,6 +61,7 @@ object AuroraBackgroundPrefs {
     const val SPLASH_VORTEX = 3
     const val SPLASH_GRID = 4
     const val SPLASH_ORBIT = 5
+    const val SPLASH_BUTTERFLY = 6
 
     private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val styleState = mutableIntStateOf(prefs.getInt(KEY_STYLE, STYLE_AURORA))
@@ -349,5 +350,6 @@ object AuroraUiStyle {
     val isNative: Boolean get() = style == NATIVE
     val isClassic: Boolean get() = style == CLASSIC
     val isAurora: Boolean get() = style == MIUIX || style == MATERIAL
+    val isNewFrame: Boolean get() = style == NATIVE || style == CLASSIC
     val useMiuix: Boolean get() = style == MIUIX || style == CLASSIC
 }
