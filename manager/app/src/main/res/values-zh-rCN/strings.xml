@@ -419,7 +419,7 @@
     <string name="aurora_builtin_open_repo">打开模块仓库</string>
     <string name="aurora_builtin_open_repo_summary">在线浏览可安装模块</string>
     <string name="aurora_check_result_latest">本仓库暂无更新版本</string>
-    <string name="aurora_check_result_new">发现新版本：%1$d</string>
+    <string name="aurora_check_result_new">已检测到 Release %1$d · 点击上方横幅查看</string>
     <string name="aurora_check_result_failed">更新检查失败 · 请稍后重试</string>
     <string name="aurora_sign_title">签名与覆盖更新</string>
     <string name="aurora_sign_subtitle">证书身份、同版本重装与冲突排查</string>
