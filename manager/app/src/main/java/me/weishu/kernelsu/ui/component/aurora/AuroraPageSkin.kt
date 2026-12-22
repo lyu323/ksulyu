@@ -52,8 +52,11 @@ object AuroraBackgroundPrefs {
     const val STYLE_AMBER = 6
     const val STYLE_NIGHT = 7
     const val STYLE_LIME = 8
+    const val STYLE_ROSE = 9
+    const val STYLE_GLACIER = 10
+    const val STYLE_MIST = 11
 
-    const val PRESET_CUSTOM = 4
+    const val PRESET_CUSTOM = 6
 
     const val SPLASH_RINGS = 0
     const val SPLASH_STARWAY = 1
@@ -62,6 +65,9 @@ object AuroraBackgroundPrefs {
     const val SPLASH_GRID = 4
     const val SPLASH_ORBIT = 5
     const val SPLASH_BUTTERFLY = 6
+    const val SPLASH_PRISM = 7
+    const val SPLASH_TIDE = 8
+    const val SPLASH_BLOOM = 9
 
     private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val styleState = mutableIntStateOf(prefs.getInt(KEY_STYLE, STYLE_AURORA))
@@ -146,6 +152,8 @@ object AuroraBackgroundPrefs {
         Preset(STYLE_SAKURA, 2, 3, SPLASH_PULSE, true),      // 樱粉柔光
         Preset(STYLE_NIGHT, 0, 1, SPLASH_STARWAY, true),     // 极夜通透
         Preset(STYLE_AMBER, 1, 2, SPLASH_RINGS, false),      // 琥珀标准
+        Preset(STYLE_ROSE, 0, 3, SPLASH_BLOOM, true),        // 玫瑰绽放
+        Preset(STYLE_GLACIER, 1, 1, SPLASH_TIDE, true),      // 冰川潮汐
     )
 
     /** 当前偏好若与某方案完全一致则返回其下标，否则为「自定义」。 */
@@ -222,6 +230,21 @@ private fun palette(style: Int, dark: Boolean): AuroraPalette = when (style) {
     ) else AuroraPalette(
         Color(0xFFF2F9EC), Color(0xFFC6E9A0), Color(0xFFA8E6D2), Color(0xFFE8EFA8)
     )
+    AuroraBackgroundPrefs.STYLE_ROSE -> if (dark) AuroraPalette(
+        Color(0xFF1B0A12), Color(0xFFA83C68), Color(0xFF6B3A86), Color(0xFFB05A48)
+    ) else AuroraPalette(
+        Color(0xFFFDF1F4), Color(0xFFFFB6C8), Color(0xFFD9BEF5), Color(0xFFFFD9B0)
+    )
+    AuroraBackgroundPrefs.STYLE_GLACIER -> if (dark) AuroraPalette(
+        Color(0xFF04141A), Color(0xFF0B7A8C), Color(0xFF1B4C86), Color(0xFF2F8E86)
+    ) else AuroraPalette(
+        Color(0xFFEDFAFC), Color(0xFF9BE6EC), Color(0xFFB4D8FF), Color(0xFFC8F2DE)
+    )
+    AuroraBackgroundPrefs.STYLE_MIST -> if (dark) AuroraPalette(
+        Color(0xFF10141A), Color(0xFF3C5A72), Color(0xFF4A4A72), Color(0xFF2F6460)
+    ) else AuroraPalette(
+        Color(0xFFF4F7FA), Color(0xFFC3D6E4), Color(0xFFD6D2EC), Color(0xFFCBE2DC)
+    )
     else -> if (dark) AuroraPalette(
         Color(0xFF08131C), Color(0xFF0D6C78), Color(0xFF3D3C8E), Color(0xFF7B3E68)
     ) else AuroraPalette(
@@ -287,7 +310,7 @@ private fun DrawScope.drawAuroraRibbons(p: AuroraPalette, phase: Float, alpha: F
     }
 }
 
-/** 全 App 统一背景：8 套极光预设 + 缓慢流动动效 + 自定义图片 + 暗化遮罩。 */
+/** 全 App 统一背景：11 套极光预设 + 缓慢流动动效 + 自定义图片 + 暗化遮罩。 */
 @Composable
 fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
     val dark = isInDarkTheme()
