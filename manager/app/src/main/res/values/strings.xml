@@ -436,4 +436,15 @@
     <string name="aurora_overwrite_summary">No uninstall needed when certificates match · tap for steps</string>
     <string name="aurora_overwrite_open_release">Open latest release</string>
     <string name="aurora_sign_steps">Current cert: %1$s\nAurora fixed cert prefix: %2$s…\n\n1) Same-certificate update: install the new APK directly, no uninstall and no data loss. If the installer says the same version is installed, choose Reinstall current version.\n2) Same-version overwrite: adb install -r KernelSU_Aurora_*.apk, or install the same-version package signed with the same certificate.\n3) "Package conflicts with an existing package / abnormal developer signature" means a different-certificate app with the same package name is still installed (official manager or an older preview). Back up data, uninstall it (the "clear same-package data" hint on vivo), then install this fixed-certificate build once. All later Aurora releases can then overwrite directly.\n4) Kernel trust needs a certificate-matched LKM, see AURORA_CERT.md.</string>
+    <string name="aurora_bg_title">Custom background</string>
+    <string name="aurora_bg_summary">Aurora presets and custom image, applied to every page</string>
+    <string name="aurora_bg_style_aurora">Default aurora</string>
+    <string name="aurora_bg_style_mint">Mint dawn</string>
+    <string name="aurora_bg_style_ocean">Deep ocean</string>
+    <string name="aurora_bg_style_violet">Violet dusk</string>
+    <string name="aurora_bg_style_image">Custom image</string>
+    <string name="aurora_bg_pick_image">Pick background image</string>
+    <string name="aurora_bg_pick_image_summary">Choose a local image from the system picker</string>
+    <string name="aurora_bg_reset">Reset background</string>
+    <string name="aurora_bg_reset_summary">Back to default aurora and clear the custom image</string>
 </resources>
