@@ -68,6 +68,7 @@ import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.aurora.AuroraPageBackdrop
+import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
 import me.weishu.kernelsu.ui.component.aurora.AuroraSplashOverlay
 import me.weishu.kernelsu.ui.component.bottombar.BottomBar
 import me.weishu.kernelsu.ui.component.bottombar.MainPagerState
@@ -460,7 +461,7 @@ fun MainScreen(
         )
         val pagerContent = @Composable { bottomInnerPadding: Dp ->
             Box(modifier = if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
-                if (uiMode == UiMode.Material) AuroraPageBackdrop(Modifier.matchParentSize())
+                if (uiMode == UiMode.Material && !AuroraUiStyle.isNative) AuroraPageBackdrop(Modifier.matchParentSize())
                 HorizontalPager(
                     modifier = Modifier
                         .then(if (uiMode == UiMode.Miuix) Modifier.focusRestorer() else Modifier)
