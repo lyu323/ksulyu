@@ -36,6 +36,8 @@ data class SettingsUiState(
     val auroraAccent: Int = 0,
     val auroraPreset: Int = 0,
     val uiStyle: Int = 0,
+    val auroraGlassEffect: Int = 0,
+    val auroraBackdrop: Int = 1,
 
     // Su Compat
     val suCompatStatus: String = "",
@@ -102,4 +104,6 @@ data class SettingsScreenActions(
     val onSetAuroraAccent: (Int) -> Unit = {},
     val onSetAuroraPreset: (Int) -> Unit = {},
     val onSetUiStyle: (Int) -> Unit = {},
+    val onSetAuroraGlassEffect: (Int) -> Unit = {},
+    val onSetAuroraBackdrop: (Int) -> Unit = {},
 )
