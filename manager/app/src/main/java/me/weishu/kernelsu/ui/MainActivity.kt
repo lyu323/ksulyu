@@ -9,6 +9,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -69,7 +70,6 @@ import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.aurora.AuroraPageBackdrop
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
-import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
 import me.weishu.kernelsu.ui.component.aurora.ClassicMainFrame
 import me.weishu.kernelsu.ui.component.aurora.NativeMainFrame
@@ -157,17 +157,6 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState == null) intent?.let { intentChannel.trySend(it) }
 
-        // 本版首次启动展示一次重做后的蝴蝶动画，之后永远按用户自己的「启动动画」偏好。
-        // 注意：读写必须用同一个 key，之前 get 用 _14 / put 用 _13，导致每次冷启动都
-        // 强制 showOnce 蝴蝶，用户选的「极光旋环」等偏好看起来像"改了没效果"。
-        val introPrefs = getSharedPreferences("settings", MODE_PRIVATE)
-        if (!introPrefs.getBoolean("aurora_butterfly_intro_15", false)) {
-            introPrefs.edit().putBoolean("aurora_butterfly_intro_15", true).apply()
-            if (AuroraBackgroundPrefs.splashStyle != AuroraBackgroundPrefs.SPLASH_BUTTERFLY) {
-                AuroraSplashController.showOnce(AuroraBackgroundPrefs.SPLASH_BUTTERFLY)
-            }
-        }
-
         setContent {
             val viewModel = viewModel<MainActivityViewModel>()
             val moduleViewModel = viewModel<ModuleViewModel>()
@@ -248,6 +237,17 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    // 二级页面不透明背板：NavDisplay 转场 / 叠加时下层 Main 页
+                    //（含「更多功能」列表文字）不会透过半透明玻璃卡片，消除字重叠。
+                    // Main 页自身仍保留 Aurora 壁纸，不受影响。
+                    val opaquePage: @Composable (@Composable () -> Unit) -> Unit = { page ->
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(if (darkMode) Color(0xFF10151B) else Color(0xFFF2F6FA))
+                        ) { page() }
+                    }
+
                     val navDisplay = @Composable {
                         NavDisplay(
                             backStack = navigator.backStack,
@@ -266,25 +266,25 @@ class MainActivity : ComponentActivity() {
                                 }
                             }) {
                             entry<Route.Main>(swipeDismiss = swipeDismiss) { mainScreenEntry(it) }
-                            entry<Route.About>(swipeDismiss = swipeDismiss) { AboutScreen() }
+                            entry<Route.About>(swipeDismiss = swipeDismiss) { opaquePage { AboutScreen() } }
                             entry<Route.Sulog>(swipeDismiss = swipeDismiss) { key ->
-                                GlassSearchRoute(active = navigator.current() == key) { SulogScreen() }
+                                opaquePage { GlassSearchRoute(active = navigator.current() == key) { SulogScreen() } }
                             }
-                            entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) { ColorPaletteScreen() }
-                            entry<Route.AppProfileTemplate>(swipeDismiss = swipeDismiss) { AppProfileTemplateScreen() }
-                            entry<Route.TemplateEditor>(swipeDismiss = swipeDismiss) { key -> TemplateEditorScreen(key.template, key.readOnly) }
-                            entry<Route.AppProfile>(swipeDismiss = swipeDismiss) { key -> AppProfileScreen(key.uid) }
+                            entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) { opaquePage { ColorPaletteScreen() } }
+                            entry<Route.AppProfileTemplate>(swipeDismiss = swipeDismiss) { opaquePage { AppProfileTemplateScreen() } }
+                            entry<Route.TemplateEditor>(swipeDismiss = swipeDismiss) { key -> opaquePage { TemplateEditorScreen(key.template, key.readOnly) } }
+                            entry<Route.AppProfile>(swipeDismiss = swipeDismiss) { key -> opaquePage { AppProfileScreen(key.uid) } }
                             entry<Route.ModuleRepo>(swipeDismiss = swipeDismiss) { key ->
-                                GlassSearchRoute(active = navigator.current() == key) { ModuleRepoScreen(moduleViewModel) }
+                                opaquePage { GlassSearchRoute(active = navigator.current() == key) { ModuleRepoScreen(moduleViewModel) } }
                             }
                             entry<Route.ModuleRepoDetail>(swipeDismiss = swipeDismiss) { key ->
-                                ModuleRepoDetailScreen(
-                                    key.module,
-                                    moduleViewModel
-                                )
+                                opaquePage {
+                                    ModuleRepoDetailScreen(key.module, moduleViewModel)
+                                }
                             }
-                            entry<Route.Install>(swipeDismiss = swipeDismiss) { InstallScreen() }
+                            entry<Route.Install>(swipeDismiss = swipeDismiss) { opaquePage { InstallScreen() } }
                             entry<Route.Flash>(swipeDismiss = if (flashBackEnabled) swipeDismiss else NavSwipeDirection.None) { key ->
+                                opaquePage {
                                 FlashScreen(
                                     key.flashIt,
                                     onBackEnabledChange = { enabled ->
@@ -295,20 +295,22 @@ class MainActivity : ComponentActivity() {
                                         moduleViewModel.fetchModuleList()
                                     },
                                 )
+                                }
                             }
                             entry<Route.ExecuteModuleAction>(swipeDismiss = swipeDismiss) { key ->
-                                ExecuteModuleActionScreen(
-                                    key.moduleId,
-                                    key.fromShortcut
-                                )
+                                opaquePage {
+                                    ExecuteModuleActionScreen(key.moduleId, key.fromShortcut)
+                                }
                             }
                             entry<Route.ScriptRun>(swipeDismiss = scriptRunSwipeDismiss) { key ->
+                                opaquePage {
                                 ScriptRunScreen(
                                     key.arg,
                                     onBackEnabledChange = { enabled ->
                                         if (navigator.current() == key) scriptRunBackEnabled = enabled
                                     },
                                 )
+                                }
                             }
                             entry<Route.Home>(swipeDismiss = swipeDismiss) { mainScreenEntry(it) }
                             entry<Route.SuperUser>(swipeDismiss = swipeDismiss) { mainScreenEntry(it) }
