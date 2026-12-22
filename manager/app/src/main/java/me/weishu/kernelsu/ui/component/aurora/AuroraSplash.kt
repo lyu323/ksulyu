@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,7 +73,7 @@ object AuroraSplashController {
     fun clearOnce() { oneShotStyle.intValue = -1 }
 }
 
-/** 纯图形启动动画：6 套样式，无任何品牌文字，带粒子、扫光与进度条。 */
+/** 启动动画：10 套样式，纯图形 + 蝴蝶专属逐字标语，带粒子、扫光与进度条。 */
 @Composable
 fun AuroraSplashOverlay() {
     var visible by remember { mutableStateOf(true) }
@@ -81,7 +82,7 @@ fun AuroraSplashOverlay() {
     val style = if (oneShot >= 0) oneShot else AuroraBackgroundPrefs.splashStyle
     LaunchedEffect(replayToken) {
         visible = true
-        delay(1650)
+        delay(2900)
         visible = false
         AuroraSplashController.clearOnce()
     }
@@ -116,7 +117,7 @@ fun AuroraSplashOverlay() {
         val flight = remember { Animatable(0f) }
         LaunchedEffect(replayToken) {
             flight.snapTo(0f)
-            flight.animateTo(1f, tween(1500, easing = LinearEasing))
+            flight.animateTo(1f, tween(2300, easing = LinearEasing))
         }
         val progress = flight.value
         val accent = AuroraBackgroundPrefs.accentColor()
@@ -136,6 +137,9 @@ fun AuroraSplashOverlay() {
                     AuroraBackgroundPrefs.SPLASH_GRID -> drawGrid(c, r, spin, cycle, reveal, accent)
                     AuroraBackgroundPrefs.SPLASH_ORBIT -> drawOrbit(c, r, spin, cycle, pulse, reveal, accent)
                     AuroraBackgroundPrefs.SPLASH_BUTTERFLY -> drawButterfly(c, r, progress, spin, reveal, accent, dark)
+                    AuroraBackgroundPrefs.SPLASH_PRISM -> drawPrism(c, r, spin, cycle, pulse, reveal, accent)
+                    AuroraBackgroundPrefs.SPLASH_TIDE -> drawTide(c, r, spin, cycle, pulse, reveal, accent)
+                    AuroraBackgroundPrefs.SPLASH_BLOOM -> drawBloom(c, r, spin, cycle, pulse, reveal, accent)
                     else -> drawRings(c, r, spin, cycle, pulse, reveal, accent)
                 }
                 drawProgressBar(progress, reveal, accent, dark)
@@ -515,7 +519,7 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(replayToken) {
         shown = false
-        delay(760)
+        delay(620)
         shown = true
     }
     val fg = if (dark) Color.White else Color(0xFF10202C)
@@ -530,23 +534,28 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
                 chars.forEachIndexed { idx, ch ->
                     val t by animateFloatAsState(
                         targetValue = if (shown) 1f else 0f,
-                        animationSpec = tween(600, delayMillis = 60 * idx, easing = FastOutSlowInEasing),
+                        animationSpec = tween(460, delayMillis = 42 * idx, easing = FastOutSlowInEasing),
                         label = "fly-char-$idx",
                     )
                     BasicText(
                         text = ch.toString(),
                         modifier = Modifier.graphicsLayer {
                             alpha = t
-                            translationX = (1f - t) * 320f
+                            translationX = (1f - t) * 220f
                             translationY = (1f - t) * 26f
                             scaleX = 0.72f + 0.28f * t
                             scaleY = scaleX
                         },
                         style = TextStyle(
                             brush = glow,
-                            fontSize = 22.sp,
+                            fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.6.sp,
+                            shadow = Shadow(
+                                color = accent.copy(alpha = 0.55f),
+                                offset = Offset.Zero,
+                                blurRadius = 18f,
+                            ),
                         ),
                     )
                 }
@@ -554,7 +563,7 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
             Spacer(Modifier.height(9.dp))
             val sub by animateFloatAsState(
                 targetValue = if (shown) 1f else 0f,
-                animationSpec = tween(720, delayMillis = 700, easing = FastOutSlowInEasing),
+                animationSpec = tween(650, delayMillis = 1150, easing = FastOutSlowInEasing),
                 label = "fly-sub",
             )
             Row(
@@ -940,4 +949,140 @@ private fun butterflyWing(sign: Float, front: Boolean, r: Float): Path = Path().
         cubicTo(sign * r * 0.08f, r * 1.04f, sign * r * 0.04f, r * 0.56f, 0f, r * 0.26f)
     }
     close()
+}
+
+
+/** 晶格棱光：三层旋转六棱晶 + 18 道折射彩线 + 中心脉冲光核。 */
+private fun DrawScope.drawPrism(
+    c: Offset, r: Float, spin: Float, cycle: Float, pulse: Float, reveal: Float, accent: Color
+) {
+    for (layer in 0 until 3) {
+        val rr = r * (0.62f + layer * 0.34f)
+        val rot = spin * 0.6f + layer * 24f
+        val path = Path().apply {
+            for (i in 0 until 6) {
+                val a = Math.toRadians(rot.toDouble() + i * 60.0).toFloat()
+                val x = c.x + cos(a) * rr
+                val y = c.y + sin(a) * rr
+                if (i == 0) moveTo(x, y) else lineTo(x, y)
+            }
+            close()
+        }
+        drawPath(
+            path,
+            Brush.linearGradient(
+                listOf(SplashCyan.copy(alpha = 0.28f * reveal), SplashViolet.copy(alpha = 0.14f * reveal), Color.Transparent),
+                start = Offset(c.x - rr, c.y - rr), end = Offset(c.x + rr, c.y + rr),
+            ),
+        )
+        drawPath(path, Color.White.copy(alpha = (0.58f - layer * 0.13f) * reveal),
+            style = Stroke(width = (2.4f - layer * 0.5f).dp.toPx()))
+    }
+    for (i in 0 until 18) {
+        val a = Math.toRadians(spin.toDouble() * 1.4 + i * 20.0).toFloat()
+        val r0 = r * 0.34f
+        val r1 = r * (1.42f + sin(cycle * 6.2831853f + i.toFloat()) * 0.24f)
+        drawLine(
+            color = when (i % 3) { 0 -> SplashCyan; 1 -> accent; else -> SplashPink },
+            start = Offset(c.x + cos(a) * r0, c.y + sin(a) * r0),
+            end = Offset(c.x + cos(a) * r1, c.y + sin(a) * r1),
+            strokeWidth = 1.6f.dp.toPx(),
+            alpha = (0.22f + (i % 4) * 0.07f) * reveal,
+        )
+    }
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color.White.copy(alpha = 0.85f * reveal), accent.copy(alpha = 0.35f * reveal), Color.Transparent),
+            center = c, radius = r * 0.46f * pulse,
+        ),
+        center = c, radius = r * 0.46f * pulse,
+    )
+}
+
+/** 流光潮汐：四条正弦波带 + 波峰光点 + 缓慢横向漂移。 */
+private fun DrawScope.drawTide(
+    c: Offset, r: Float, spin: Float, cycle: Float, pulse: Float, reveal: Float, accent: Color
+) {
+    val s = size
+    val phase = cycle * 6.2831853f
+    val colors = listOf(SplashCyan, accent, SplashViolet, SplashMint)
+    for (k in 0 until 4) {
+        val baseY = c.y + r * (k - 1.5f) * 0.62f
+        val amp = r * (0.30f - k * 0.035f)
+        val path = Path().apply {
+            moveTo(0f, baseY)
+            var x = 0f
+            while (x <= s.width) {
+                val y = baseY + sin(x / s.width * 7.2f + phase + k * 0.75f) * amp
+                lineTo(x, y)
+                x += s.width / 28f
+            }
+            lineTo(s.width, baseY + r * 0.55f)
+            lineTo(0f, baseY + r * 0.55f)
+            close()
+        }
+        drawPath(path, Brush.verticalGradient(
+            listOf(colors[k].copy(alpha = (0.30f - k * 0.04f) * reveal), Color.Transparent),
+            startY = baseY - amp, endY = baseY + r * 0.55f,
+        ))
+        drawPath(path, colors[k].copy(alpha = 0.55f * reveal), style = Stroke(width = 1.8f.dp.toPx()))
+        for (i in 0 until 5) {
+            val x = s.width * ((i * 0.21f + cycle * 0.16f + k * 0.07f) % 1f)
+            val y = baseY + sin(x / s.width * 7.2f + phase + k * 0.75f) * amp
+            drawCircle(colors[k].copy(alpha = 0.7f * reveal), radius = (2f + (i % 3).toFloat()).dp.toPx(), center = Offset(x, y))
+        }
+    }
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color.White.copy(alpha = 0.55f * reveal), Color.Transparent), center = c, radius = r * 0.5f * pulse,
+        ),
+        center = c, radius = r * 0.5f * pulse,
+    )
+}
+
+/** 极光绽放：12 片渐变光瓣 + 双层旋转刻度 + 中心星核。 */
+private fun DrawScope.drawBloom(
+    c: Offset, r: Float, spin: Float, cycle: Float, pulse: Float, reveal: Float, accent: Color
+) {
+    for (i in 0 until 12) {
+        val a = Math.toRadians(spin.toDouble() * 0.8 + i * 30.0).toFloat()
+        val len = r * (1.02f + sin(cycle * 6.2831853f + i * 0.5f) * 0.18f)
+        val perp = a + 1.5707963f
+        val w = r * 0.20f
+        val tip = Offset(c.x + cos(a) * len, c.y + sin(a) * len)
+        val left = Offset(c.x + cos(a) * len * 0.42f + cos(perp) * w, c.y + sin(a) * len * 0.42f + sin(perp) * w)
+        val right = Offset(c.x + cos(a) * len * 0.42f - cos(perp) * w, c.y + sin(a) * len * 0.42f - sin(perp) * w)
+        val petal = Path().apply {
+            moveTo(c.x, c.y)
+            quadraticBezierTo(left.x, left.y, tip.x, tip.y)
+            quadraticBezierTo(right.x, right.y, c.x, c.y)
+            close()
+        }
+        drawPath(petal, Brush.linearGradient(
+            listOf(accent.copy(alpha = 0.34f * reveal), (if (i % 2 == 0) SplashPink else SplashCyan).copy(alpha = 0.10f * reveal)),
+            start = c, end = tip,
+        ))
+        drawPath(petal, Color.White.copy(alpha = 0.30f * reveal), style = Stroke(width = 1.2f.dp.toPx()))
+    }
+    for (k in 0 until 2) {
+        drawCircle(
+            brush = Brush.sweepGradient(listOf(SplashMint, SplashCyan, accent, SplashPink, SplashMint), center = c),
+            radius = r * (0.52f + k * 0.30f) * pulse,
+            center = c,
+            style = Stroke(width = (2.6f - k.toFloat()).dp.toPx()),
+            alpha = (0.55f - k * 0.16f) * reveal,
+        )
+    }
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color.White.copy(alpha = 0.9f * reveal), accent.copy(alpha = 0.32f * reveal), Color.Transparent),
+            center = c, radius = r * 0.40f * pulse,
+        ),
+        center = c, radius = r * 0.40f * pulse,
+    )
+    for (i in 0 until 8) {
+        val a = Math.toRadians(spin.toDouble() * 1.1 + i * 45.0).toFloat()
+        drawCircle(Color.White.copy(alpha = 0.7f * reveal), radius = 1.6f.dp.toPx(),
+            center = Offset(c.x + cos(a) * r * 1.30f, c.y + sin(a) * r * 1.30f))
+    }
 }
