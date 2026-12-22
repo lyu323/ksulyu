@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
+import me.weishu.kernelsu.ui.component.aurora.auroraLiquidGlassTint
 import me.weishu.kernelsu.ui.webui.MonetColorsProvider
 
 @Composable
@@ -42,7 +43,7 @@ fun MaterialKernelSUTheme(
 
     val animatedColorScheme = colorScheme.animateAsState()
     // Material 模式与 Miuix 极光主页统一底色：卡片半透明，透出同一套极光背景。
-    val auroraSurface = if (darkTheme) Color(0xFF0B1C26) else Color(0xFFF3F8FC)
+    val auroraSurface = auroraLiquidGlassTint(darkTheme)
     val containerAlpha = AuroraBackgroundPrefs.containerAlpha()
     val nf = AuroraBackgroundPrefs.themeAlphaFactor()
     val auroraScheme = animatedColorScheme.copy(
@@ -64,7 +65,7 @@ fun MaterialKernelSUTheme(
         colorScheme = if (AuroraUiStyle.isNative) {
             // 原生界面保留系统标准配色，但底与卡片半透明，
             // 让框架根层的自定义背景图片透出来；二级页面仍有 opaquePage 背板。
-            val nativeSurface = if (darkTheme) Color(0xFF182028) else Color.White
+            val nativeSurface = auroraLiquidGlassTint(darkTheme)
             animatedColorScheme.copy(
                 background = Color.Transparent,
                 surface = Color.Transparent,
