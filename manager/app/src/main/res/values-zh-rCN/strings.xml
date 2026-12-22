@@ -445,6 +445,9 @@
     <string name="aurora_bg_style_amber">琥珀日落</string>
     <string name="aurora_bg_style_night">极夜深蓝</string>
     <string name="aurora_bg_style_lime">青柠薄雾</string>
+    <string name="aurora_bg_style_rose">玫瑰暮色</string>
+    <string name="aurora_bg_style_glacier">冰川青蓝</string>
+    <string name="aurora_bg_style_mist">雾灰蓝</string>
     <string name="aurora_glass_title">玻璃通透度</string>
     <string name="aurora_glass_summary">全 App 卡片的透明程度</string>
     <string name="aurora_glass_clear">通透水晶</string>
@@ -485,6 +488,8 @@
     <string name="aurora_preset_night">极夜通透</string>
     <string name="aurora_preset_amber">琥珀标准</string>
     <string name="aurora_preset_custom">自定义</string>
+    <string name="aurora_preset_rose">玫瑰绽放</string>
+    <string name="aurora_preset_glacier">冰川潮汐</string>
     <string name="aurora_splash_preview">预览启动动画</string>
     <string name="aurora_splash_preview_summary">重播一次当前选择的 Aurora 启动动画</string>
     <string name="aurora_module_overview_title">模块概览</string>
@@ -502,4 +507,7 @@
     <string name="aurora_splash_grid">霓虹波浪网格</string>
     <string name="aurora_splash_orbit">轨道星环</string>
     <string name="aurora_splash_butterfly">蝴蝶·飞向自由</string>
+    <string name="aurora_splash_prism">晶格棱光</string>
+    <string name="aurora_splash_tide">流光潮汐</string>
+    <string name="aurora_splash_bloom">极光绽放</string>
 </resources>
