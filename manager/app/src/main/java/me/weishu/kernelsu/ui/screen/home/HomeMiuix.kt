@@ -175,6 +175,7 @@ fun HomePagerMiuix(
                         AuroraInfoCard(state = state)
                         AuroraSectionTitle(title = stringResource(R.string.aurora_links_section))
                         AuroraRepoCard(state = state, actions = actions)
+                        AuroraSignatureCard(state = state, actions = actions)
                         AuroraSectionTitle(title = stringResource(R.string.aurora_features_section))
                         AuroraQuickActionsCard(actions = actions)
                         AuroraBuiltinModulesCard(actions = actions)
