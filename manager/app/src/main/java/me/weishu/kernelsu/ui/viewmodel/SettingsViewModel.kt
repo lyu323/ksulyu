@@ -56,6 +56,7 @@ class SettingsViewModel(
             val auroraMotion = AuroraBackgroundPrefs.motion
             val auroraSplash = AuroraBackgroundPrefs.splashStyle
             val auroraAccent = AuroraBackgroundPrefs.accent
+            val auroraPreset = AuroraBackgroundPrefs.currentPreset()
             val isLkmMode = repo.isLkmMode()
 
             // Async loading for natives/features
@@ -126,6 +127,7 @@ class SettingsViewModel(
                     auroraMotion = auroraMotion,
                     auroraSplash = auroraSplash,
                     auroraAccent = auroraAccent,
+                    auroraPreset = auroraPreset,
                     suCompatStatus = suCompatStatus,
                     suCompatMode = suCompatMode,
                     isSuEnabled = isSuEnabled,
@@ -193,6 +195,11 @@ class SettingsViewModel(
     fun setAuroraAccent(value: Int) {
         AuroraBackgroundPrefs.accent = value
         _uiState.update { it.copy(auroraAccent = value) }
+    }
+
+    fun setAuroraPreset(index: Int) {
+        if (index < AuroraBackgroundPrefs.PRESET_CUSTOM) AuroraBackgroundPrefs.applyPreset(index)
+        refresh() // 一次刷新：方案内所有偏好同步回 UI
     }
 
     fun setCheckUpdate(enabled: Boolean) {
