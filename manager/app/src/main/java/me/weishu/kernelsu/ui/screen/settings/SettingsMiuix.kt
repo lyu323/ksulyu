@@ -1,5 +1,8 @@
 package me.weishu.kernelsu.ui.screen.settings
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -11,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -109,6 +113,54 @@ fun SettingPagerMiuix(
                                 onCheckedChange = actions.onSetCheckModuleUpdate
                             )
                         }
+                    }
+
+                    Card(
+                        modifier = Modifier
+                            .padding(top = 12.dp)
+                            .fillMaxWidth(),
+                    ) {
+                        val bgContext = LocalContext.current
+                        val bgPicker = rememberLauncherForActivityResult(
+                            ActivityResultContracts.GetContent()
+                        ) { uri ->
+                            if (uri != null) {
+                                runCatching {
+                                    bgContext.contentResolver.takePersistableUriPermission(
+                                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                    )
+                                }
+                                actions.onSetAuroraBgImage(uri.toString())
+                                actions.onSetAuroraBgStyle(4)
+                            }
+                        }
+                        GlassDropdownPreference(
+                            backdrop = LocalPageBackdrop.current,
+                            title = stringResource(id = R.string.aurora_bg_title),
+                            summary = stringResource(id = R.string.aurora_bg_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_bg_style_aurora),
+                                stringResource(id = R.string.aurora_bg_style_mint),
+                                stringResource(id = R.string.aurora_bg_style_ocean),
+                                stringResource(id = R.string.aurora_bg_style_violet),
+                                stringResource(id = R.string.aurora_bg_style_image),
+                            ),
+                            selectedIndex = uiState.auroraBgStyle,
+                            onSelectedIndexChange = actions.onSetAuroraBgStyle
+                        )
+                        ArrowPreference(
+                            title = stringResource(id = R.string.aurora_bg_pick_image),
+                            summary = stringResource(id = R.string.aurora_bg_pick_image_summary),
+                            onClick = { bgPicker.launch("image/*") }
+                        )
+                        ArrowPreference(
+                            title = stringResource(id = R.string.aurora_bg_reset),
+                            summary = stringResource(id = R.string.aurora_bg_reset_summary),
+                            onClick = {
+                                actions.onSetAuroraBgImage("")
+                                actions.onSetAuroraBgStyle(0)
+                            }
+                        )
                     }
 
                     Card(
