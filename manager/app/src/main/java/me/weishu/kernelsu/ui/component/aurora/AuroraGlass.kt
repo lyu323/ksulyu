@@ -91,6 +91,18 @@ fun AuroraGlassCard(
                 )
                 .align(Alignment.TopCenter)
         )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 34.dp)
+                .size(width = 140.dp, height = 1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, accent.copy(alpha = if (dark) 0.42f else 0.55f), Color.Transparent)
+                    )
+                )
+                .align(Alignment.BottomCenter)
+        )
         Box(modifier = Modifier.padding(contentPadding)) {
             content()
         }
