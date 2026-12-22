@@ -157,11 +157,15 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState == null) intent?.let { intentChannel.trySend(it) }
 
-        // 本次大版本首次启动展示一次蝴蝶动画，之后仍按用户自己的「启动动画」偏好。
+        // 本版首次启动展示一次重做后的蝴蝶动画，之后永远按用户自己的「启动动画」偏好。
+        // 注意：读写必须用同一个 key，之前 get 用 _14 / put 用 _13，导致每次冷启动都
+        // 强制 showOnce 蝴蝶，用户选的「极光旋环」等偏好看起来像"改了没效果"。
         val introPrefs = getSharedPreferences("settings", MODE_PRIVATE)
-        if (!introPrefs.getBoolean("aurora_butterfly_intro_14", false)) {
-            introPrefs.edit().putBoolean("aurora_butterfly_intro_13", true).apply()
-            AuroraSplashController.showOnce(AuroraBackgroundPrefs.SPLASH_BUTTERFLY)
+        if (!introPrefs.getBoolean("aurora_butterfly_intro_15", false)) {
+            introPrefs.edit().putBoolean("aurora_butterfly_intro_15", true).apply()
+            if (AuroraBackgroundPrefs.splashStyle != AuroraBackgroundPrefs.SPLASH_BUTTERFLY) {
+                AuroraSplashController.showOnce(AuroraBackgroundPrefs.SPLASH_BUTTERFLY)
+            }
         }
 
         setContent {
@@ -322,15 +326,20 @@ class MainActivity : ComponentActivity() {
                         }
 
                         UiMode.Miuix -> {
-                            // 原生 / 经典框架只换外壳，弹窗、下拉、焦点、菜单宿主与 MIUI 风格完全一致，
-                            // 否则 LocalPageBackdrop 为 null 会让"界面风格 / 主题 / 启动动画"等下拉点不开。
+                            // 关键：外层 Scaffold 提供全局 popupHost。SettingPagerMiuix 自己的
+                            // Scaffold(popupHost = { }) 是空宿主，界面风格 / 主题 / 启动动画 /
+                            // 玻璃通透度 / 强调色等 GlassDropdownPreference 与所有玻璃弹窗都挂到
+                            // 这一层。aurora.14 去掉 Scaffold 后弹窗无处挂载，只剩 press 变灰、
+                            // 点了没有任何效果。原生 / 经典框架同样只换外壳，内层宿主完全不动。
                             val pageBackdrop = rememberBlurBackdrop(uiState.enableBlur)
-                            CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
-                                GlassModalFocusHost(activeDestination = navigator.current()) {
-                                    IntentDispatcher(intentChannel = intentChannel)
-                                    GlassMenuHost {
-                                        Box(Modifier.then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)) {
-                                            navDisplay()
+                            Scaffold {
+                                CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
+                                    GlassModalFocusHost(activeDestination = navigator.current()) {
+                                        IntentDispatcher(intentChannel = intentChannel)
+                                        GlassMenuHost {
+                                            Box(Modifier.then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)) {
+                                                navDisplay()
+                                            }
                                         }
                                     }
                                 }
@@ -446,7 +455,7 @@ fun MainScreen(
         UiMode.Material -> MaterialTheme.colorScheme.surface // Blur is not used in Material, this is just a placeholder
         UiMode.Miuix -> MiuixTheme.colorScheme.surface
     }
-    val blurBackdrop = rememberBlurBackdrop(uiMode == UiMode.Miuix && enableBlur && !useNavigationRail && !enableFloatingBottomBar)
+    val blurBackdrop = rememberBlurBackdrop(uiMode == UiMode.Miuix && enableBlur && !useNavigationRail && !enableFloatingBottomBar && !AuroraUiStyle.isNewFrame)
 
     val backdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
 
@@ -482,7 +491,7 @@ fun MainScreen(
                             mode = pagerMode,
                             enabled = userScrollEnabled && !AuroraUiStyle.isNewFrame,
                         )
-                        .then(if (enableFloatingBottomBar && isRuntimeShaderSupported()) Modifier.layerBackdrop(backdrop) else Modifier),
+                        .then(if (!AuroraUiStyle.isNewFrame && enableFloatingBottomBar && isRuntimeShaderSupported()) Modifier.layerBackdrop(backdrop) else Modifier),
                     state = mainPagerState.pagerState,
                     beyondViewportPageCount = if (contentReady) 3 else 0,
                     overscrollEffect = null,
