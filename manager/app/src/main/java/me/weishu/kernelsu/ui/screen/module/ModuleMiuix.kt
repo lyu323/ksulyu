@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,6 +88,7 @@ import me.weishu.kernelsu.data.model.Module
 import me.weishu.kernelsu.data.model.ModuleUpdateInfo
 import me.weishu.kernelsu.data.repository.isSoftRebootPreferred
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
+import me.weishu.kernelsu.ui.component.aurora.AuroraModuleOverviewCard
 import me.weishu.kernelsu.ui.component.ObserveAsEvents
 import me.weishu.kernelsu.ui.component.ScrollToTopOnChange
 import me.weishu.kernelsu.ui.component.SearchStatus
@@ -661,6 +663,15 @@ private fun ModuleList(
         contentPadding = contentPadding,
         overscrollEffect = null,
     ) {
+        item(contentType = "aurora_overview") {
+            AuroraModuleOverviewCard(
+                total = modules.size,
+                enabled = modules.count { it.enabled && !it.remove },
+                updatable = updateInfoMap.count { it.value.downloadUrl.isNotBlank() },
+                removed = modules.count { it.remove },
+            )
+            Spacer(Modifier.height(12.dp))
+        }
         items(
             items = modules,
             key = { it.id },
