@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
+import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
 import me.weishu.kernelsu.ui.webui.MonetColorsProvider
 
 @Composable
@@ -44,13 +45,13 @@ fun MaterialKernelSUTheme(
     val auroraScheme = animatedColorScheme.copy(
         background = auroraSurface,
         surface = auroraSurface,
-        surfaceContainerLowest = auroraSurface.copy(alpha = 0.88f),
-        surfaceContainerLow = auroraSurface.copy(alpha = 0.84f),
-        surfaceContainer = auroraSurface.copy(alpha = 0.74f),
-        surfaceContainerHigh = auroraSurface.copy(alpha = 0.80f),
-        surfaceContainerHighest = auroraSurface.copy(alpha = 0.88f),
-        primary = if (darkTheme) Color(0xFF7CE8C4) else Color(0xFF159C7C),
-        secondary = Color(0xFF58CDE4),
+        surfaceContainerLowest = auroraSurface.copy(alpha = (AuroraBackgroundPrefs.containerAlpha() + 0.14f).coerceAtMost(0.95f)),
+        surfaceContainerLow = auroraSurface.copy(alpha = (AuroraBackgroundPrefs.containerAlpha() + 0.08f).coerceAtMost(0.92f)),
+        surfaceContainer = auroraSurface.copy(alpha = AuroraBackgroundPrefs.containerAlpha()),
+        surfaceContainerHigh = auroraSurface.copy(alpha = (AuroraBackgroundPrefs.containerAlpha() + 0.06f).coerceAtMost(0.90f)),
+        surfaceContainerHighest = auroraSurface.copy(alpha = (AuroraBackgroundPrefs.containerAlpha() + 0.14f).coerceAtMost(0.95f)),
+        primary = AuroraBackgroundPrefs.primaryColor(darkTheme),
+        secondary = AuroraBackgroundPrefs.accentColor(),
         tertiary = Color(0xFF8E9CFF),
     )
 
