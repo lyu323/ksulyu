@@ -299,7 +299,7 @@ fun SettingPagerMaterial(
                     },
                     {
                         SegmentedDropdownItem(
-                            icon = Icons.Filled.Wallpaper,
+                            icon = Icons.Filled.Palette,
                             title = stringResource(id = R.string.aurora_backdrop_title),
                             summary = stringResource(id = R.string.aurora_backdrop_summary),
                             items = listOf(
