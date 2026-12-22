@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
@@ -577,7 +578,7 @@ private fun DrawScope.drawButterfly(
     }
     val pos = bezier(u)
     val persp = 0.52f + u * 0.66f
-    val flap = 0.16f + 0.84f * kotlin.math.abs(cos(Math.toRadians(spin.toDouble() * 3.0)))
+    val flap = 0.16f + 0.84f * kotlin.math.abs(cos(Math.toRadians(spin.toDouble() * 3.0))).toFloat()
     val tilt = -16f + u * 26f + sin(u * 8f) * 5f
     drawCircle(
         brush = Brush.radialGradient(
