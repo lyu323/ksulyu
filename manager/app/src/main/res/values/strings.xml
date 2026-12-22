@@ -484,4 +484,20 @@
     <string name="aurora_extras_sulog_summary">View superuser request records</string>
     <string name="aurora_extras_about">About Aurora</string>
     <string name="aurora_extras_about_summary">Version, credits and license</string>
+    <string name="aurora_preset_title">Appearance preset</string>
+    <string name="aurora_preset_summary">One-tap theme, glass, accent and splash combo</string>
+    <string name="aurora_preset_aurora">Default aurora</string>
+    <string name="aurora_preset_sakura">Sakura soft glass</string>
+    <string name="aurora_preset_night">Polar night crystal</string>
+    <string name="aurora_preset_amber">Amber standard</string>
+    <string name="aurora_preset_custom">Custom</string>
+    <string name="aurora_splash_preview">Preview launch animation</string>
+    <string name="aurora_splash_preview_summary">Replay the selected Aurora splash once</string>
+    <string name="aurora_module_overview_title">Module overview</string>
+    <string name="aurora_module_overview_subtitle">Live counts from the current module list</string>
+    <string name="aurora_module_total">Total</string>
+    <string name="aurora_module_enabled">Enabled</string>
+    <string name="aurora_module_updatable">Updatable</string>
+    <string name="aurora_module_removed">Pending removal</string>
+    <string name="aurora_extras_preview_anim">Preview launch animation</string>
 </resources>
