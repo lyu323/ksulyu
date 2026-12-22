@@ -49,8 +49,10 @@ fun MiuixKernelSUTheme(
             val themedColors = when {
                 pureBlack -> colors.withPureBlackBackground()
                 AuroraUiStyle.isClassic -> colors.copy(
-                    background = if (darkTheme) Color(0xFF111418) else Color(0xFFF5F6F8),
-                    surface = if (darkTheme) Color(0xFF1C2126) else Color.White,
+                    background = if (darkTheme) Color(0xFF111418).copy(alpha = 0.36f)
+                        else Color(0xFFF5F6F8).copy(alpha = 0.30f),
+                    surface = if (darkTheme) Color(0xFF1C2126).copy(alpha = 0.86f)
+                        else Color.White.copy(alpha = 0.86f),
                 )
                 else -> colors.copy(surface = auroraGlass, primary = AuroraBackgroundPrefs.accentColor())
             }
