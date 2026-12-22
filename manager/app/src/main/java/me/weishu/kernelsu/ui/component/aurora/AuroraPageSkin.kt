@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
@@ -380,34 +381,47 @@ private fun DrawScope.drawAuroraRibbons(p: AuroraPalette, phase: Float, alpha: F
     }
 }
 
-/** 全 App 统一背景：15 套极光预设 + 缓慢流动动效 + 自定义图片 + 暗化遮罩。 */
+/** 自定义壁纸位图缓存：根层、薄雾副本、二级页背板共用一份解码结果。 */
+private object AuroraImageCache {
+    @Volatile private var cachedUri: String = ""
+    @Volatile private var cachedBitmap: ImageBitmap? = null
+    fun get(uri: String): ImageBitmap? = if (uri == cachedUri) cachedBitmap else null
+    fun put(uri: String, bitmap: ImageBitmap?) {
+        cachedUri = uri
+        cachedBitmap = bitmap
+    }
+}
+
+/**
+ * 静态壁纸层：不注册任何无限动画。
+ * 供薄雾模糊副本与二级页背板使用，避免同一屏出现多份每帧重绘的 Canvas。
+ */
 @Composable
-fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
+fun AuroraStaticBackdrop(modifier: Modifier = Modifier, phase: Float = 0.34f) {
     val dark = isInDarkTheme()
     val style = AuroraBackgroundPrefs.style
     val uri = AuroraBackgroundPrefs.imageUri
     val dim = AuroraBackgroundPrefs.dim.coerceIn(0, 70) / 100f
-    val motion = AuroraBackgroundPrefs.motion
     val p = palette(style, dark)
     val context = LocalContext.current
-    val infinite = rememberInfiniteTransition(label = "aurora-page")
-    val animatedPhase by infinite.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(24000, easing = LinearEasing), RepeatMode.Restart),
-        label = "phase",
-    )
-    val phase = if (motion) animatedPhase else 0.34f
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = uri) {
-        value = if (uri.isEmpty()) null else withContext(Dispatchers.IO) {
-            runCatching {
-                context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use { stream ->
-                    val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
-                    BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
-                }
-            }.getOrNull()
+    val bitmap by produceState<ImageBitmap?>(initialValue = AuroraImageCache.get(uri), key1 = uri) {
+        val cached = AuroraImageCache.get(uri)
+        if (cached != null || uri.isEmpty()) {
+            value = cached
+        } else {
+            value = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use { stream ->
+                        val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
+                        BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
+                    }
+                }.getOrNull()
+            }
+            AuroraImageCache.put(uri, value)
         }
     }
     Box(modifier = modifier) {
+        // 静态内容：无状态读取，Compose 只绘制一次并复用绘制指令
         Canvas(modifier = Modifier.matchParentSize()) {
             drawAurora(p, if (dark) 0.55f else 0.66f, dark, phase)
         }
@@ -424,6 +438,36 @@ fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/**
+ * 全 App 统一动态背景：静态极光内容 + GPU 层缓慢漂移。
+ * 旧实现每帧在 4 个 pager 页 × 2 层上重绘 3 个径向渐变、3 条贝塞尔缎带，
+ * 滚动/切页时掉帧明显。现在动画值只在 graphicsLayer 的绘制阶段读取，
+ * 只更新层矩阵，不重组、不重绘 Canvas，帧由 GPU 合成器承载。
+ */
+@Composable
+fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
+    if (!AuroraBackgroundPrefs.motion) {
+        AuroraStaticBackdrop(modifier)
+        return
+    }
+    val infinite = rememberInfiniteTransition(label = "aurora-drift")
+    val drift = infinite.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(24000, easing = LinearEasing), RepeatMode.Restart),
+        label = "phase",
+    )
+    AuroraStaticBackdrop(
+        modifier = modifier.graphicsLayer {
+            val wave = drift.value * 6.2831853f
+            // 放大留边，平移时不会露出底下的空白
+            scaleX = 1.10f
+            scaleY = 1.10f
+            translationX = sin(wave) * size.width * 0.032f
+            translationY = cos(wave * 0.8f) * size.height * 0.024f
+        },
+    )
 }
 
 
