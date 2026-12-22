@@ -448,6 +448,10 @@
     <string name="aurora_bg_style_rose">玫瑰暮色</string>
     <string name="aurora_bg_style_glacier">冰川青蓝</string>
     <string name="aurora_bg_style_mist">雾灰蓝</string>
+    <string name="aurora_bg_style_coral">珊瑚暖橘</string>
+    <string name="aurora_bg_style_forest">翡翠森林</string>
+    <string name="aurora_bg_style_astra">星海靛蓝</string>
+    <string name="aurora_bg_style_silver">月银灰</string>
     <string name="aurora_glass_title">玻璃通透度</string>
     <string name="aurora_glass_summary">全 App 卡片的透明程度</string>
     <string name="aurora_glass_clear">通透水晶</string>
@@ -487,6 +491,8 @@
     <string name="aurora_preset_sakura">樱粉柔光</string>
     <string name="aurora_preset_night">极夜通透</string>
     <string name="aurora_preset_amber">琥珀标准</string>
+    <string name="aurora_preset_coral">珊瑚棱光</string>
+    <string name="aurora_preset_astra">星海绽放</string>
     <string name="aurora_preset_custom">自定义</string>
     <string name="aurora_preset_rose">玫瑰绽放</string>
     <string name="aurora_preset_glacier">冰川潮汐</string>
@@ -510,4 +516,17 @@
     <string name="aurora_splash_prism">晶格棱光</string>
     <string name="aurora_splash_tide">流光潮汐</string>
     <string name="aurora_splash_bloom">极光绽放</string>
+    <string name="aurora_style_glass">琉璃界面</string>
+    <string name="aurora_style_cinema">影院界面</string>
+    <string name="aurora_glass_effect_title">玻璃效果主题</string>
+    <string name="aurora_glass_effect_summary">水晶 / 雾面 / 液态 / 彩玻四种玻璃材质</string>
+    <string name="aurora_glass_effect_crystal">通透水晶</string>
+    <string name="aurora_glass_effect_frosted">柔雾磨砂</string>
+    <string name="aurora_glass_effect_liquid">液态流光</string>
+    <string name="aurora_glass_effect_prism">棱镜彩玻</string>
+    <string name="aurora_backdrop_title">壁纸可见度</string>
+    <string name="aurora_backdrop_summary">自定义背景透过界面显示的清晰程度</string>
+    <string name="aurora_backdrop_soft">柔和</string>
+    <string name="aurora_backdrop_clear">清晰</string>
+    <string name="aurora_backdrop_ultimate">极致</string>
 </resources>
