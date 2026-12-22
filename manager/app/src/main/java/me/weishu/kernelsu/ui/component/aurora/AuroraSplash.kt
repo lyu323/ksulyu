@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 /** 全新启动动画：极光底色 + 双环旋转 + 光点脉冲 + 品牌字浮现，约 1.3 秒后淡出。 */
 @Composable
@@ -137,7 +136,7 @@ fun AuroraSplashOverlay() {
                     text = "KernelSU",
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Light,
-                    color = colorScheme.onSurface.copy(alpha = reveal),
+                    color = (if (dark) Color.White else Color(0xFF10202C)).copy(alpha = reveal),
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -154,7 +153,7 @@ fun AuroraSplashOverlay() {
                 Text(
                     text = "INITIALIZING AURORA CORE",
                     fontSize = 11.sp,
-                    color = colorScheme.onSurfaceVariantSummary.copy(alpha = reveal * 0.8f),
+                    color = (if (dark) Color.White else Color(0xFF10202C)).copy(alpha = reveal * 0.65f),
                 )
                 Spacer(Modifier.height(64.dp))
             }
