@@ -335,7 +335,7 @@ private fun DrawScope.drawGrid(
     }
     for (row in 0 until rows) {
         drawLine(
-            brush = Brush.horizontalGradient(
+            brush = Brush.linearGradient(
                 listOf(Color.Transparent, if (row % 2 == 0) SplashCyan else accent, Color.Transparent),
                 start = Offset(c.x - halfW, top),
                 end = Offset(c.x + halfW, top),
