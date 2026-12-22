@@ -172,18 +172,21 @@ fun HomePagerMiuix(
                             state = state,
                             actions = actions,
                         )
-                        AuroraInfoCard(state = state)
-                        AuroraSectionTitle(title = stringResource(R.string.aurora_links_section))
-                        AuroraRepoCard(state = state, actions = actions)
-                        AuroraSignatureCard(state = state, actions = actions)
-                        AuroraExtrasCard(actions = actions)
-                        AuroraSectionTitle(title = stringResource(R.string.aurora_features_section))
+                        // 精简界面只保留「核心状态 + 核心快捷操作」，其余全部收起
                         AuroraQuickActionsCard(actions = actions)
-                        AuroraBuiltinModulesCard(actions = actions)
-                        SupportLinks(
-                            onOpenUrl = actions.onOpenUrl,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        if (!AuroraUiStyle.isCompact) {
+                            AuroraInfoCard(state = state)
+                            AuroraSectionTitle(title = stringResource(R.string.aurora_links_section))
+                            AuroraRepoCard(state = state, actions = actions)
+                            AuroraSignatureCard(state = state, actions = actions)
+                            AuroraExtrasCard(actions = actions)
+                            AuroraSectionTitle(title = stringResource(R.string.aurora_features_section))
+                            AuroraBuiltinModulesCard(actions = actions)
+                            SupportLinks(
+                                onOpenUrl = actions.onOpenUrl,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                         Spacer(
                             Modifier.height(
                                 bottomInnerPadding + if (!Natives.isFullFeatured())
