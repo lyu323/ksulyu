@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -88,8 +89,6 @@ fun AuroraGlassCard(
             Color.White.copy(alpha = ((if (dark) 0.05f else 0.14f) * f).coerceAtMost(0.92f)),
         )
     }
-    // 旧三档通透度仍作用于非框架风格的首页卡
-    val legacy = if (solid) 0f else (topAlpha + bottomAlpha) * 0.5f
     val rim = Brush.linearGradient(
         colors = if (solid) {
             listOf(
@@ -222,4 +221,94 @@ fun AuroraSectionTitle(
             )
         }
     }
+}
+
+
+/**
+ * 液态玻璃色调（不透明基准色）：按「玻璃效果主题」返回带折射感的实色。
+ * 供 Material surfaceContainer 系列与框架外壳染色，避免整片纯白。
+ */
+fun auroraLiquidGlassTint(dark: Boolean = false): Color = when (AuroraBackgroundPrefs.glassEffect) {
+    1 -> if (dark) Color(0xFF202B36) else Color(0xFFE7F0F6)     // 柔雾磨砂
+    2 -> if (dark) Color(0xFF15353C) else Color(0xFFDDF2F0)     // 液态流光
+    3 -> if (dark) Color(0xFF242244) else Color(0xFFE9E6FA)     // 棱镜彩玻
+    else -> if (dark) Color(0xFF1B2834) else Color(0xFFE9F4FA)  // 通透水晶
+}
+
+/** 液态玻璃半透明色：跟随玻璃效果主题 + 壁纸可见度。 */
+@Composable
+fun auroraLiquidGlassColor(): Color {
+    val dark = isInDarkTheme()
+    val f = AuroraBackgroundPrefs.glassAlphaFactor()
+    val a = when (AuroraBackgroundPrefs.glassEffect) {
+        1 -> if (dark) 0.26f else 0.38f
+        2 -> if (dark) 0.22f else 0.30f
+        3 -> if (dark) 0.24f else 0.34f
+        else -> if (dark) 0.16f else 0.24f
+    }
+    return auroraLiquidGlassTint(dark).copy(alpha = (a * f).coerceAtMost(0.92f))
+}
+
+/** 液态玻璃渐变列表：给 Card / 外壳做折射渐变，而不是纯白一块。 */
+@Composable
+private fun liquidGlassColors(): List<Color> {
+    val dark = isInDarkTheme()
+    val tint = auroraLiquidGlassTint(dark)
+    val accent = AuroraBackgroundPrefs.accentColor()
+    val f = AuroraBackgroundPrefs.glassAlphaFactor()
+    val a = when (AuroraBackgroundPrefs.glassEffect) {
+        1 -> if (dark) 0.30f else 0.42f
+        2 -> if (dark) 0.26f else 0.34f
+        3 -> if (dark) 0.28f else 0.38f
+        else -> if (dark) 0.20f else 0.28f
+    } * f
+    return when (AuroraBackgroundPrefs.glassEffect) {
+        2 -> listOf(
+            accent.copy(alpha = a.coerceAtMost(0.92f)),
+            Color(0xFF58CDE4).copy(alpha = (a * 0.60f).coerceAtMost(0.92f)),
+            tint.copy(alpha = (a * 0.72f).coerceAtMost(0.92f)),
+        )
+        3 -> listOf(
+            accent.copy(alpha = a.coerceAtMost(0.92f)),
+            Color(0xFF8E9CFF).copy(alpha = (a * 0.72f).coerceAtMost(0.92f)),
+            Color(0xFF58CDE4).copy(alpha = (a * 0.55f).coerceAtMost(0.92f)),
+        )
+        else -> listOf(
+            tint.copy(alpha = a.coerceAtMost(0.92f)),
+            Color.White.copy(alpha = (a * 0.55f).coerceAtMost(0.92f)),
+            tint.copy(alpha = (a * 0.82f).coerceAtMost(0.92f)),
+        )
+    }
+}
+
+/**
+ * 把任意 Miuix Card / 容器变成液态玻璃：渐变底 + 折射描边 + 顶部高光线。
+ * 用法：Card(modifier = Modifier.liquidGlass(), colors = CardDefaults.defaultColors(color = Color.Transparent))
+ */
+@Composable
+fun Modifier.liquidGlass(
+    shape: Shape = RoundedCornerShape(16.dp),
+    highlight: Boolean = true,
+): Modifier {
+    val dark = isInDarkTheme()
+    val accent = AuroraBackgroundPrefs.accentColor()
+    val rim = Brush.linearGradient(
+        listOf(
+            Color.White.copy(alpha = if (dark) 0.42f else 0.92f),
+            Color.White.copy(alpha = 0.10f),
+            accent.copy(alpha = 0.42f),
+        )
+    )
+    return this
+        .clip(shape)
+        .background(Brush.linearGradient(liquidGlassColors()))
+        .border(width = 1.dp, brush = rim, shape = shape)
+        .then(
+            if (highlight) Modifier.background(
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = if (dark) 0.10f else 0.26f), Color.Transparent, Color.Transparent),
+                    startY = 0f, endY = 90f,
+                )
+            ) else Modifier
+        )
 }
