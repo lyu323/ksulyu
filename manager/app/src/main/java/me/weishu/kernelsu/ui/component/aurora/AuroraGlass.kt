@@ -54,6 +54,7 @@ fun AuroraGlassCard(
     val shape = RoundedCornerShape(cornerRadius)
     val solid = !AuroraUiStyle.isAurora
     val glass = AuroraBackgroundPrefs.glass
+    val useLegacy = AuroraUiStyle.isAurora && AuroraBackgroundPrefs.glassEffect == 0
     val topAlpha = when (glass) {
         1 -> if (dark) 0.115f else 0.76f
         2 -> if (dark) 0.16f else 0.86f
@@ -64,17 +65,31 @@ fun AuroraGlassCard(
         2 -> if (dark) 0.07f else 0.60f
         else -> if (dark) 0.028f else 0.30f
     }
-    val container = if (solid) {
-        // 原生 / 经典框架下也要透出根层壁纸（含自定义图片），
-        // 用磨砂半透明而非实色，边框额外补一层对比保证文字可读。
-        listOf(
-            (if (dark) Color(0xFF1B2128) else Color.White).copy(alpha = 0.72f),
-            (if (dark) Color(0xFF161C22) else Color(0xFFF7F9FB)).copy(alpha = 0.62f),
-        )
-    } else {
-        listOf(Color.White.copy(alpha = topAlpha), Color.White.copy(alpha = bottomAlpha))
-    }
     val accent = AuroraBackgroundPrefs.accentColor()
+    val f = AuroraBackgroundPrefs.glassAlphaFactor()
+    // 玻璃效果主题：水晶 / 雾面 / 液态 / 彩玻。所有界面风格共用，
+    // 低遮盖系数让根层自定义背景（含图片）清晰透出，描边保证文字对比。
+    val container = when (AuroraBackgroundPrefs.glassEffect) {
+        1 -> listOf(
+            Color.White.copy(alpha = ((if (dark) 0.20f else 0.46f) * f).coerceAtMost(0.92f)),
+            Color.White.copy(alpha = ((if (dark) 0.12f else 0.30f) * f).coerceAtMost(0.92f)),
+        )
+        2 -> listOf(
+            accent.copy(alpha = (0.18f * f).coerceAtMost(0.92f)),
+            Color(0xFF58CDE4).copy(alpha = (0.10f * f).coerceAtMost(0.92f)),
+        )
+        3 -> listOf(
+            accent.copy(alpha = (0.20f * f).coerceAtMost(0.92f)),
+            Color(0xFF8E9CFF).copy(alpha = (0.15f * f).coerceAtMost(0.92f)),
+            Color(0xFF58CDE4).copy(alpha = (0.12f * f).coerceAtMost(0.92f)),
+        )
+        else -> listOf(
+            Color.White.copy(alpha = ((if (dark) 0.11f else 0.26f) * f).coerceAtMost(0.92f)),
+            Color.White.copy(alpha = ((if (dark) 0.05f else 0.14f) * f).coerceAtMost(0.92f)),
+        )
+    }
+    // 旧三档通透度仍作用于非框架风格的首页卡
+    val legacy = if (solid) 0f else (topAlpha + bottomAlpha) * 0.5f
     val rim = Brush.linearGradient(
         colors = if (solid) {
             listOf(
@@ -91,7 +106,7 @@ fun AuroraGlassCard(
     var base = modifier
         .fillMaxWidth()
         .clip(shape)
-        .background(Brush.linearGradient(container))
+        .background(Brush.linearGradient(if (useLegacy) listOf(Color.White.copy(alpha = topAlpha), Color.White.copy(alpha = bottomAlpha)) else container))
         .border(width = 1.dp, brush = rim, shape = shape)
     if (onClick != null) {
         base = base.clickable(role = Role.Button, onClick = onClick)
