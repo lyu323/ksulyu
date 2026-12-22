@@ -44,6 +44,7 @@ fun MaterialKernelSUTheme(
     // Material 模式与 Miuix 极光主页统一底色：卡片半透明，透出同一套极光背景。
     val auroraSurface = if (darkTheme) Color(0xFF0B1C26) else Color(0xFFF3F8FC)
     val containerAlpha = AuroraBackgroundPrefs.containerAlpha()
+    val nf = AuroraBackgroundPrefs.themeAlphaFactor()
     val auroraScheme = animatedColorScheme.copy(
         background = auroraSurface,
         surface = auroraSurface,
@@ -67,12 +68,12 @@ fun MaterialKernelSUTheme(
             animatedColorScheme.copy(
                 background = Color.Transparent,
                 surface = Color.Transparent,
-                surfaceContainerLowest = nativeSurface.copy(alpha = 0.80f),
-                surfaceContainerLow = nativeSurface.copy(alpha = 0.72f),
-                surfaceContainer = nativeSurface.copy(alpha = 0.62f),
-                surfaceContainerHigh = nativeSurface.copy(alpha = 0.70f),
-                surfaceContainerHighest = nativeSurface.copy(alpha = 0.78f),
-                surfaceBright = nativeSurface.copy(alpha = 0.76f),
+                surfaceContainerLowest = nativeSurface.copy(alpha = (0.56f * nf).coerceAtMost(0.92f)),
+                surfaceContainerLow = nativeSurface.copy(alpha = (0.46f * nf).coerceAtMost(0.92f)),
+                surfaceContainer = nativeSurface.copy(alpha = (0.34f * nf).coerceAtMost(0.92f)),
+                surfaceContainerHigh = nativeSurface.copy(alpha = (0.44f * nf).coerceAtMost(0.92f)),
+                surfaceContainerHighest = nativeSurface.copy(alpha = (0.54f * nf).coerceAtMost(0.92f)),
+                surfaceBright = nativeSurface.copy(alpha = (0.50f * nf).coerceAtMost(0.92f)),
                 primary = AuroraBackgroundPrefs.primaryColor(darkTheme),
             )
         } else auroraScheme,
