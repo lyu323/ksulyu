@@ -449,3 +449,49 @@ Material `SegmentedColumn` 用 `colorScheme.surfaceBright` 也是纯白系；
 雾面档 0.46→0.50（下沿 0.30→0.34），玻璃效果主题四种材质
 共同抬升一点点，配合薄雾层正好是"薄薄的一层"而不是全透明。
 
+
+
+## v3.3.2-aurora.21 · 性能与跟手优化 + 官方全 KMI LKM
+
+**① 卡顿根因（逐层核对）**
+`AuroraPageBackdrop` 用 `rememberInfiniteTransition` 每帧驱动 `drawAurora`：
+3 个 radialGradient 光斑 + 3 条二次贝塞尔缎带 + 3 个 linearGradient，
+每帧新建 Path / Brush 对象；而一屏同时存在
+4 个 pager 页 × (`AuroraBackdrop` 动态层 + `AuroraFrostVeil` 18dp 模糊副本)
++ `FrameWallpaper` 根层 + `opaquePage` 二级页背板，
+等于 6~10 份每帧重绘的整屏 Canvas，列表滚动与切页自然掉帧。
+
+本轮重构：
+- 新增 `AuroraStaticBackdrop`：静态绘制、不注册无限动画；
+- `AuroraPageBackdrop` 改为「静态内容 + `graphicsLayer` 层漂移」，
+  动画值只在 layer 变换阶段读取（放大 1.10 留边，±3.2% 平移），
+  **不重组、不重绘 Canvas**，帧由 GPU 合成器承载；
+- `AuroraFrostVeil` 与 MainActivity 的 `opaquePage` 改静态背板，
+  模糊副本不再每帧重算；
+- 新增 `AuroraImageCache`：根层 / 薄雾副本 / 二级页共用一份
+  自定义壁纸解码结果，切页不再重复 `BitmapFactory.decodeStream`；
+- 启动动画把 `spin / cycle / pulse / reveal / flight` 从 `by` 组合阶段读取
+  移到 Canvas 的 draw 阶段读取（只 invalidate 绘制，不重组整棵树），
+  蝴蝶飞行由 `LinearEasing` 改 `FastOutSlowInEasing`、渐显同样改缓动，
+  视觉更跟手；Pager 仍用上游 `PagerNavigationSpringSpec` 弹簧。
+
+**② 不止一份 LKM：对齐官方全部 9 个 KMI**
+官方 2026-12-13 的 #4079 把 `android17-6.18` 拆成 `kg5` / `kg6`
+（大版本内 ABI 变更），本仓库此前停在 8 项旧矩阵。本轮：
+- `build-lkm.yml` 矩阵 → 官方 9 项；
+- `ddk-lkm.yml` 对齐官方 `ddk_release 20261202` 与
+  `kmi=${kmi%-kg*}`（代际拆分 KMI 选镜像、镜像内源码目录仍是纯 KMI）；
+- `aurora-build.yml` 资产计数 16 → 18，并逐个校验 9 KMI × 2 架构非空；
+- `sync-production.yml` 改为 `gh release download --pattern '*_kernelsu.ko'`
+  下载全部 18 份，写入 `apk-assets` 分支 `production/lkm/`，
+  `SHA256SUMS.txt` 与 README 全量同步，raw 备用直链覆盖每一个 KMI；
+- `ksud.yml` 的 `cp aarch64-android*-lkm/*_kernelsu.ko` 通配打包，
+  18 份全部内嵌进 ksud，`boot-info supported-kmis` 与「选择 KMI」对话框
+  由 ksud 自动给出完整 9 项，无需改管理器 Java 层。
+
+**③ App 内入口**
+首页新增「内核与 LKM 全量资产」玻璃卡：显示本机内核版本，
+逐条列出 9 个 KMI 的 aarch64 直链（点击直达下载），
+并提供完整 Release 资产页入口查看 x86_64 与 ksud/ksuinit。
+精简界面仍按设计隐藏非核心卡片。
+
