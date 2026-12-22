@@ -53,6 +53,8 @@ object AuroraBackgroundPrefs {
     const val STYLE_NIGHT = 7
     const val STYLE_LIME = 8
 
+    const val PRESET_CUSTOM = 4
+
     const val SPLASH_RINGS = 0
     const val SPLASH_STARWAY = 1
     const val SPLASH_PULSE = 2
@@ -120,6 +122,33 @@ object AuroraBackgroundPrefs {
         2 -> if (dark) Color(0xFFA9B4FF) else Color(0xFF4A55B8)
         3 -> if (dark) Color(0xFFFFAFC7) else Color(0xFFB44C73)
         else -> if (dark) Color(0xFF7CE8C4) else Color(0xFF159C7C)
+    }
+
+    private data class Preset(
+        val style: Int, val glass: Int, val accent: Int, val splash: Int, val motion: Boolean
+    )
+
+    private val presets = listOf(
+        Preset(STYLE_AURORA, 0, 0, SPLASH_RINGS, true),      // 极光默认
+        Preset(STYLE_SAKURA, 2, 3, SPLASH_PULSE, true),      // 樱粉柔光
+        Preset(STYLE_NIGHT, 0, 1, SPLASH_STARWAY, true),     // 极夜通透
+        Preset(STYLE_AMBER, 1, 2, SPLASH_RINGS, false),      // 琥珀标准
+    )
+
+    /** 当前偏好若与某方案完全一致则返回其下标，否则为「自定义」。 */
+    fun currentPreset(): Int {
+        val now = Preset(style, glass, accent, splashStyle, motion)
+        val i = presets.indexOf(now)
+        return if (i < 0) PRESET_CUSTOM else i
+    }
+
+    fun applyPreset(index: Int) {
+        val p = presets.getOrNull(index) ?: return
+        style = p.style
+        glass = p.glass
+        accent = p.accent
+        splashStyle = p.splash
+        motion = p.motion
     }
 
     /** Miuix 卡片底色透明度：通透档更透，柔和档更实。 */
