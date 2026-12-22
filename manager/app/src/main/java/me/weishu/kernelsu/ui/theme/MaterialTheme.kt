@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
+import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
 import me.weishu.kernelsu.ui.webui.MonetColorsProvider
 
 @Composable
@@ -42,21 +43,24 @@ fun MaterialKernelSUTheme(
     val animatedColorScheme = colorScheme.animateAsState()
     // Material 模式与 Miuix 极光主页统一底色：卡片半透明，透出同一套极光背景。
     val auroraSurface = if (darkTheme) Color(0xFF0B1C26) else Color(0xFFF3F8FC)
+    val containerAlpha = AuroraBackgroundPrefs.containerAlpha()
     val auroraScheme = animatedColorScheme.copy(
         background = auroraSurface,
         surface = auroraSurface,
-        surfaceContainerLowest = auroraSurface.copy(alpha = (AuroraBackgroundPrefs.containerAlpha() + 0.14f).coerceAtMost(0.95f)),
-        surfaceContainerLow = auroraSurface.copy(alpha = (AuroraBackgroundPrefs.containerAlpha() + 0.08f).coerceAtMost(0.92f)),
-        surfaceContainer = auroraSurface.copy(alpha = AuroraBackgroundPrefs.containerAlpha()),
-        surfaceContainerHigh = auroraSurface.copy(alpha = (AuroraBackgroundPrefs.containerAlpha() + 0.06f).coerceAtMost(0.90f)),
-        surfaceContainerHighest = auroraSurface.copy(alpha = (AuroraBackgroundPrefs.containerAlpha() + 0.14f).coerceAtMost(0.95f)),
+        surfaceContainerLowest = auroraSurface.copy(alpha = (containerAlpha + 0.14f).coerceAtMost(0.95f)),
+        surfaceContainerLow = auroraSurface.copy(alpha = (containerAlpha + 0.08f).coerceAtMost(0.92f)),
+        surfaceContainer = auroraSurface.copy(alpha = containerAlpha),
+        surfaceContainerHigh = auroraSurface.copy(alpha = (containerAlpha + 0.06f).coerceAtMost(0.90f)),
+        surfaceContainerHighest = auroraSurface.copy(alpha = (containerAlpha + 0.14f).coerceAtMost(0.95f)),
+        surfaceBright = if (darkTheme) Color(0xFF1B3038).copy(alpha = (containerAlpha + 0.16f).coerceAtMost(0.92f))
+            else Color.White.copy(alpha = (containerAlpha + 0.18f).coerceAtMost(0.92f)),
         primary = AuroraBackgroundPrefs.primaryColor(darkTheme),
         secondary = AuroraBackgroundPrefs.accentColor(),
         tertiary = Color(0xFF8E9CFF),
     )
 
     MaterialExpressiveTheme(
-        colorScheme = auroraScheme,
+        colorScheme = if (AuroraUiStyle.isNative) animatedColorScheme else auroraScheme,
         motionScheme = MotionScheme.expressive(),
         typography = Typography,
         content = {
