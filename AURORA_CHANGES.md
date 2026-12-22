@@ -168,3 +168,27 @@ Aurora is an independent modification. Do not represent it as an official Kernel
   （3 层椭圆轨道 + 环绕星体）；移除 "KernelSU" / "A U R O R A" /
   "INITIALIZING AURORA CORE" 全部文字，只保留图形与渐变进度条。
 - **应用名**：`defaultManagerName` 改为 `KSUYU`，启动器标签与首页大标题同步生效。
+
+
+## v3.3.2-aurora.13 · 两套独立框架与 3D 蝴蝶启动动画
+
+- **修复「四种风格只有两套 UI」**：之前 MIUI/经典都跑 Miuix 框架、Material/原生都跑
+  Material 框架，仅配色不同。现在 `AuroraFrames.kt` 提供两套全新框架，在
+  `MainScreen` 里独立分发，并关闭横向滑动、改由框架导航切页：
+  - **原生界面 NativeFrame**：实色 AppBar（KSUYU + NATIVE FRAME 状态点）+ 顶部等宽
+    四标签栏（带渐变指示条与徽章）+ 直角细边框内容分区 + 顶部彩色分隔线 + 底部状态条；
+    系统标准 Material3 配色、不绘制极光背景。不套底部悬浮玻璃栏、不套
+    Miuix/Material Scaffold。
+  - **经典界面 ClassicFrame**：左侧 74dp 竖排方形导航（菱形徽标、选中强调色竖条、
+    自绘几何图标）+ 双线标题带 + 双层边框实色卡片（8dp 小圆角）+ 窄状态条；
+    同时脱离 Miuix 玻璃宿主（`GlassModalFocusHost` / `layerBackdrop`），
+    主题层用实色 Miuix 背景与实色卡片。
+  - 两个框架的图标全部 Canvas 自绘（房子 / 盾 / 四格 / 齿轮环），不依赖图标库或主题，
+    与 MIUI（底部玻璃栏 + 26dp 玻璃卡 + 极光）、Material（底部分段栏 + 大圆角卡）
+    在导航结构、容器形状、边框、切页交互上都不相同。
+- **3D 蝴蝶启动动画**：新增第 7 套 `SPLASH_BUTTERFLY`。伪 3D 拍翅（`scaleX` 透视 +
+  侧视细影 + 倾斜旋转 + 由远及近缩放）的双对渐变翅膀蝴蝶，沿二次贝塞尔轨迹从左下
+  缓缓飞向右上「飞向自由」，带 26 点星尘尾迹、径向光晕、翅脉描边与斑点；
+  约 0.8 秒后「KSUYU 重新定义自己」以渐变发光文字从右侧带缩放淡入飞入，
+  下方配 "FLY TO FREEDOM"。可在设置 → 启动动画选择；本次大版本首次启动会自动
+  播放一次（不改用户已保存的偏好），设置页与首页「预览启动动画」仍可随时重播。
