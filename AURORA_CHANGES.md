@@ -414,3 +414,38 @@ Material `SegmentedColumn` 用 `colorScheme.surfaceBright` 也是纯白系；
 中英文 strings、两个设置页下拉、MainActivity 框架分发、
 `isNewFrame` / `useMiuix` 判定全部同步。
 
+
+
+## v3.3.2-aurora.20 · 超级用户/模块白卡玻璃化 + 薄雾玻璃层
+
+**① 白色卡片来源**
+截图 37/38 的模块卡、超级用户卡、以及卡内「执行 / 卸载」白色小按钮，
+走的是 Miuix `Card` 的默认 `colorScheme.surface` 与
+`colorScheme.secondaryContainer.copy(alpha = 0.8f)`；aurora.19 的液态玻璃
+只覆盖了设置页的 9 张卡，没覆盖这两个页面，所以还是一片白。
+
+本轮：
+- `SuperUserMiuix` 两张 `Card`、`ModuleMiuix` 模块卡全部改为
+  `Modifier.liquidGlass()` + `CardDefaults.defaultColors(color = Color.Transparent)`；
+- 模块卡内两处「执行 / WebUI」圆角按钮底改 `auroraGlassBrush()`，
+  「卸载 / 撤销」`IconButton` 的 `backgroundColor` 改 `auroraGlassChipColor()`，
+  去掉不再使用的 `secondaryContainer` 局部变量；
+- `SuperUserMaterial` 展开项容器色改 `auroraLiquidGlassColor()`；
+- `MaterialKernelSUTheme` 的 `surfaceBright` 由 `Color.White` 改
+  `auroraLiquidGlassTint()`（带 0.24 最低遮盖），Material / 原生风格的
+  `SegmentedListItem`、`TonalCard` 一并变成染色玻璃而不是纯白。
+
+**② 图三过于透明 → 薄薄一层模糊感**
+新增 `AuroraFrostVeil`：把同一份 `AuroraPageBackdrop`（含自定义图片）
+再做一次 18dp 高斯模糊，以 0.20~0.48 的极低不透明度叠回去，
+然后铺极淡竖向渐变蒙层。接在 `AuroraBackdrop()` 与
+`FrameWallpaper()` 两处根层之后，全 App 所有页面（设置 / 首页 /
+超级用户 / 模块 / 全部新框架）统一获得"像玻璃一样薄薄一层模糊"，
+自定义壁纸仍清晰可辨但不再刺眼、文字不再压在图片硬细节上。
+
+同时给玻璃底色设最低遮盖：`liquidGlassColors()` 与
+`auroraLiquidGlassColor()` 的 alpha 分别下限 0.22 / 0.18，
+`AuroraGlassCard` 水晶档 0.26→0.32（下沿 0.14→0.20）、
+雾面档 0.46→0.50（下沿 0.30→0.34），玻璃效果主题四种材质
+共同抬升一点点，配合薄雾层正好是"薄薄的一层"而不是全透明。
+
