@@ -11,19 +11,19 @@
 
 | 包 | 说明 |
 | --- | --- |
-| [**正式版 APK**](https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.18/KernelSU_Aurora_v3.3.2-aurora.18_30044-release.apk) | **推荐**。三 ABI、versionCode 30326、Aurora 极光玻璃 UI + 全新图标 |
-| [**匹配证书 LKM**](https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.18/lkm-aarch64-android12-5.10_kernelsu.ko) | iQOO Neo8 / android12-5.10 用，替换「越狱模式」的自定义 LKM 后 Aurora 才会被内核授信 |
-| [SHA256SUMS.txt](https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.18/SHA256SUMS.txt) | 全部资产校验值 |
+| [**正式版 APK**](https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.19/KernelSU_Aurora_v3.3.2-aurora.19_30044-release.apk) | **推荐**。三 ABI、versionCode 30351、Aurora 极光玻璃 UI + 全新图标 |
+| [**匹配证书 LKM**](https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.19/lkm-aarch64-android12-5.10_kernelsu.ko) | iQOO Neo8 / android12-5.10 用，替换「越狱模式」的自定义 LKM 后 Aurora 才会被内核授信 |
+| [SHA256SUMS.txt](https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.19/SHA256SUMS.txt) | 全部资产校验值 |
 | [原 debug 预览包](https://github.com/lyu323/ksulyu/releases/download/debug-preview-20261220/KernelSU_Aurora_arm64-v8a_debug.apk) | 仅归档，系统安装器会报 `-15`，勿直接安装 |
 | [完整源码 ZIP](https://github.com/lyu323/ksulyu/releases/download/debug-preview-20261220/KernelSU-Aurora-source.zip) | 对应 `456a69b` |
 
 - [Releases 页面](https://github.com/lyu323/ksulyu/releases)（或 [最新 Release](https://github.com/lyu323/ksulyu/releases/latest)）
 - 备用下载通道（不经过 release-assets CDN，逐字节同 Release 资产）：
-  `https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/KernelSU_Aurora_v3.3.2-aurora.18_30044-release.apk`、`https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/lkm-aarch64-android12-5.10_kernelsu.ko`
+  `https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/KernelSU_Aurora_v3.3.2-aurora.19_30044-release.apk`、`https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/lkm-aarch64-android12-5.10_kernelsu.ko`
   （由 `.github/workflows/sync-production.yml` 同步到 `apk-assets` 分支 `production/`；
    同目录 `SHA256SUMS.txt` 为校验值）
 
-- [正式版说明](https://github.com/lyu323/ksulyu/releases/tag/v3.3.2-aurora.18) ·
+- [正式版说明](https://github.com/lyu323/ksulyu/releases/tag/v3.3.2-aurora.19) ·
   [预发布说明](https://github.com/lyu323/ksulyu/releases/tag/debug-preview-20261220)
 
 **为什么之前装不上**：debug 变体由 AGP 注入 `android:testOnly="true"`，PackageManager 以
@@ -43,7 +43,7 @@ vivo 报「软件包与现有软件包存在冲突 / 开发者签名有异常」
 同版本重装用 `adb install -r` 即可。详见 [SIGNATURE_AND_UPDATE.md](SIGNATURE_AND_UPDATE.md)
 与 `scripts/check_signing_compat.py`。
 
-## 本版更新（正式版 v3.3.2-aurora.18）
+## 本版更新（正式版 v3.3.2-aurora.19）
 
 - 完整上游 v3.3.2 管理器代码 + 图4 的 Aurora 极光玻璃 UI 与「Aurora Core」图标，三 ABI。
 - 修掉「已安装相同版本」：versionCode 由 30000 升到 30044，版本号按提交数生成。
