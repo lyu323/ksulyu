@@ -149,3 +149,22 @@ Aurora is an independent modification. Do not represent it as an official Kernel
 - **UI 优化**：玻璃卡新增底部冷光高光线（跟随强调色）。
 - **模块页优化**：Miuix / Material 模块列表顶部新增「模块概览」玻璃统计卡，
   实时显示总数 / 已启用 / 可更新 / 待删除四个数值。
+
+
+## v3.3.2-aurora.12 · 极光回归、四种界面风格与启动动画扩展
+
+- **图一（Material 首页）极光回归**：`AuroraPageBackdrop` 新增三条贝塞尔「极光缎带」并随
+  24 秒相位缓慢起伏，光斑透明度从 0.48 提到 0.66（深色 0.55）；`MaterialKernelSUTheme`
+  给 `surfaceBright` 也换成半透明极光色，管理器/内核/设备等实白卡片现在会透出渐变底色。
+- **图二（执行 / 刷入页）不再过度透明**：新增 `AuroraFrostedBackdrop`——实色底 +
+  36dp 高斯模糊的极光光斑 + 竖向渐变蒙层 + 强调色斜向渐变；执行、刷入两个覆盖页整屏
+  铺设，下方模块页的开关与按钮不再穿透。
+- **四种界面风格**：新增 `AuroraUiStyle`（MIUI / Material / 原生界面 / 经典界面）。
+  原生界面走 Material 家族但用系统标准 Material3 配色、不绘制极光底；经典界面走
+  Miuix 家族但用实色背景与实色卡片、不套极光主色；玻璃卡在两种新风格下自动改实色
+  + 细描边。设置页「界面风格」下拉由 2 项扩为 4 项。
+- **启动动画扩到 6 套且纯图形**：在极光旋环 / 星轨粒子 / 脉冲波纹之外，新增星云漩涡
+  （4 条对数螺旋臂）、霓虹波浪网格（透视网格 + 起伏波 + 交点光点）、轨道星环
+  （3 层椭圆轨道 + 环绕星体）；移除 "KernelSU" / "A U R O R A" /
+  "INITIALIZING AURORA CORE" 全部文字，只保留图形与渐变进度条。
+- **应用名**：`defaultManagerName` 改为 `KSUYU`，启动器标签与首页大标题同步生效。
