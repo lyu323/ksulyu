@@ -389,7 +389,8 @@ private fun AboutContent(
                     GlassCard(
                         modifier = Modifier.padding(horizontal = 12.dp),
                         colors = GlassCardDefaults.colors(
-                            color = if (effectBackground) GlassCardDefaults.color() else colorScheme.surfaceContainer,
+                            color = if (effectBackground) GlassCardDefaults.color()
+                                else if (isInDark) Color(0xFF1C2126) else Color.White,
                         ),
                     ) {
                         state.links.forEach {
