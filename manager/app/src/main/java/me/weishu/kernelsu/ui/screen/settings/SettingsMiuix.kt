@@ -223,6 +223,7 @@ fun SettingPagerMiuix(
                                 stringResource(id = R.string.aurora_splash_vortex),
                                 stringResource(id = R.string.aurora_splash_grid),
                                 stringResource(id = R.string.aurora_splash_orbit),
+                                stringResource(id = R.string.aurora_splash_butterfly),
                             ),
                             selectedIndex = uiState.auroraSplash,
                             onSelectedIndexChange = actions.onSetAuroraSplash
