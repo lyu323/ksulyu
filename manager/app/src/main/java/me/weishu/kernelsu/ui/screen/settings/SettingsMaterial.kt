@@ -133,9 +133,14 @@ fun SettingPagerMaterial(
                             icon = Icons.Filled.DisplaySettings,
                             title = stringResource(id = R.string.settings_ui_mode),
                             summary = stringResource(id = R.string.settings_ui_mode_summary),
-                            items = UiMode.entries.map { it.name },
-                            selectedIndex = if (uiState.uiMode == UiMode.Material.value) 1 else 0,
-                            onItemSelected = actions.onSetUiModeIndex
+                            items = listOf(
+                                stringResource(id = R.string.aurora_style_miuix),
+                                stringResource(id = R.string.aurora_style_material),
+                                stringResource(id = R.string.aurora_style_native),
+                                stringResource(id = R.string.aurora_style_classic),
+                            ),
+                            selectedIndex = uiState.uiStyle,
+                            onItemSelected = actions.onSetUiStyle
                         )
                     }
                     add {
@@ -271,6 +276,9 @@ fun SettingPagerMaterial(
                                 stringResource(id = R.string.aurora_splash_rings),
                                 stringResource(id = R.string.aurora_splash_starway),
                                 stringResource(id = R.string.aurora_splash_pulse),
+                                stringResource(id = R.string.aurora_splash_vortex),
+                                stringResource(id = R.string.aurora_splash_grid),
+                                stringResource(id = R.string.aurora_splash_orbit),
                             ),
                             selectedIndex = uiState.auroraSplash,
                             onItemSelected = actions.onSetAuroraSplash
