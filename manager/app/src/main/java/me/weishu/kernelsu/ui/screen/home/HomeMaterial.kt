@@ -135,6 +135,7 @@ fun HomePagerMaterial(
             )
             InfoCard(systemInfo = state.systemInfo)
             AuroraRepoCard(state = state, actions = actions)
+            AuroraSignatureCard(state = state, actions = actions)
             AuroraQuickActionsCard(actions = actions)
             AuroraBuiltinModulesCard(actions = actions)
             SupportLinks(onOpenUrl = actions.onOpenUrl)
