@@ -12,6 +12,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +57,7 @@ private const val REPO_URL = "https://github.com/lyu323/ksulyu"
 private const val REPO_RELEASES = "https://github.com/lyu323/ksulyu/releases/latest"
 private const val UPSTREAM_URL = "https://github.com/tiann/KernelSU"
 private const val UPSTREAM_RELEASES = "https://github.com/tiann/KernelSU/releases/latest"
+private const val AURORA_CERT_SHA256 = "6b5e159bec47c3b9981fa920188f19f9002f7761ff3e0688e889b84d16f861d2"
 
 private data class BuiltinModule(
     val title: String,
@@ -639,5 +644,85 @@ private fun rememberAuroraReport(state: HomeUiState): String {
         appendLine("SELinux: $selinux (${info.selinuxStatus})")
         appendLine("Seccomp: ${info.seccompStatus}")
         appendLine("Safe mode: ${state.isSafeMode}; late load: ${state.isLateLoadMode}")
+        appendLine("Signing certificate SHA-256: ${info.signingCertSha256.ifEmpty { "unknown" }}")
+        appendLine("Aurora expected certificate: $AURORA_CERT_SHA256")
+        appendLine("Certificate match: ${info.signingCertSha256.equals(AURORA_CERT_SHA256, ignoreCase = true)}")
+    }
+}
+
+/** 签名状态、同版本覆盖更新与签名冲突排查（对应 vivo「软件包与现有软件包存在冲突」）。 */
+@Composable
+fun AuroraSignatureCard(state: HomeUiState, actions: HomeActions) {
+    var expanded by remember { mutableStateOf(false) }
+    val cert = state.systemInfo.signingCertSha256
+    val matched = cert.equals(AURORA_CERT_SHA256, ignoreCase = true)
+    val accent = if (matched) AuroraMint else AuroraAmber
+    val shortCert = if (cert.length >= 16) "${cert.take(16)}…${cert.takeLast(8)}" else cert.ifEmpty { "unknown" }
+    val text = stringResource(R.string.aurora_sign_steps, shortCert, AURORA_CERT_SHA256.take(16))
+    AuroraGlassCard(contentPadding = 8.dp) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                text = stringResource(R.string.aurora_sign_title),
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            Text(
+                text = stringResource(R.string.aurora_sign_subtitle),
+                fontSize = 12.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 10.dp),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(accent.copy(alpha = 0.12f))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AuroraIconTile(
+                    icon = if (matched) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
+                    contentDescription = null,
+                    tint = accent,
+                    size = 38.dp,
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(if (matched) R.string.aurora_sign_matched else R.string.aurora_sign_mismatch),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = stringResource(R.string.aurora_sign_current_cert, shortCert),
+                        fontSize = 12.sp,
+                        color = colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+            AuroraActionRow(
+                icon = Icons.Rounded.SystemUpdate,
+                title = stringResource(R.string.aurora_overwrite_title),
+                summary = stringResource(R.string.aurora_overwrite_summary),
+                onClick = { expanded = !expanded },
+            )
+            if (expanded) {
+                Text(
+                    text = text,
+                    fontSize = 13.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 8.dp, top = 4.dp, bottom = 8.dp),
+                )
+                AuroraActionRow(
+                    icon = Icons.Rounded.Code,
+                    title = stringResource(R.string.aurora_overwrite_open_release),
+                    summary = REPO_RELEASES,
+                    onClick = { actions.onOpenUrl(REPO_RELEASES) },
+                )
+            }
+        }
     }
 }
