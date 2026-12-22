@@ -369,3 +369,48 @@ aurora.17 之后仍有**多层半透明白层叠加**：框架外壳 `barAlpha` 
 - 两个设置页、中英文 strings、SettingsUiState / ViewModel / Actions 全链路同步；
   顺手清理了 aurora.17 遗留的一行两表达式排版。
 
+
+
+## v3.3.2-aurora.19 · 全界面液态玻璃 + 全新「精简界面」
+
+**① 白色界面全部换成液态玻璃效果和主题**
+截图 35/36 里设置页 9 张卡片仍是纯白实心块：Miuix `Card` 走
+`CardDefaults.defaultColors()` 的默认底色，不受 aurora.18 的玻璃系数控制；
+Material `SegmentedColumn` 用 `colorScheme.surfaceBright` 也是纯白系；
+框架外壳 `frosted()` 的 `bar`/`card` 仍是固定白/深灰实色。
+
+新增统一液态玻璃 API（全 App 共用）：
+- `auroraLiquidGlassTint(dark)`：按玻璃效果主题返回带折射感的不透明基准色
+  （水晶 / 柔雾磨砂 / 液态流光 / 棱镜彩玻 各一套深浅）。
+- `auroraLiquidGlassColor()`：跟随玻璃主题 + `glassAlphaFactor()` 的半透明色。
+- `Modifier.liquidGlass(shape, highlight)`：渐变底 + 白→强调色折射描边 +
+  顶部高光薄层，**渐变**而非单色。
+
+落地位置：Miuix 设置页 **9 张 Card 全部**显式传
+`CardDefaults.defaultColors(color = Color.Transparent)` 并套 `.liquidGlass()`；
+`MiuixTheme` 的 `surface` 与 `auroraGlass` 改液态玻璃色；
+`MaterialKernelSUTheme` 的 `auroraSurface` / `nativeSurface`（含所有
+`surfaceContainer*` 与 `surfaceBright`）改为 tint 后再叠半透明；
+`frameColors()` 的 `bar`/`card` 与 `frosted()` 描边同步染色；
+二级页 `opaquePage` 遮罩由纯白/深灰换成液态玻璃 tint 0.42/0.48。
+从此切「玻璃效果主题」或「壁纸可见度」时，卡片、外壳、分段列、遮罩会一起变，
+不再只有首页几张卡生效。
+
+**② 新界面：精简界面（第 7 套风格）**
+`AuroraUiStyle.COMPACT`，新增 `CompactMainFrame`：无外壳、无标签栏、无状态条、
+无边框内容区；顶部仅一行 17sp 小标题 + 强调色圆点 + 1dp 渐变细线，
+底部一条 44dp 纯图标胶囊（无文字 / 无角标 / 选中只显示 3dp 小圆点）。
+壁纸在内容区完全清晰可见，导航结构比琉璃/影院/原生/经典都更轻。
+
+内容层同步精简：
+- 首页只保留 **核心状态卡 + 核心快捷操作**，隐藏信息卡、仓库卡、签名卡、
+  更多功能、内置模块、SupportLinks 与两个分区标题。
+- 设置页只保留 **检查更新 / 自定义背景 / 外观方案（含玻璃主题、壁纸可见度、
+  启动动画）/ 界面风格**，隐藏 SU 兼容、内核 umount、SELinux、SU 日志、
+  ADB Root、模板、卸载、发送日志等高级项。切回其它界面风格即全部恢复。
+
+**③ 顺带**
+清理 aurora.18 遗留的两处「一行两个 stringResource」排版；
+中英文 strings、两个设置页下拉、MainActivity 框架分发、
+`isNewFrame` / `useMiuix` 判定全部同步。
+
