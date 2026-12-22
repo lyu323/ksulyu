@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
 import com.materialkolor.dynamiccolor.ColorSpec
+import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
 import me.weishu.kernelsu.ui.webui.MonetColorsProvider
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
@@ -43,10 +44,9 @@ fun MiuixKernelSUTheme(
             val pureBlack = appSettings.miuixPureBlack && appSettings.colorMode.isMonet && darkTheme
             // Aurora glass: 让所有 Miuix 卡片半透明，极光背景可透出，
             // 首页/设置/超级用户/模块四个页面视觉统一。
-            val auroraGlass = if (darkTheme) Color.White.copy(alpha = 0.10f)
-                else Color.White.copy(alpha = 0.70f)
+            val auroraGlass = Color.White.copy(alpha = AuroraBackgroundPrefs.surfaceAlpha(darkTheme))
             MiuixTheme(colors = if (pureBlack) colors.withPureBlackBackground()
-                else colors.copy(surface = auroraGlass)) {
+                else colors.copy(surface = auroraGlass, primary = AuroraBackgroundPrefs.accentColor())) {
                 MonetColorsProvider.UpdateCss()
                 content()
             }
