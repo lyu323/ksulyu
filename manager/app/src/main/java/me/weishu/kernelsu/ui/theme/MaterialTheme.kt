@@ -54,8 +54,10 @@ fun MaterialKernelSUTheme(
         surfaceContainer = auroraSurface.copy(alpha = containerAlpha),
         surfaceContainerHigh = auroraSurface.copy(alpha = (containerAlpha + 0.06f).coerceAtMost(0.90f)),
         surfaceContainerHighest = auroraSurface.copy(alpha = (containerAlpha + 0.14f).coerceAtMost(0.95f)),
-        surfaceBright = if (darkTheme) Color(0xFF1B3038).copy(alpha = (containerAlpha + 0.16f).coerceAtMost(0.92f))
-            else Color.White.copy(alpha = (containerAlpha + 0.18f).coerceAtMost(0.92f)),
+        // 卡片底色跟随玻璃效果主题，不再用纯白：薄薄一层染色玻璃 + 折射感
+        surfaceBright = auroraLiquidGlassTint(darkTheme).copy(
+            alpha = (containerAlpha + 0.16f).coerceAtLeast(0.24f).coerceAtMost(0.82f)
+        ),
         primary = AuroraBackgroundPrefs.primaryColor(darkTheme),
         secondary = AuroraBackgroundPrefs.accentColor(),
         tertiary = Color(0xFF8E9CFF),
