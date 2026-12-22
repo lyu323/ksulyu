@@ -123,7 +123,7 @@ fun AuroraSplashOverlay() {
         Box(modifier = Modifier.fillMaxSize()) {
             Canvas(modifier = Modifier.matchParentSize()) {
                 if (style == AuroraBackgroundPrefs.SPLASH_BUTTERFLY) {
-                    drawButterflyBackdrop(dark, accent, cycle, spin, reveal)
+                    drawButterflyBackdrop(dark, accent, cycle, spin, reveal, progress)
                 } else {
                     drawSplashBackdrop(dark, accent, cycle)
                 }
@@ -586,14 +586,28 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
                 )
             }
         }
+        Spacer(Modifier.height(10.dp))
+        Box(
+            Modifier
+                .width(96.dp)
+                .height(2.dp)
+                .graphicsLayer { alpha = sub * 0.9f }
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, accent, SplashPink, Color.Transparent)
+                    )
+                )
+        )
     }
 }
 
 /** 蝴蝶专属背景：极光带 + 漂浮光尘 + 起点光茧 + 终点自由光门。 */
 private fun DrawScope.drawButterflyBackdrop(
-    dark: Boolean, accent: Color, cycle: Float, spin: Float, reveal: Float
+    dark: Boolean, accent: Color, cycle: Float, spin: Float, reveal: Float, flight: Float
 ) {
     val s = size
+    // 破茧：起飞后光茧快速消散，视觉上"从束缚到自由"
+    val cocoonFade = (1f - (flight / 0.26f)).coerceIn(0f, 1f)
     drawRect(
         Brush.verticalGradient(
             if (dark) listOf(Color(0xFF06121C), Color(0xFF0B2030), Color(0xFF130E26))
@@ -645,7 +659,7 @@ private fun DrawScope.drawButterflyBackdrop(
     val cocoon = Offset(s.width * 0.16f, s.height * 0.80f)
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(accent.copy(alpha = 0.30f * reveal), Color.Transparent),
+            listOf(accent.copy(alpha = 0.30f * reveal * cocoonFade), Color.Transparent),
             center = cocoon, radius = s.width * 0.28f,
         ),
         center = cocoon, radius = s.width * 0.28f,
@@ -656,8 +670,22 @@ private fun DrawScope.drawButterflyBackdrop(
             radius = s.width * (0.05f + i * 0.045f),
             center = cocoon,
             style = Stroke(width = (1.6f - i * 0.35f).dp.toPx()),
-            alpha = (0.34f - i * 0.08f) * reveal,
+            alpha = (0.34f - i * 0.08f) * reveal * cocoonFade,
         )
+    }
+    // 破茧碎片：起飞瞬间向外散开的鳞光
+    if (flight < 0.30f) {
+        val burst = (flight / 0.30f).coerceIn(0f, 1f)
+        for (i in 0 until 18) {
+            val a = Math.toRadians((i * 20.0 + spin * 0.12)).toFloat()
+            val d = s.width * (0.04f + burst * 0.22f)
+            drawCircle(
+                color = when (i % 3) { 0 -> SplashCyan; 1 -> SplashPink; else -> Color.White },
+                radius = (1.2f + (i % 3)).dp.toPx(),
+                center = Offset(cocoon.x + kotlin.math.cos(a) * d, cocoon.y + kotlin.math.sin(a) * d),
+                alpha = (1f - burst) * 0.6f * reveal,
+            )
+        }
     }
     // 终点自由光门（右上）
     val gate = Offset(s.width * 0.84f, s.height * 0.20f)
@@ -682,6 +710,24 @@ private fun DrawScope.drawButterflyBackdrop(
         style = Stroke(width = 2.4f.dp.toPx()),
         alpha = 0.55f * reveal,
     )
+    // 抵达光门：放射星芒
+    if (flight > 0.76f) {
+        val burst = ((flight - 0.76f) / 0.24f).coerceIn(0f, 1f)
+        for (i in 0 until 16) {
+            val a = Math.toRadians((i * 22.5 + spin * 0.06)).toFloat()
+            val r0 = s.width * 0.06f
+            val r1 = s.width * (0.10f + burst * 0.16f)
+            drawLine(
+                brush = Brush.radialGradient(
+                    listOf(Color.White.copy(alpha = 0.85f * burst * reveal), Color.Transparent),
+                    center = gate, radius = r1,
+                ),
+                start = Offset(gate.x + kotlin.math.cos(a) * r0, gate.y + kotlin.math.sin(a) * r0),
+                end = Offset(gate.x + kotlin.math.cos(a) * r1, gate.y + kotlin.math.sin(a) * r1),
+                strokeWidth = (2.2f - burst).dp.toPx(),
+            )
+        }
+    }
     // 地平线微光
     drawLine(
         brush = Brush.horizontalGradient(
@@ -729,7 +775,7 @@ private fun DrawScope.drawButterfly(
     }
     val pos = bezier(u)
     val persp = 0.48f + u * 0.78f
-    val flap = (0.20f + 0.80f * kotlin.math.abs(cos(Math.toRadians(spin.toDouble() * 5.2)))).toFloat()
+    val flap = (0.44f + 0.56f * kotlin.math.abs(cos(Math.toRadians(spin.toDouble() * 5.2)))).toFloat()
     val tilt = -18f + u * 30f + sin(u * 9f) * 6f
     drawCircle(
         brush = Brush.radialGradient(
@@ -746,6 +792,25 @@ private fun DrawScope.drawButterfly(
             size = Size(br * 0.12f * persp, br * 1.9f * persp),
             cornerRadius = CornerRadius(br * 0.06f * persp),
         )
+    }
+    // 蝶影：下方柔和椭圆，增强"贴着光飞行"的 3D 立体感
+    drawOval(
+        color = Color(0xFF1B2A44).copy(alpha = 0.18f * reveal),
+        topLeft = Offset(pos.x - br * 0.62f * persp, pos.y + br * 1.02f * persp),
+        size = Size(br * 1.24f * persp, br * 0.26f * persp),
+    )
+    // 相伴的小蝴蝶：略滞后、略偏下，不同拍翅相位
+    if (u > 0.16f) {
+        val mate = bezier((u - 0.13f).coerceIn(0f, 1f))
+        val mateFlap = (0.50f + 0.50f * kotlin.math.abs(cos(Math.toRadians(spin.toDouble() * 5.2) + 1.8))).toFloat()
+        val mateP = 0.40f + (u - 0.16f) * 0.42f
+        withTransform({
+            translate(mate.x - br * 0.46f, mate.y + br * 0.78f)
+            rotate(-8f + u * 18f, pivot = Offset.Zero)
+            scale(mateP * mateFlap, mateP, pivot = Offset.Zero)
+        }) {
+            drawButterflyArt(br * 0.62f, accent, reveal * 0.88f, mateFlap)
+        }
     }
     // rotate/scale 的默认 pivot 是 DrawScope.center（整块 Canvas 中心），
     // 在 translate(pos) 之后会把蝴蝶整体推到屏幕外 —— 这就是"蝴蝶不见了"的原因。
@@ -797,8 +862,9 @@ private fun DrawScope.drawButterflyArt(r: Float, accent: Color, reveal: Float, f
     )
     wings.forEach { (path, brush, baseAlpha) ->
         val a = baseAlpha * (0.72f + flap * 0.28f) * reveal
+        drawPath(path, Color.White.copy(alpha = 0.22f * reveal), style = Stroke(width = 6.dp.toPx()))
         drawPath(path, brush, alpha = a)
-        drawPath(path, Color.White.copy(alpha = 0.60f * reveal), style = Stroke(width = 1.5f.dp.toPx()))
+        drawPath(path, Color.White.copy(alpha = 0.68f * reveal), style = Stroke(width = 1.6f.dp.toPx()))
     }
     // 翅脉：从翅根向外发散
     for (sign in listOf(-1f, 1f)) {
