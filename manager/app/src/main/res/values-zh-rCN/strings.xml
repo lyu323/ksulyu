@@ -430,4 +430,15 @@
     <string name="aurora_overwrite_summary">证书一致时无需卸载 · 点击查看步骤</string>
     <string name="aurora_overwrite_open_release">打开最新 Release</string>
     <string name="aurora_sign_steps">当前证书：%1$s\nAurora 固定证书前缀：%2$s…\n\n① 同证书覆盖更新：直接安装新 APK，无需卸载、不丢数据；安装器提示「已安装相同版本」时选「重新安装当前版本」。\n② 同版本覆盖重装：adb install -r KernelSU_Aurora_*.apk，或用系统安装器安装同证书同版本包。\n③ 出现「软件包与现有软件包存在冲突 / 开发者签名有异常」：说明设备上还有不同证书的同包名应用（官方管理器或旧预览包）。先备份数据并卸载它（vivo 提示的「清除同包名的数据」），安装一次本固定证书版，之后所有 Aurora 版本都能直接覆盖。\n④ 内核授信需要匹配证书的 LKM，见 AURORA_CERT.md。</string>
+    <string name="aurora_bg_title">自定义背景</string>
+    <string name="aurora_bg_summary">极光预设与自定义图片，全 App 页面生效</string>
+    <string name="aurora_bg_style_aurora">默认极光</string>
+    <string name="aurora_bg_style_mint">薄荷晨曦</string>
+    <string name="aurora_bg_style_ocean">深海午夜</string>
+    <string name="aurora_bg_style_violet">紫晶黄昏</string>
+    <string name="aurora_bg_style_image">自定义图片</string>
+    <string name="aurora_bg_pick_image">选择背景图片</string>
+    <string name="aurora_bg_pick_image_summary">从系统选择器选一张本地图片</string>
+    <string name="aurora_bg_reset">恢复默认背景</string>
+    <string name="aurora_bg_reset_summary">回到默认极光并清除自定义图片</string>
 </resources>
