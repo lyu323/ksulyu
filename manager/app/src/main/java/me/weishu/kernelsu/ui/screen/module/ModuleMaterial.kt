@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import me.weishu.kernelsu.ui.component.aurora.AuroraModuleOverviewCard
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -501,6 +502,14 @@ private fun ModuleList(
             bottom = 16.dp + bottomInnerPadding + 56.dp + 16.dp
         ),
     ) {
+        item(contentType = "aurora_overview") {
+            AuroraModuleOverviewCard(
+                total = displayModules.size,
+                enabled = displayModules.count { it.enabled && !it.remove },
+                updatable = updateInfoMap.count { it.value.downloadUrl.isNotBlank() },
+                removed = displayModules.count { it.remove },
+            )
+        }
         items(displayModules, key = { it.id }, contentType = { "module" }) { module ->
             val scope = rememberCoroutineScope()
             val moduleUpdateInfo = updateInfoMap[module.id] ?: ModuleUpdateInfo.Empty
