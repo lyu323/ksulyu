@@ -156,7 +156,8 @@ fun SettingPagerMiuix(
                                 stringResource(id = R.string.aurora_bg_style_sakura),
                                 stringResource(id = R.string.aurora_bg_style_amber),
                                 stringResource(id = R.string.aurora_bg_style_night),
-                                stringResource(id = R.string.aurora_bg_style_lime),                                stringResource(id = R.string.aurora_bg_style_rose),
+                                stringResource(id = R.string.aurora_bg_style_lime),
+                                stringResource(id = R.string.aurora_bg_style_rose),
                                 stringResource(id = R.string.aurora_bg_style_glacier),
                                 stringResource(id = R.string.aurora_bg_style_mist),
                                 stringResource(id = R.string.aurora_bg_style_coral),
@@ -270,7 +271,8 @@ fun SettingPagerMiuix(
                                 stringResource(id = R.string.aurora_splash_vortex),
                                 stringResource(id = R.string.aurora_splash_grid),
                                 stringResource(id = R.string.aurora_splash_orbit),
-                                stringResource(id = R.string.aurora_splash_butterfly),                                stringResource(id = R.string.aurora_splash_prism),
+                                stringResource(id = R.string.aurora_splash_butterfly),
+                                stringResource(id = R.string.aurora_splash_prism),
                                 stringResource(id = R.string.aurora_splash_tide),
                                 stringResource(id = R.string.aurora_splash_bloom),
 
@@ -309,6 +311,7 @@ fun SettingPagerMiuix(
                                 stringResource(id = R.string.aurora_style_classic),
                                 stringResource(id = R.string.aurora_style_glass),
                                 stringResource(id = R.string.aurora_style_cinema),
+                                stringResource(id = R.string.aurora_style_compact),
 
                             ),
                             selectedIndex = uiState.uiStyle,
