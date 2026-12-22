@@ -60,7 +60,22 @@ fun MaterialKernelSUTheme(
     )
 
     MaterialExpressiveTheme(
-        colorScheme = if (AuroraUiStyle.isNative) animatedColorScheme else auroraScheme,
+        colorScheme = if (AuroraUiStyle.isNative) {
+            // 原生界面保留系统标准配色，但底与卡片半透明，
+            // 让框架根层的自定义背景图片透出来；二级页面仍有 opaquePage 背板。
+            val nativeSurface = if (darkTheme) Color(0xFF182028) else Color.White
+            animatedColorScheme.copy(
+                background = Color.Transparent,
+                surface = Color.Transparent,
+                surfaceContainerLowest = nativeSurface.copy(alpha = 0.80f),
+                surfaceContainerLow = nativeSurface.copy(alpha = 0.72f),
+                surfaceContainer = nativeSurface.copy(alpha = 0.62f),
+                surfaceContainerHigh = nativeSurface.copy(alpha = 0.70f),
+                surfaceContainerHighest = nativeSurface.copy(alpha = 0.78f),
+                surfaceBright = nativeSurface.copy(alpha = 0.76f),
+                primary = AuroraBackgroundPrefs.primaryColor(darkTheme),
+            )
+        } else auroraScheme,
         motionScheme = MotionScheme.expressive(),
         typography = Typography,
         content = {
