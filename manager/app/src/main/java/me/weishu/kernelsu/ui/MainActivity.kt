@@ -74,6 +74,8 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
 import me.weishu.kernelsu.ui.component.aurora.ClassicMainFrame
 import me.weishu.kernelsu.ui.component.aurora.GlassMainFrame
 import me.weishu.kernelsu.ui.component.aurora.CinemaMainFrame
+import me.weishu.kernelsu.ui.component.aurora.CompactMainFrame
+import me.weishu.kernelsu.ui.component.aurora.auroraLiquidGlassTint
 import me.weishu.kernelsu.ui.component.aurora.NativeMainFrame
 import me.weishu.kernelsu.ui.component.aurora.AuroraSplashOverlay
 import me.weishu.kernelsu.ui.component.bottombar.BottomBar
@@ -253,8 +255,9 @@ class MainActivity : ComponentActivity() {
                                     .background(
                                         // 本页 AuroraPageBackdrop 自带实色底/自定义图片，
                                         // 已完全挡住下层文字；这层只需保证本页文字可读。
-                                        if (darkMode) Color(0xFF0D1620).copy(alpha = 0.58f)
-                                        else Color.White.copy(alpha = 0.66f)
+                                        auroraLiquidGlassTint(darkMode).copy(
+                                            alpha = if (darkMode) 0.42f else 0.48f
+                                        )
                                     )
                             )
                             page()
@@ -541,6 +544,7 @@ fun MainScreen(
                 AuroraUiStyle.NATIVE -> NativeMainFrame(settledPage, onSelect, badges, pagerContent)
                 AuroraUiStyle.GLASS -> GlassMainFrame(settledPage, onSelect, badges, pagerContent)
                 AuroraUiStyle.CINEMA -> CinemaMainFrame(settledPage, onSelect, badges, pagerContent)
+                AuroraUiStyle.COMPACT -> CompactMainFrame(settledPage, onSelect, badges, pagerContent)
                 else -> ClassicMainFrame(settledPage, onSelect, badges, pagerContent)
             }
         } else if (useNavigationRail) {
