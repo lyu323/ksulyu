@@ -2,6 +2,12 @@ package me.weishu.kernelsu.ui.component.aurora
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -16,39 +22,59 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.cos
+import kotlin.math.sin
 import me.weishu.kernelsu.ksuApp
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
 
-/** 自定义背景：写入与主设置同一份 SharedPreferences，供全 App 各页面读取。 */
+/** 外观偏好：写入与主设置同一份 SharedPreferences，全 App 页面即时共享。 */
 object AuroraBackgroundPrefs {
     private const val PREFS = "settings"
     private const val KEY_STYLE = "aurora_bg_style"
     private const val KEY_IMAGE = "aurora_bg_image"
     private const val KEY_DIM = "aurora_bg_dim"
+    private const val KEY_GLASS = "aurora_glass"
+    private const val KEY_MOTION = "aurora_bg_motion"
+    private const val KEY_SPLASH = "aurora_splash_style"
+    private const val KEY_ACCENT = "aurora_accent"
 
     const val STYLE_AURORA = 0
     const val STYLE_MINT = 1
     const val STYLE_OCEAN = 2
     const val STYLE_VIOLET = 3
     const val STYLE_IMAGE = 4
+    const val STYLE_SAKURA = 5
+    const val STYLE_AMBER = 6
+    const val STYLE_NIGHT = 7
+    const val STYLE_LIME = 8
+
+    const val SPLASH_RINGS = 0
+    const val SPLASH_STARWAY = 1
+    const val SPLASH_PULSE = 2
 
     private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val styleState = mutableIntStateOf(prefs.getInt(KEY_STYLE, STYLE_AURORA))
     private val imageState = mutableStateOf(prefs.getString(KEY_IMAGE, "") ?: "")
     private val dimState = mutableIntStateOf(prefs.getInt(KEY_DIM, 18))
+    private val glassState = mutableIntStateOf(prefs.getInt(KEY_GLASS, 0))
+    private val motionState = mutableStateOf(prefs.getBoolean(KEY_MOTION, true))
+    private val splashState = mutableIntStateOf(prefs.getInt(KEY_SPLASH, SPLASH_RINGS))
+    private val accentState = mutableIntStateOf(prefs.getInt(KEY_ACCENT, 0))
 
-    /** Compose 可观察：设置页改动后所有页面背景立即重组。 */
+    private fun int(key: String, state: androidx.compose.runtime.MutableIntState, value: Int) {
+        state.intValue = value
+        prefs.edit().putInt(key, value).apply()
+    }
+
+    /** Compose 可观察：设置页改动后所有页面立即重组。 */
     var style: Int
         get() = styleState.intValue
-        set(value) {
-            styleState.intValue = value
-            prefs.edit().putInt(KEY_STYLE, value).apply()
-        }
+        set(value) = int(KEY_STYLE, styleState, value)
 
     var imageUri: String
         get() = imageState.value
@@ -59,10 +85,56 @@ object AuroraBackgroundPrefs {
 
     var dim: Int
         get() = dimState.intValue
+        set(value) = int(KEY_DIM, dimState, value)
+
+    /** 0 通透 / 1 标准 / 2 柔和。 */
+    var glass: Int
+        get() = glassState.intValue
+        set(value) = int(KEY_GLASS, glassState, value)
+
+    var motion: Boolean
+        get() = motionState.value
         set(value) {
-            dimState.intValue = value
-            prefs.edit().putInt(KEY_DIM, value).apply()
+            motionState.value = value
+            prefs.edit().putBoolean(KEY_MOTION, value).apply()
         }
+
+    var splashStyle: Int
+        get() = splashState.intValue
+        set(value) = int(KEY_SPLASH, splashState, value)
+
+    /** 0 薄荷 / 1 青蓝 / 2 紫罗兰 / 3 樱粉。 */
+    var accent: Int
+        get() = accentState.intValue
+        set(value) = int(KEY_ACCENT, accentState, value)
+
+    fun accentColor(): Color = when (accent) {
+        1 -> Color(0xFF58CDE4)
+        2 -> Color(0xFF8E9CFF)
+        3 -> Color(0xFFFF8FB1)
+        else -> Color(0xFF43D9A3)
+    }
+
+    fun primaryColor(dark: Boolean): Color = when (accent) {
+        1 -> if (dark) Color(0xFF7BE0F0) else Color(0xFF0E86A3)
+        2 -> if (dark) Color(0xFFA9B4FF) else Color(0xFF4A55B8)
+        3 -> if (dark) Color(0xFFFFAFC7) else Color(0xFFB44C73)
+        else -> if (dark) Color(0xFF7CE8C4) else Color(0xFF159C7C)
+    }
+
+    /** Miuix 卡片底色透明度：通透档更透，柔和档更实。 */
+    fun surfaceAlpha(dark: Boolean): Float = when (glass) {
+        1 -> if (dark) 0.10f else 0.70f
+        2 -> if (dark) 0.15f else 0.84f
+        else -> if (dark) 0.075f else 0.52f
+    }
+
+    /** Material surfaceContainer 透明度。 */
+    fun containerAlpha(): Float = when (glass) {
+        1 -> 0.74f
+        2 -> 0.88f
+        else -> 0.56f
+    }
 }
 
 private data class AuroraPalette(
@@ -88,6 +160,26 @@ private fun palette(style: Int, dark: Boolean): AuroraPalette = when (style) {
     ) else AuroraPalette(
         Color(0xFFF6F0FC), Color(0xFFD3B8FF), Color(0xFFB7C8FF), Color(0xFFFFD4E4)
     )
+    AuroraBackgroundPrefs.STYLE_SAKURA -> if (dark) AuroraPalette(
+        Color(0xFF1B0C18), Color(0xFFB4497A), Color(0xFF6A3C8E), Color(0xFF8A4A6A)
+    ) else AuroraPalette(
+        Color(0xFFFEF4F7), Color(0xFFFFC2D6), Color(0xFFDCC6FF), Color(0xFFFFE2C0)
+    )
+    AuroraBackgroundPrefs.STYLE_AMBER -> if (dark) AuroraPalette(
+        Color(0xFF1C1006), Color(0xFFB87528), Color(0xFF8A4A2C), Color(0xFF5A4A8A)
+    ) else AuroraPalette(
+        Color(0xFFFDF6EC), Color(0xFFFFCC8F), Color(0xFFFFB3A7), Color(0xFFBFE2D8)
+    )
+    AuroraBackgroundPrefs.STYLE_NIGHT -> if (dark) AuroraPalette(
+        Color(0xFF04070F), Color(0xFF123A72), Color(0xFF1F2A63), Color(0xFF0E5A6E)
+    ) else AuroraPalette(
+        Color(0xFFEFF3FB), Color(0xFFA8BDF0), Color(0xFFB9C9F5), Color(0xFF9BD7E0)
+    )
+    AuroraBackgroundPrefs.STYLE_LIME -> if (dark) AuroraPalette(
+        Color(0xFF0A160C), Color(0xFF3E8A3A), Color(0xFF0E7A72), Color(0xFF6A8A2C)
+    ) else AuroraPalette(
+        Color(0xFFF2F9EC), Color(0xFFC6E9A0), Color(0xFFA8E6D2), Color(0xFFE8EFA8)
+    )
     else -> if (dark) AuroraPalette(
         Color(0xFF08131C), Color(0xFF0D6C78), Color(0xFF3D3C8E), Color(0xFF7B3E68)
     ) else AuroraPalette(
@@ -95,48 +187,47 @@ private fun palette(style: Int, dark: Boolean): AuroraPalette = when (style) {
     )
 }
 
-private fun DrawScope.drawAurora(p: AuroraPalette, alpha: Float, dark: Boolean) {
+private fun DrawScope.drawAurora(p: AuroraPalette, alpha: Float, dark: Boolean, phase: Float) {
     drawRect(p.base)
-    val size = this.size
+    val s = this.size
     val alphaA = if (dark) alpha * 0.9f else alpha
+    val wave = phase * 6.2831853f
+    val dx = sin(wave) * 0.045f
+    val dy = cos(wave * 0.8f) * 0.035f
+    val c1 = Offset(s.width * (0.92f + dx), s.height * (0.04f + dy))
+    val c2 = Offset(s.width * (0.02f - dx), s.height * (0.28f - dy))
+    val c3 = Offset(s.width * (0.86f + dy), s.height * (0.78f + dx))
     drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(p.a.copy(alpha = alphaA), Color.Transparent),
-            center = Offset(size.width * 0.92f, size.height * 0.04f),
-            radius = size.width * 0.95f,
-        ),
-        center = Offset(size.width * 0.92f, size.height * 0.04f),
-        radius = size.width * 0.95f,
+        brush = Brush.radialGradient(listOf(p.a.copy(alpha = alphaA), Color.Transparent), center = c1, radius = s.width * 0.95f),
+        center = c1, radius = s.width * 0.95f,
     )
     drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(p.b.copy(alpha = alphaA * 0.9f), Color.Transparent),
-            center = Offset(size.width * 0.02f, size.height * 0.28f),
-            radius = size.width * 0.82f,
-        ),
-        center = Offset(size.width * 0.02f, size.height * 0.28f),
-        radius = size.width * 0.82f,
+        brush = Brush.radialGradient(listOf(p.b.copy(alpha = alphaA * 0.9f), Color.Transparent), center = c2, radius = s.width * 0.82f),
+        center = c2, radius = s.width * 0.82f,
     )
     drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(p.c.copy(alpha = alphaA * 0.6f), Color.Transparent),
-            center = Offset(size.width * 0.86f, size.height * 0.78f),
-            radius = size.width * 0.72f,
-        ),
-        center = Offset(size.width * 0.86f, size.height * 0.78f),
-        radius = size.width * 0.72f,
+        brush = Brush.radialGradient(listOf(p.c.copy(alpha = alphaA * 0.6f), Color.Transparent), center = c3, radius = s.width * 0.72f),
+        center = c3, radius = s.width * 0.72f,
     )
 }
 
-/** 全 App 统一背景：预设极光色板 + 可选自定义图片 + 暗化遮罩。 */
+/** 全 App 统一背景：8 套极光预设 + 缓慢流动动效 + 自定义图片 + 暗化遮罩。 */
 @Composable
 fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
     val dark = isInDarkTheme()
     val style = AuroraBackgroundPrefs.style
     val uri = AuroraBackgroundPrefs.imageUri
     val dim = AuroraBackgroundPrefs.dim.coerceIn(0, 70) / 100f
+    val motion = AuroraBackgroundPrefs.motion
     val p = palette(style, dark)
     val context = LocalContext.current
+    val infinite = rememberInfiniteTransition(label = "aurora-page")
+    val animatedPhase by infinite.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(24000, easing = LinearEasing), RepeatMode.Restart),
+        label = "phase",
+    )
+    val phase = if (motion) animatedPhase else 0.34f
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = uri) {
         value = if (uri.isEmpty()) null else withContext(Dispatchers.IO) {
             runCatching {
@@ -149,7 +240,7 @@ fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
     }
     Box(modifier = modifier) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            drawAurora(p, if (dark) 0.42f else 0.48f, dark)
+            drawAurora(p, if (dark) 0.42f else 0.48f, dark, phase)
         }
         val currentBitmap = bitmap
         if (style == AuroraBackgroundPrefs.STYLE_IMAGE && currentBitmap != null) {
