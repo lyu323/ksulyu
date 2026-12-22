@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.data.registry.ExpectedFile
 import me.weishu.kernelsu.ksuApp
+import me.weishu.kernelsu.ui.screen.home.getManagerVersion
 import me.weishu.kernelsu.ui.util.module.LatestVersionInfo
 import okhttp3.Request
 
@@ -58,7 +59,12 @@ suspend fun checkNewVersion(): LatestVersionInfo = runCatching {
     // 误报，点击还会下载官方证书签名、无法覆盖安装的 APK。
     // 这里只检查本仓库 Release；资产名不含 versionCode 时返回默认值（不提示升级）。
     val url = "https://api.github.com/repos/lyu323/ksulyu/releases/latest"
-    val request = Request.Builder().url(url).build()
+    // 禁止 CDN/解析缓存返回旧 Release，避免升级后仍看到「发现新版本」。
+    val request = Request.Builder()
+        .url(url)
+        .header("Cache-Control", "no-cache")
+        .header("Pragma", "no-cache")
+        .build()
     val json = ksuApp.updateHttpClient.newCall(request).readJson(timeoutMillis = 5_000)
     val changelog = json.optString("body")
     val tagName = json.optString("tag_name")
@@ -71,8 +77,12 @@ suspend fun checkNewVersion(): LatestVersionInfo = runCatching {
         if (!name.endsWith(".apk")) continue
 
         val match = versionPattern.find(name) ?: continue
+        val remoteCode = match.groupValues[2].toInt()
+        val localCode = getManagerVersion(ksuApp).versionCode
+        // 已是最新版/更高版本时一律返回空结果：缓存、节流、旧 tag 都不会再误报。
+        if (remoteCode <= localCode) return@runCatching LatestVersionInfo()
         return@runCatching LatestVersionInfo(
-            versionCode = match.groupValues[2].toInt(),
+            versionCode = remoteCode,
             versionName = tagName,
             downloadUrl = asset.getString("browser_download_url"),
             changelog = changelog,
