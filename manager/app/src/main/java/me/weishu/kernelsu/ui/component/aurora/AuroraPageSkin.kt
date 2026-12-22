@@ -42,6 +42,8 @@ object AuroraBackgroundPrefs {
     private const val KEY_MOTION = "aurora_bg_motion"
     private const val KEY_SPLASH = "aurora_splash_style"
     private const val KEY_ACCENT = "aurora_accent"
+    private const val KEY_BACKDROP = "aurora_backdrop"
+    private const val KEY_GLASS_EFFECT = "aurora_glass_effect"
 
     const val STYLE_AURORA = 0
     const val STYLE_MINT = 1
@@ -55,8 +57,12 @@ object AuroraBackgroundPrefs {
     const val STYLE_ROSE = 9
     const val STYLE_GLACIER = 10
     const val STYLE_MIST = 11
+    const val STYLE_CORAL = 12
+    const val STYLE_FOREST = 13
+    const val STYLE_ASTRA = 14
+    const val STYLE_SILVER = 15
 
-    const val PRESET_CUSTOM = 6
+    const val PRESET_CUSTOM = 8
 
     const val SPLASH_RINGS = 0
     const val SPLASH_STARWAY = 1
@@ -86,6 +92,10 @@ object AuroraBackgroundPrefs {
         }
     })
     private val accentState = mutableIntStateOf(prefs.getInt(KEY_ACCENT, 0))
+    /** 0 柔和 / 1 清晰（默认） / 2 极致：控制各层遮盖壁纸的强度。 */
+    private val backdropState = mutableIntStateOf(prefs.getInt(KEY_BACKDROP, 1))
+    /** 0 水晶 / 1 雾面 / 2 液态 / 3 彩玻：玻璃卡材质。 */
+    private val glassEffectState = mutableIntStateOf(prefs.getInt(KEY_GLASS_EFFECT, 0))
 
     private fun int(key: String, state: androidx.compose.runtime.MutableIntState, value: Int) {
         state.intValue = value
@@ -124,6 +134,44 @@ object AuroraBackgroundPrefs {
         get() = splashState.intValue
         set(value) = int(KEY_SPLASH, splashState, value)
 
+    /** 背景可见度：0 柔和 / 1 清晰 / 2 极致。 */
+    var backdrop: Int
+        get() = backdropState.intValue
+        set(value) = int(KEY_BACKDROP, backdropState, value)
+
+    /** 玻璃效果：0 水晶 / 1 雾面 / 2 液态 / 3 彩玻。 */
+    var glassEffect: Int
+        get() = glassEffectState.intValue
+        set(value) = int(KEY_GLASS_EFFECT, glassEffectState, value)
+
+    /** 框架外壳 / 内容框遮盖系数：越小越能看清自定义背景。 */
+    fun frameAlphaFactor(): Float = when (backdrop) {
+        0 -> 1.0f
+        2 -> 0.42f
+        else -> 0.64f
+    }
+
+    /** 玻璃卡底色系数。 */
+    fun glassAlphaFactor(): Float = when (backdrop) {
+        0 -> 1.15f
+        2 -> 0.62f
+        else -> 0.85f
+    }
+
+    /** 主题 surface 系数。 */
+    fun themeAlphaFactor(): Float = when (backdrop) {
+        0 -> 1.40f
+        2 -> 0.72f
+        else -> 1.0f
+    }
+
+    /** 全屏壁纸柔化遮罩强度。 */
+    fun wallpaperVeil(): Float = when (backdrop) {
+        0 -> 0.060f
+        2 -> 0.0f
+        else -> 0.020f
+    }
+
     /** 0 薄荷 / 1 青蓝 / 2 紫罗兰 / 3 樱粉。 */
     var accent: Int
         get() = accentState.intValue
@@ -154,6 +202,8 @@ object AuroraBackgroundPrefs {
         Preset(STYLE_AMBER, 1, 2, SPLASH_RINGS, false),      // 琥珀标准
         Preset(STYLE_ROSE, 0, 3, SPLASH_BLOOM, true),        // 玫瑰绽放
         Preset(STYLE_GLACIER, 1, 1, SPLASH_TIDE, true),      // 冰川潮汐
+        Preset(STYLE_CORAL, 0, 3, SPLASH_PRISM, true),       // 珊瑚棱光
+        Preset(STYLE_ASTRA, 2, 1, SPLASH_BLOOM, true),       // 星海绽放
     )
 
     /** 当前偏好若与某方案完全一致则返回其下标，否则为「自定义」。 */
@@ -172,19 +222,19 @@ object AuroraBackgroundPrefs {
         motion = p.motion
     }
 
-    /** Miuix 卡片底色透明度：通透档更透，柔和档更实。 */
-    fun surfaceAlpha(dark: Boolean): Float = when (glass) {
+    /** Miuix 卡片底色透明度：通透档更透，柔和档更实，再乘背景可见度系数。 */
+    fun surfaceAlpha(dark: Boolean): Float = (when (glass) {
         1 -> if (dark) 0.10f else 0.70f
         2 -> if (dark) 0.15f else 0.84f
         else -> if (dark) 0.075f else 0.52f
-    }
+    } * themeAlphaFactor()).coerceAtMost(0.92f)
 
     /** Material surfaceContainer 透明度。 */
-    fun containerAlpha(): Float = when (glass) {
+    fun containerAlpha(): Float = (when (glass) {
         1 -> 0.74f
         2 -> 0.88f
         else -> 0.56f
-    }
+    } * themeAlphaFactor()).coerceAtMost(0.92f)
 }
 
 private data class AuroraPalette(
@@ -239,6 +289,26 @@ private fun palette(style: Int, dark: Boolean): AuroraPalette = when (style) {
         Color(0xFF04141A), Color(0xFF0B7A8C), Color(0xFF1B4C86), Color(0xFF2F8E86)
     ) else AuroraPalette(
         Color(0xFFEDFAFC), Color(0xFF9BE6EC), Color(0xFFB4D8FF), Color(0xFFC8F2DE)
+    )
+    AuroraBackgroundPrefs.STYLE_CORAL -> if (dark) AuroraPalette(
+        Color(0xFF1A0C0C), Color(0xFFB05636), Color(0xFF8A3C62), Color(0xFFA87A2C)
+    ) else AuroraPalette(
+        Color(0xFFFEF3EE), Color(0xFFFFC0A0), Color(0xFFFFC9DC), Color(0xFFFFE3AE)
+    )
+    AuroraBackgroundPrefs.STYLE_FOREST -> if (dark) AuroraPalette(
+        Color(0xFF07140E), Color(0xFF1E7A52), Color(0xFF1B6A6A), Color(0xFF4A7A32)
+    ) else AuroraPalette(
+        Color(0xFFEFF8EE), Color(0xFFA6E3B8), Color(0xFFAEE3DA), Color(0xFFDCE9A8)
+    )
+    AuroraBackgroundPrefs.STYLE_ASTRA -> if (dark) AuroraPalette(
+        Color(0xFF070B1C), Color(0xFF2C4EA8), Color(0xFF5A3C9E), Color(0xFF1E7A8E)
+    ) else AuroraPalette(
+        Color(0xFFF0F2FD), Color(0xFFB4C4FF), Color(0xFFD3BCFF), Color(0xFFA8E4F0)
+    )
+    AuroraBackgroundPrefs.STYLE_SILVER -> if (dark) AuroraPalette(
+        Color(0xFF0E1116), Color(0xFF44586A), Color(0xFF4A4A66), Color(0xFF3A625E)
+    ) else AuroraPalette(
+        Color(0xFFF5F7FA), Color(0xFFCDD8E2), Color(0xFFDAD8EC), Color(0xFFC8DEDA)
     )
     AuroraBackgroundPrefs.STYLE_MIST -> if (dark) AuroraPalette(
         Color(0xFF10141A), Color(0xFF3C5A72), Color(0xFF4A4A72), Color(0xFF2F6460)
@@ -310,7 +380,7 @@ private fun DrawScope.drawAuroraRibbons(p: AuroraPalette, phase: Float, alpha: F
     }
 }
 
-/** 全 App 统一背景：11 套极光预设 + 缓慢流动动效 + 自定义图片 + 暗化遮罩。 */
+/** 全 App 统一背景：15 套极光预设 + 缓慢流动动效 + 自定义图片 + 暗化遮罩。 */
 @Composable
 fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
     val dark = isInDarkTheme()
@@ -366,6 +436,8 @@ object AuroraUiStyle {
     const val MATERIAL = 1
     const val NATIVE = 2
     const val CLASSIC = 3
+    const val GLASS = 4
+    const val CINEMA = 5
 
     private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val state = mutableIntStateOf(
@@ -381,7 +453,10 @@ object AuroraUiStyle {
 
     val isNative: Boolean get() = style == NATIVE
     val isClassic: Boolean get() = style == CLASSIC
+    val isGlass: Boolean get() = style == GLASS
+    val isCinema: Boolean get() = style == CINEMA
     val isAurora: Boolean get() = style == MIUIX || style == MATERIAL
-    val isNewFrame: Boolean get() = style == NATIVE || style == CLASSIC
-    val useMiuix: Boolean get() = style == MIUIX || style == CLASSIC
+    val isNewFrame: Boolean get() = style == NATIVE || style == CLASSIC || style == GLASS || style == CINEMA
+    // 原生界面走 Material 标准配色宿主，其余新框架走 Miuix 玻璃宿主。
+    val useMiuix: Boolean get() = style != MATERIAL && style != NATIVE
 }
