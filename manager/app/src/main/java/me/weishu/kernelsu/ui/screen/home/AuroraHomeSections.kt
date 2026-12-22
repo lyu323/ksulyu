@@ -809,3 +809,62 @@ fun AuroraExtrasCard(actions: HomeActions) {
         }
     }
 }
+
+
+private const val AURORA_RELEASE_TAG = "v3.3.2-aurora.21"
+private val LKM_BASE = "https://github.com/lyu323/ksulyu/releases/download/" + AURORA_RELEASE_TAG + "/"
+private val SUPPORTED_KMIS = listOf(
+    "android12-5.10",
+    "android13-5.10",
+    "android13-5.15",
+    "android14-5.15",
+    "android14-6.1",
+    "android15-6.6",
+    "android16-6.12",
+    "android17-6.18-kg5",
+    "android17-6.18-kg6",
+)
+private fun lkmAssetUrl(arch: String, kmi: String) = LKM_BASE + "lkm-" + arch + "-" + kmi + "_kernelsu.ko"
+
+/** 内核与 LKM 全量资产：官方 9 个 KMI × 2 架构，逐条直达下载。 */
+@Composable
+fun AuroraLkmAssetsCard(actions: HomeActions) {
+    val kernel = remember { System.getProperty("os.version") ?: "-" }
+    AuroraGlassCard(contentPadding = 8.dp) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                text = stringResource(R.string.aurora_lkm_title),
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            Text(
+                text = stringResource(R.string.aurora_lkm_subtitle),
+                fontSize = 12.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 6.dp),
+            )
+            Text(
+                text = stringResource(R.string.aurora_lkm_kernel, kernel),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+            )
+            SUPPORTED_KMIS.forEach { kmi ->
+                AuroraActionRow(
+                    icon = Icons.Rounded.Memory,
+                    title = kmi,
+                    summary = stringResource(R.string.aurora_lkm_arch_hint),
+                    onClick = { actions.onOpenUrl(lkmAssetUrl("aarch64", kmi)) },
+                )
+            }
+            AuroraActionRow(
+                icon = Icons.Rounded.Folder,
+                title = stringResource(R.string.aurora_lkm_all),
+                summary = stringResource(R.string.aurora_lkm_all_summary),
+                onClick = { actions.onOpenUrl(REPO_RELEASES) },
+            )
+        }
+    }
+}
