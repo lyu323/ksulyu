@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
 
         // 本次大版本首次启动展示一次蝴蝶动画，之后仍按用户自己的「启动动画」偏好。
         val introPrefs = getSharedPreferences("settings", MODE_PRIVATE)
-        if (!introPrefs.getBoolean("aurora_butterfly_intro_13", false)) {
+        if (!introPrefs.getBoolean("aurora_butterfly_intro_14", false)) {
             introPrefs.edit().putBoolean("aurora_butterfly_intro_13", true).apply()
             AuroraSplashController.showOnce(AuroraBackgroundPrefs.SPLASH_BUTTERFLY)
         }
@@ -321,22 +321,16 @@ class MainActivity : ComponentActivity() {
                             navDisplay()
                         }
 
-                        UiMode.Miuix -> if (AuroraUiStyle.isClassic) {
-                            // 经典界面脱离 Miuix 玻璃宿主，框架完全由 ClassicMainFrame 接管。
-                            CompositionLocalProvider(LocalPageBackdrop provides null) {
-                                IntentDispatcher(intentChannel = intentChannel)
-                                GlassMenuHost { navDisplay() }
-                            }
-                        } else {
+                        UiMode.Miuix -> {
+                            // 原生 / 经典框架只换外壳，弹窗、下拉、焦点、菜单宿主与 MIUI 风格完全一致，
+                            // 否则 LocalPageBackdrop 为 null 会让"界面风格 / 主题 / 启动动画"等下拉点不开。
                             val pageBackdrop = rememberBlurBackdrop(uiState.enableBlur)
-                            Scaffold {
-                                CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
-                                    GlassModalFocusHost(activeDestination = navigator.current()) {
-                                        IntentDispatcher(intentChannel = intentChannel)
-                                        GlassMenuHost {
-                                            Box(Modifier.then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)) {
-                                                navDisplay()
-                                            }
+                            CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
+                                GlassModalFocusHost(activeDestination = navigator.current()) {
+                                    IntentDispatcher(intentChannel = intentChannel)
+                                    GlassMenuHost {
+                                        Box(Modifier.then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)) {
+                                            navDisplay()
                                         }
                                     }
                                 }
