@@ -89,6 +89,9 @@ import me.weishu.kernelsu.data.model.ModuleUpdateInfo
 import me.weishu.kernelsu.data.repository.isSoftRebootPreferred
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
 import me.weishu.kernelsu.ui.component.aurora.AuroraModuleOverviewCard
+import me.weishu.kernelsu.ui.component.aurora.auroraGlassBrush
+import me.weishu.kernelsu.ui.component.aurora.auroraGlassChipColor
+import me.weishu.kernelsu.ui.component.aurora.liquidGlass
 import me.weishu.kernelsu.ui.component.ObserveAsEvents
 import me.weishu.kernelsu.ui.component.ScrollToTopOnChange
 import me.weishu.kernelsu.ui.component.SearchStatus
@@ -116,6 +119,7 @@ import me.weishu.kernelsu.ui.util.shouldShowSplitPane
 import me.weishu.kernelsu.ui.util.verticalOnly
 import me.weishu.kernelsu.ui.util.withContentPadding
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -737,7 +741,6 @@ fun ModuleItem(
     onAddActionShortcut: (ShortcutType) -> Unit,
     onOpenWebUi: () -> Unit
 ) {
-    val secondaryContainer = colorScheme.secondaryContainer.copy(alpha = 0.8f)
     val actionIconTint = colorScheme.onSurface.copy(alpha = if (isInDarkTheme()) 0.7f else 0.9f)
     val updateBg = colorScheme.tertiaryContainer.copy(alpha = 0.6f)
     val updateTint = colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
@@ -750,7 +753,9 @@ fun ModuleItem(
     Card(
         modifier = Modifier
             .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp),
+            .padding(bottom = 12.dp)
+            .liquidGlass(),
+        colors = CardDefaults.defaultColors(color = Color.Transparent),
         insideMargin = PaddingValues(16.dp),
         onClick = if (hasDescription) {
             { expanded = !expanded }
@@ -881,7 +886,7 @@ fun ModuleItem(
                                 .heightIn(min = 35.dp)
                                 .widthIn(min = 35.dp)
                                 .clip(CircleShape)
-                                .background(secondaryContainer)
+                                .background(auroraGlassBrush())
                                 .combinedClickable(
                                     onClick = onExecuteAction,
                                     onLongClick = { onAddActionShortcut(ShortcutType.Action) }
@@ -916,7 +921,7 @@ fun ModuleItem(
                                 .heightIn(min = 35.dp)
                                 .widthIn(min = 35.dp)
                                 .clip(CircleShape)
-                                .background(secondaryContainer)
+                                .background(auroraGlassBrush())
                                 .combinedClickable(
                                     onClick = onOpenWebUi,
                                     onLongClick = { onAddActionShortcut(ShortcutType.WebUI) }
@@ -985,11 +990,7 @@ fun ModuleItem(
                 minHeight = 35.dp,
                 minWidth = 35.dp,
                 onClick = if (module.remove) onUndoUninstall else onUninstall,
-                backgroundColor = if (module.remove) {
-                    secondaryContainer.copy(alpha = 0.8f)
-                } else {
-                    secondaryContainer
-                },
+                backgroundColor = auroraGlassChipColor(),
             ) {
                 val animatedPadding by animateDpAsState(
                     targetValue = if (!hasUpdate) 10.dp else 0.dp,
