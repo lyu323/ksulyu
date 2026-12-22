@@ -144,6 +144,10 @@ fun SettingPagerMiuix(
                                 stringResource(id = R.string.aurora_bg_style_ocean),
                                 stringResource(id = R.string.aurora_bg_style_violet),
                                 stringResource(id = R.string.aurora_bg_style_image),
+                                stringResource(id = R.string.aurora_bg_style_sakura),
+                                stringResource(id = R.string.aurora_bg_style_amber),
+                                stringResource(id = R.string.aurora_bg_style_night),
+                                stringResource(id = R.string.aurora_bg_style_lime),
                             ),
                             selectedIndex = uiState.auroraBgStyle,
                             onSelectedIndexChange = actions.onSetAuroraBgStyle
@@ -160,6 +164,56 @@ fun SettingPagerMiuix(
                                 actions.onSetAuroraBgImage("")
                                 actions.onSetAuroraBgStyle(0)
                             }
+                        )
+                    }
+
+                    Card(
+                        modifier = Modifier
+                            .padding(top = 12.dp)
+                            .fillMaxWidth(),
+                    ) {
+                        GlassDropdownPreference(
+                            backdrop = LocalPageBackdrop.current,
+                            title = stringResource(id = R.string.aurora_glass_title),
+                            summary = stringResource(id = R.string.aurora_glass_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_glass_clear),
+                                stringResource(id = R.string.aurora_glass_standard),
+                                stringResource(id = R.string.aurora_glass_soft),
+                            ),
+                            selectedIndex = uiState.auroraGlass,
+                            onSelectedIndexChange = actions.onSetAuroraGlass
+                        )
+                        GlassDropdownPreference(
+                            backdrop = LocalPageBackdrop.current,
+                            title = stringResource(id = R.string.aurora_accent_title),
+                            summary = stringResource(id = R.string.aurora_accent_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_accent_mint),
+                                stringResource(id = R.string.aurora_accent_cyan),
+                                stringResource(id = R.string.aurora_accent_violet),
+                                stringResource(id = R.string.aurora_accent_sakura),
+                            ),
+                            selectedIndex = uiState.auroraAccent,
+                            onSelectedIndexChange = actions.onSetAuroraAccent
+                        )
+                        GlassDropdownPreference(
+                            backdrop = LocalPageBackdrop.current,
+                            title = stringResource(id = R.string.aurora_splash_title),
+                            summary = stringResource(id = R.string.aurora_splash_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_splash_rings),
+                                stringResource(id = R.string.aurora_splash_starway),
+                                stringResource(id = R.string.aurora_splash_pulse),
+                            ),
+                            selectedIndex = uiState.auroraSplash,
+                            onSelectedIndexChange = actions.onSetAuroraSplash
+                        )
+                        SwitchPreference(
+                            title = stringResource(id = R.string.aurora_motion_title),
+                            summary = stringResource(id = R.string.aurora_motion_summary),
+                            checked = uiState.auroraMotion,
+                            onCheckedChange = actions.onSetAuroraMotion
                         )
                     }
 
