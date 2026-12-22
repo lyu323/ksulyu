@@ -214,3 +214,45 @@ Aurora is an independent modification. Do not represent it as an official Kernel
   眼斑、翅缘光点、渐变身体与发光触角；「KSUYU 重新定义自己」改为**逐字延迟飞入**
   （发光渐变 + 缩放位移），下方 `FLY TO FREEDOM` 带两侧细线淡入。
   本版首次启动再自动播放一次，设置 → 启动动画可常选、预览可重播。
+
+
+## v3.3.2-aurora.15 · 全链路排查：弹窗宿主恢复 + 蝴蝶真正飞起来
+
+**用户现象**：所有功能点了只变灰、没效果；不弹出「界面风格」那种四选一弹窗；
+启动界面只有极光带 / 光尘 / 光茧 / 光门，蝴蝶不见了。
+
+### ① 弹窗宿主（"点了变灰没效果"的主因）
+
+从头到尾核对 `aurora.12`（弹窗正常）→ `aurora.14` 的每一个改动，定位到
+`MainActivity` 的 `UiMode.Miuix` 分支在 aurora.14 里**丢掉了外层 `Scaffold`**。
+`SettingPagerMiuix` 自身是 `Scaffold(popupHost = { })`（空宿主），所以
+`GlassDropdownPreference` / `GlassTransformPopup` 以及确认、卸载、发送日志等
+玻璃弹窗全部依赖外层 `Scaffold` 提供的全局 popupHost。去掉后点击有 press 变灰反馈，
+但弹窗没有挂载点，界面风格、主题、启动动画、玻璃通透度、强调色等下拉都不弹出，
+看着就像"所有功能用不了"。本轮恢复与 aurora.12 一致的完整宿主
+（`Scaffold` + `LocalPageBackdrop` + `GlassModalFocusHost` + `GlassMenuHost` + `layerBackdrop`），
+原生 / 经典框架仍然只换外壳。同时移除新框架下两个**无消费者**的 backdrop 捕获层
+（`blurBackdrop`、给 BottomBar 用的 `layerBackdrop(backdrop)`），避免玻璃弹窗采样到空层。
+
+### ② 一次性动画 key 写错（"改了没效果"的次因）
+
+本版首次展示蝴蝶的逻辑 `getBoolean("..._intro_14")` 但 `putBoolean("..._intro_13")`，
+key 不一致 → 每次冷启动都 `showOnce(SPLASH_BUTTERFLY)` 强制覆盖用户偏好，
+选了「极光旋环」重启后还是蝴蝶。现改为同 key `aurora_butterfly_intro_15`，
+且仅当用户没主动选蝴蝶时展示一次，之后完全跟随设置里的启动动画偏好。
+
+### ③ 蝴蝶为什么不见了（两个真实绘制 bug）
+
+- `withTransform` 里的 `rotate(tilt)` / `scale(sx, sy)` **默认 pivot 是 DrawScope.center
+  （整块 Canvas 中心）**，不是局部原点。在 `translate(pos)` 之后叠加，会把蝴蝶整体推到
+  屏幕右侧外（实测估算 x 约 1.3×屏宽），所以只剩背景里的光门圆环、看不到蝴蝶。
+  现显式 `pivot = Offset.Zero`，缩放与倾斜围绕蝴蝶自身。
+- `progress` 用 `animateFloatAsState(targetValue = 1f)` 且无 replayToken 参与，
+  首次组合直接取 1f → 蝴蝶永远停在终点、根本不飞。现改为 `Animatable` +
+  `LaunchedEffect(replayToken)` 从 0 飞到 1，预览/重播也能重新完整飞行。
+- 顺带：蝴蝶半径放大 1.30×、拍翅频率提高、终点与光门略错开避免重叠混淆，
+  飞入文字提前到 0.76 秒并加大字号。
+
+### ④ 框架小修
+
+两套框架内容区传 `6.dp` 底部余量，避免列表最后一项被底部状态条裁掉。
