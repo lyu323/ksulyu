@@ -714,7 +714,7 @@ fun AuroraSignatureCard(state: HomeUiState, actions: HomeActions) {
                     text = text,
                     fontSize = 13.sp,
                     color = colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 8.dp, top = 4.dp, bottom = 8.dp),
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
                 )
                 AuroraActionRow(
                     icon = Icons.Rounded.Code,
