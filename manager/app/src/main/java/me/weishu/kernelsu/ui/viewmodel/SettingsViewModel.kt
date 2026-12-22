@@ -16,6 +16,7 @@ import me.weishu.kernelsu.R
 import me.weishu.kernelsu.data.repository.SettingsRepository
 import me.weishu.kernelsu.data.repository.SettingsRepositoryImpl
 import me.weishu.kernelsu.ksuApp
+import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
 import me.weishu.kernelsu.ui.screen.settings.SettingsUiState
 import me.weishu.kernelsu.ui.theme.ColorMode
 
@@ -48,6 +49,9 @@ class SettingsViewModel(
             val enableWebDebugging = repo.enableWebDebugging
             val colorStyle = repo.colorStyle
             val colorSpec = repo.colorSpec
+            val auroraBgStyle = AuroraBackgroundPrefs.style
+            val auroraBgImage = AuroraBackgroundPrefs.imageUri
+            val auroraBgDim = AuroraBackgroundPrefs.dim
             val isLkmMode = repo.isLkmMode()
 
             // Async loading for natives/features
@@ -111,6 +115,9 @@ class SettingsViewModel(
                     enableWebDebugging = enableWebDebugging,
                     colorStyle = colorStyle,
                     colorSpec = colorSpec,
+                    auroraBgStyle = auroraBgStyle,
+                    auroraBgImage = auroraBgImage,
+                    auroraBgDim = auroraBgDim,
                     suCompatStatus = suCompatStatus,
                     suCompatMode = suCompatMode,
                     isSuEnabled = isSuEnabled,
@@ -132,6 +139,32 @@ class SettingsViewModel(
                 )
             }
         }
+    }
+
+    fun setAuroraBgStyle(value: Int) {
+        AuroraBackgroundPrefs.style = value
+        if (value == AuroraBackgroundPrefs.STYLE_IMAGE && AuroraBackgroundPrefs.imageUri.isEmpty()) {
+            // 没选图片时保留上一套色板，避免黑屏
+            return
+        }
+        _uiState.update { it.copy(auroraBgStyle = value) }
+    }
+
+    fun setAuroraBgImage(uri: String) {
+        AuroraBackgroundPrefs.imageUri = uri
+        _uiState.update {
+            it.copy(
+                auroraBgImage = uri,
+                auroraBgStyle = if (uri.isEmpty() && it.auroraBgStyle == AuroraBackgroundPrefs.STYLE_IMAGE)
+                    AuroraBackgroundPrefs.STYLE_AURORA else it.auroraBgStyle
+            )
+        }
+    }
+
+    fun setAuroraBgDim(value: Int) {
+        val v = value.coerceIn(0, 70)
+        AuroraBackgroundPrefs.dim = v
+        _uiState.update { it.copy(auroraBgDim = v) }
     }
 
     fun setCheckUpdate(enabled: Boolean) {
