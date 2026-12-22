@@ -182,6 +182,10 @@ fun SettingPagerMaterial(
                                 stringResource(id = R.string.aurora_bg_style_ocean),
                                 stringResource(id = R.string.aurora_bg_style_violet),
                                 stringResource(id = R.string.aurora_bg_style_image),
+                                stringResource(id = R.string.aurora_bg_style_sakura),
+                                stringResource(id = R.string.aurora_bg_style_amber),
+                                stringResource(id = R.string.aurora_bg_style_night),
+                                stringResource(id = R.string.aurora_bg_style_lime),
                             ),
                             selectedIndex = uiState.auroraBgStyle,
                             onItemSelected = actions.onSetAuroraBgStyle
@@ -204,6 +208,64 @@ fun SettingPagerMaterial(
                             headlineContent = { Text(stringResource(id = R.string.aurora_bg_reset)) },
                             supportingContent = { Text(stringResource(id = R.string.aurora_bg_reset_summary)) },
                             leadingContent = { Icon(Icons.Filled.RestartAlt, stringResource(id = R.string.aurora_bg_reset)) }
+                        )
+                    }
+                )
+            )
+
+            SegmentedColumn(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
+                content = listOf(
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.DisplaySettings,
+                            title = stringResource(id = R.string.aurora_glass_title),
+                            summary = stringResource(id = R.string.aurora_glass_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_glass_clear),
+                                stringResource(id = R.string.aurora_glass_standard),
+                                stringResource(id = R.string.aurora_glass_soft),
+                            ),
+                            selectedIndex = uiState.auroraGlass,
+                            onItemSelected = actions.onSetAuroraGlass
+                        )
+                    },
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.Palette,
+                            title = stringResource(id = R.string.aurora_accent_title),
+                            summary = stringResource(id = R.string.aurora_accent_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_accent_mint),
+                                stringResource(id = R.string.aurora_accent_cyan),
+                                stringResource(id = R.string.aurora_accent_violet),
+                                stringResource(id = R.string.aurora_accent_sakura),
+                            ),
+                            selectedIndex = uiState.auroraAccent,
+                            onItemSelected = actions.onSetAuroraAccent
+                        )
+                    },
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.FlashOn,
+                            title = stringResource(id = R.string.aurora_splash_title),
+                            summary = stringResource(id = R.string.aurora_splash_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_splash_rings),
+                                stringResource(id = R.string.aurora_splash_starway),
+                                stringResource(id = R.string.aurora_splash_pulse),
+                            ),
+                            selectedIndex = uiState.auroraSplash,
+                            onItemSelected = actions.onSetAuroraSplash
+                        )
+                    },
+                    {
+                        SegmentedSwitchItem(
+                            icon = Icons.Filled.Security,
+                            title = stringResource(id = R.string.aurora_motion_title),
+                            summary = stringResource(id = R.string.aurora_motion_summary),
+                            checked = uiState.auroraMotion,
+                            onCheckedChange = actions.onSetAuroraMotion
                         )
                     }
                 )
