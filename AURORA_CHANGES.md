@@ -101,3 +101,19 @@ Local `local.properties`, signing keys, passwords, build caches and generated AP
 ## Not an official release / 非官方声明
 
 Aurora is an independent modification. Do not represent it as an official KernelSU release or imply endorsement by the upstream maintainers. Kernel and device compatibility remain determined by the user's kernel, `ksud`, Android version and device environment.
+
+
+## v3.3.2-aurora.9 · 四项体验修复
+
+1. **更新误报**：`checkNewVersion()` 现在禁用 HTTP 缓存、并与本机
+   `getManagerVersion()` 的 versionCode 比对；覆盖升级后 `HomeViewModel` 会丢弃
+   旧缓存结果并重置节流，`hasUpdate` 同时校验 Release 标签与当前版本名。
+   已是最新版时不再出现「发现新版本」。
+2. **设置 / 超级用户 / 模块 UI**：三个 Miuix 页面接入 `AuroraBackdrop`，
+   `MiuixKernelSUTheme` 把卡片 surface 改为半透明白玻璃，四个页面视觉统一。
+3. **Material 主题配色**：`MaterialKernelSUTheme` 覆盖 surface / surfaceContainer
+   为 Aurora 极光底色与半透明玻璃卡片，Scaffold 容器透明并铺统一极光背景，
+   切换 Material 后不再是灰白割裂感。
+4. **新启动动画 + 自定义背景**：`AuroraSplashOverlay` 用双环旋转、光点脉冲与
+   品牌字浮现的 1.25 秒动画；设置页新增「自定义背景」分组，支持 4 套极光预设
+   与系统图片选择器选定自定义图片（持久 URI 权限 + 暗化遮罩），全 App 即时生效。
