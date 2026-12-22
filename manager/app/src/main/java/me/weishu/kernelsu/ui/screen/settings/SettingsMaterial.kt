@@ -138,6 +138,9 @@ fun SettingPagerMaterial(
                                 stringResource(id = R.string.aurora_style_material),
                                 stringResource(id = R.string.aurora_style_native),
                                 stringResource(id = R.string.aurora_style_classic),
+                                stringResource(id = R.string.aurora_style_glass),
+                                stringResource(id = R.string.aurora_style_cinema),
+
                             ),
                             selectedIndex = uiState.uiStyle,
                             onItemSelected = actions.onSetUiStyle
@@ -194,6 +197,11 @@ fun SettingPagerMaterial(
                                 stringResource(id = R.string.aurora_bg_style_lime),                                stringResource(id = R.string.aurora_bg_style_rose),
                                 stringResource(id = R.string.aurora_bg_style_glacier),
                                 stringResource(id = R.string.aurora_bg_style_mist),
+                                stringResource(id = R.string.aurora_bg_style_coral),
+                                stringResource(id = R.string.aurora_bg_style_forest),
+                                stringResource(id = R.string.aurora_bg_style_astra),
+                                stringResource(id = R.string.aurora_bg_style_silver),
+
 
                             ),
                             selectedIndex = uiState.auroraBgStyle,
@@ -237,6 +245,8 @@ fun SettingPagerMaterial(
                                 stringResource(id = R.string.aurora_preset_amber),
                                 stringResource(id = R.string.aurora_preset_rose),
                                 stringResource(id = R.string.aurora_preset_glacier),
+                                stringResource(id = R.string.aurora_preset_coral),
+                                stringResource(id = R.string.aurora_preset_astra),
                                 stringResource(id = R.string.aurora_preset_custom),
                             ),
                             selectedIndex = uiState.auroraPreset,
@@ -274,6 +284,35 @@ fun SettingPagerMaterial(
                     },
                     {
                         SegmentedDropdownItem(
+                            icon = Icons.Filled.DisplaySettings,
+                            title = stringResource(id = R.string.aurora_glass_effect_title),
+                            summary = stringResource(id = R.string.aurora_glass_effect_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_glass_effect_crystal),
+                                stringResource(id = R.string.aurora_glass_effect_frosted),
+                                stringResource(id = R.string.aurora_glass_effect_liquid),
+                                stringResource(id = R.string.aurora_glass_effect_prism),
+                            ),
+                            selectedIndex = uiState.auroraGlassEffect,
+                            onItemSelected = actions.onSetAuroraGlassEffect
+                        )
+                    },
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.Wallpaper,
+                            title = stringResource(id = R.string.aurora_backdrop_title),
+                            summary = stringResource(id = R.string.aurora_backdrop_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_backdrop_soft),
+                                stringResource(id = R.string.aurora_backdrop_clear),
+                                stringResource(id = R.string.aurora_backdrop_ultimate),
+                            ),
+                            selectedIndex = uiState.auroraBackdrop,
+                            onItemSelected = actions.onSetAuroraBackdrop
+                        )
+                    },
+                    {
+                        SegmentedDropdownItem(
                             icon = Icons.Filled.FlashOn,
                             title = stringResource(id = R.string.aurora_splash_title),
                             summary = stringResource(id = R.string.aurora_splash_summary),
@@ -284,7 +323,8 @@ fun SettingPagerMaterial(
                                 stringResource(id = R.string.aurora_splash_vortex),
                                 stringResource(id = R.string.aurora_splash_grid),
                                 stringResource(id = R.string.aurora_splash_orbit),
-                                stringResource(id = R.string.aurora_splash_butterfly),                                stringResource(id = R.string.aurora_splash_prism),
+                                stringResource(id = R.string.aurora_splash_butterfly),
+                                stringResource(id = R.string.aurora_splash_prism),
                                 stringResource(id = R.string.aurora_splash_tide),
                                 stringResource(id = R.string.aurora_splash_bloom),
 
