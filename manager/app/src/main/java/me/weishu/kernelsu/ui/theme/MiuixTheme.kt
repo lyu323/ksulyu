@@ -41,7 +41,12 @@ fun MiuixKernelSUTheme(
             }
             val colors = MiuixTheme.colorScheme
             val pureBlack = appSettings.miuixPureBlack && appSettings.colorMode.isMonet && darkTheme
-            MiuixTheme(colors = if (pureBlack) colors.withPureBlackBackground() else colors) {
+            // Aurora glass: 让所有 Miuix 卡片半透明，极光背景可透出，
+            // 首页/设置/超级用户/模块四个页面视觉统一。
+            val auroraGlass = if (darkTheme) Color.White.copy(alpha = 0.10f)
+                else Color.White.copy(alpha = 0.70f)
+            MiuixTheme(colors = if (pureBlack) colors.withPureBlackBackground()
+                else colors.copy(surface = auroraGlass)) {
                 MonetColorsProvider.UpdateCss()
                 content()
             }
