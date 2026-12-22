@@ -45,6 +45,7 @@ object AuroraBackgroundPrefs {
     private const val KEY_ACCENT = "aurora_accent"
     private const val KEY_BACKDROP = "aurora_backdrop"
     private const val KEY_GLASS_EFFECT = "aurora_glass_effect"
+    private const val KEY_PERF = "aurora_perf_mode"
 
     const val STYLE_AURORA = 0
     const val STYLE_MINT = 1
@@ -97,6 +98,8 @@ object AuroraBackgroundPrefs {
     private val backdropState = mutableIntStateOf(prefs.getInt(KEY_BACKDROP, 1))
     /** 0 水晶 / 1 雾面 / 2 液态 / 3 彩玻：玻璃卡材质。 */
     private val glassEffectState = mutableIntStateOf(prefs.getInt(KEY_GLASS_EFFECT, 0))
+    /** 性能模式：跳过背景漂移与真实高斯模糊，低配机优先流畅。 */
+    private val perfModeState = mutableStateOf(prefs.getBoolean(KEY_PERF, false))
 
     private fun int(key: String, state: androidx.compose.runtime.MutableIntState, value: Int) {
         state.intValue = value
@@ -144,6 +147,14 @@ object AuroraBackgroundPrefs {
     var glassEffect: Int
         get() = glassEffectState.intValue
         set(value) = int(KEY_GLASS_EFFECT, glassEffectState, value)
+
+    /** 性能模式：关掉背景漂移、薄雾模糊与玻璃高光，换取稳定帧率。 */
+    var perfMode: Boolean
+        get() = perfModeState.value
+        set(value) {
+            perfModeState.value = value
+            prefs.edit().putBoolean(KEY_PERF, value).apply()
+        }
 
     /** 框架外壳 / 内容框遮盖系数：越小越能看清自定义背景。 */
     fun frameAlphaFactor(): Float = when (backdrop) {
@@ -411,8 +422,18 @@ fun AuroraStaticBackdrop(modifier: Modifier = Modifier, phase: Float = 0.34f) {
         } else {
             value = withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use { stream ->
-                        val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
+                    val u = android.net.Uri.parse(uri)
+                    val dm = context.resources.displayMetrics
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.contentResolver.openInputStream(u)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                    var sample = 1
+                    var w = bounds.outWidth
+                    var h = bounds.outHeight
+                    while (w > 0 && h > 0 && w / 2 >= dm.widthPixels && h / 2 >= dm.heightPixels) {
+                        sample *= 2; w /= 2; h /= 2
+                    }
+                    context.contentResolver.openInputStream(u)?.use { stream ->
+                        val opts = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1) }
                         BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
                     }
                 }.getOrNull()
@@ -448,7 +469,7 @@ fun AuroraStaticBackdrop(modifier: Modifier = Modifier, phase: Float = 0.34f) {
  */
 @Composable
 fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
-    if (!AuroraBackgroundPrefs.motion) {
+    if (!AuroraBackgroundPrefs.motion || AuroraBackgroundPrefs.perfMode) {
         AuroraStaticBackdrop(modifier)
         return
     }
