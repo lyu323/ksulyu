@@ -58,6 +58,9 @@ object AuroraBackgroundPrefs {
     const val SPLASH_RINGS = 0
     const val SPLASH_STARWAY = 1
     const val SPLASH_PULSE = 2
+    const val SPLASH_VORTEX = 3
+    const val SPLASH_GRID = 4
+    const val SPLASH_ORBIT = 5
 
     private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val styleState = mutableIntStateOf(prefs.getInt(KEY_STYLE, STYLE_AURORA))
@@ -238,6 +241,40 @@ private fun DrawScope.drawAurora(p: AuroraPalette, alpha: Float, dark: Boolean, 
         brush = Brush.radialGradient(listOf(p.c.copy(alpha = alphaA * 0.6f), Color.Transparent), center = c3, radius = s.width * 0.72f),
         center = c3, radius = s.width * 0.72f,
     )
+    drawAuroraRibbons(p, phase, alphaA)
+}
+
+/** 极光缎带：三条贝塞尔光带，缓慢起伏，让背景有明确的极光纹理。 */
+private fun DrawScope.drawAuroraRibbons(p: AuroraPalette, phase: Float, alpha: Float) {
+    val s = size
+    val wave = phase * 6.2831853f
+    for (i in 0 until 3) {
+        val y = s.height * (0.14f + i * 0.26f)
+        val wobble = sin(wave + i * 1.7f) * s.height * 0.055f
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(-s.width * 0.12f, y + wobble)
+            quadraticBezierTo(
+                s.width * 0.36f, y - s.height * 0.16f + wobble,
+                s.width * 0.68f, y + s.height * 0.045f - wobble * 0.6f,
+            )
+            quadraticBezierTo(
+                s.width * 0.92f, y + s.height * 0.16f + wobble,
+                s.width * 1.12f, y + s.height * 0.02f - wobble,
+            )
+            lineTo(s.width * 1.12f, y + s.height * 0.20f - wobble)
+            quadraticBezierTo(
+                s.width * 0.60f, y + s.height * 0.28f + wobble,
+                -s.width * 0.12f, y + s.height * 0.17f + wobble,
+            )
+            close()
+        }
+        val colors = when (i) {
+            0 -> listOf(p.a.copy(alpha = alpha * 0.55f), p.b.copy(alpha = alpha * 0.22f), Color.Transparent)
+            1 -> listOf(p.b.copy(alpha = alpha * 0.46f), p.c.copy(alpha = alpha * 0.20f), Color.Transparent)
+            else -> listOf(p.c.copy(alpha = alpha * 0.40f), p.a.copy(alpha = alpha * 0.18f), Color.Transparent)
+        }
+        drawPath(path, Brush.linearGradient(colors, start = Offset(0f, y), end = Offset(s.width, y + s.height * 0.2f)))
+    }
 }
 
 /** 全 App 统一背景：8 套极光预设 + 缓慢流动动效 + 自定义图片 + 暗化遮罩。 */
@@ -269,7 +306,7 @@ fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
     }
     Box(modifier = modifier) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            drawAurora(p, if (dark) 0.42f else 0.48f, dark, phase)
+            drawAurora(p, if (dark) 0.55f else 0.66f, dark, phase)
         }
         val currentBitmap = bitmap
         if (style == AuroraBackgroundPrefs.STYLE_IMAGE && currentBitmap != null) {
@@ -284,4 +321,33 @@ fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+
+/** 四种界面风格：MIUI / Material / 原生 / 经典。前两种沿用极光玻璃，后两种为实色经典外观。 */
+object AuroraUiStyle {
+    private const val PREFS = "settings"
+    private const val KEY = "aurora_ui_style"
+
+    const val MIUIX = 0
+    const val MATERIAL = 1
+    const val NATIVE = 2
+    const val CLASSIC = 3
+
+    private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    private val state = mutableIntStateOf(
+        prefs.getInt(KEY, if (prefs.getString("ui_mode", "miuix") == "material") MATERIAL else MIUIX)
+    )
+
+    var style: Int
+        get() = state.intValue
+        set(value) {
+            state.intValue = value
+            prefs.edit().putInt(KEY, value).apply()
+        }
+
+    val isNative: Boolean get() = style == NATIVE
+    val isClassic: Boolean get() = style == CLASSIC
+    val isAurora: Boolean get() = style == MIUIX || style == MATERIAL
+    val useMiuix: Boolean get() = style == MIUIX || style == CLASSIC
 }
