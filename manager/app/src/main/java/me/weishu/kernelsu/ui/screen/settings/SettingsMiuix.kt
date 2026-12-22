@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.UiMode
 import me.weishu.kernelsu.ui.component.KsuIsValid
+import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailCenterObstructionStart
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailTitleAlpha
 import me.weishu.kernelsu.ui.component.bottombar.miuixPageHorizontalInsets
@@ -76,6 +77,7 @@ fun SettingPagerMiuix(
         contentWindowInsets = miuixPageHorizontalInsets(),
     ) { innerPadding ->
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            AuroraBackdrop(modifier = Modifier.matchParentSize())
             LazyColumn(
                 modifier = Modifier
                     .focusRestorer()
