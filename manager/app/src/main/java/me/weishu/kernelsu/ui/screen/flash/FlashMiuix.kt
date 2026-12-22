@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.KeyEventBlocker
+import me.weishu.kernelsu.ui.component.aurora.AuroraFrostedBackdrop
 import me.weishu.kernelsu.ui.component.dialog.ModalGlassDialog
 import me.weishu.kernelsu.ui.component.dialog.dialogActionFocus
 import me.weishu.kernelsu.ui.theme.LocalEnableBlur
@@ -124,6 +125,8 @@ fun FlashScreenMiuix(
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
+        AuroraFrostedBackdrop(Modifier.matchParentSize())
     Scaffold(
         topBar = {
             TopBar(
