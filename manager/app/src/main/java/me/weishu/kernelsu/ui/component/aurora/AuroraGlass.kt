@@ -58,7 +58,7 @@ fun AuroraFrostVeil(modifier: Modifier = Modifier) {
     val dark = isInDarkTheme()
     val f = AuroraBackgroundPrefs.glassAlphaFactor()
     Box(modifier = modifier) {
-        AuroraPageBackdrop(
+        AuroraStaticBackdrop(
             Modifier
                 .matchParentSize()
                 .blur(18.dp)
