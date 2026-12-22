@@ -495,3 +495,32 @@ Material `SegmentedColumn` 用 `colorScheme.surfaceBright` 也是纯白系；
 并提供完整 Release 资产页入口查看 x86_64 与 ksud/ksuinit。
 精简界面仍按设计隐藏非核心卡片。
 
+
+
+## v3.3.2-aurora.22 · 继续压掉滚动开销 + UI 精简与性能模式
+
+**① 玻璃卡绘制从「5 个节点」压到「1 个节点」**
+上一版解决了背景层每帧重绘，但列表里的玻璃卡仍是
+`clip` + `background(Brush)` + `border(brush)` 三个 modifier，
+外加两个高光 `Box`（各带一次 `background(Brush)`），
+每次重组都新建 `Brush.linearGradient` / `horizontalGradient`。
+本轮新增 `Modifier.auroraGlassSurface()`：用单个 `drawWithCache`
+在 `onDrawBehind` 里一次画完渐变底、顶部提亮、折射描边与上下高光线，
+Brush 只随尺寸与配色重建；前置 `clip(shape)` 负责圆角裁切。
+`AuroraGlassCard` 与 `Modifier.liquidGlass()` 一起改造，
+`auroraGlassBrush()` 与 `liquidGlassColors()` 改为按主题参数 `remember` 缓存。
+
+**② 性能模式（设置页可开关）**
+`AuroraBackgroundPrefs.perfMode`：开启后跳过
+背景 `graphicsLayer` 漂移、`AuroraFrostVeil` 的 18dp 真实高斯模糊、
+玻璃高光线，并把启动动画 2900ms→1200ms、蝴蝶飞行 2300→1000ms。
+自定义壁纸按屏幕尺寸动态计算 `inSampleSize`（先读 bounds 再解码），
+大图不再固定 2 倍采样，解码内存与首帧耗时明显下降。
+
+**③ UI 精简与统一**
+- 首页「内核与 LKM 全量资产」由 9 行平铺改为**默认折叠**，
+  展开后是紧凑双列芯片，首屏长度大幅缩短；
+- 列表玻璃卡默认圆角统一到 `AuroraGlassDefaults.CornerDp = 20dp`，
+  与首页 26dp 大卡更协调；
+- Miuix / Material 两套设置页、UiState、ViewModel、中英文文案全链路接入性能模式。
+
