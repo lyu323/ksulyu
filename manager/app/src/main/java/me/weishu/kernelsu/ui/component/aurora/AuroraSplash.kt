@@ -92,24 +92,24 @@ fun AuroraSplashOverlay() {
     ) {
         val dark = isInDarkTheme()
         val transition = rememberInfiniteTransition(label = "aurora-splash")
-        val spin by transition.animateFloat(
+        val spin = transition.animateFloat(
             initialValue = 0f, targetValue = 360f,
             animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
             label = "spin",
         )
-        val cycle by transition.animateFloat(
+        val cycle = transition.animateFloat(
             initialValue = 0f, targetValue = 1f,
             animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart),
             label = "cycle",
         )
-        val pulse by transition.animateFloat(
+        val pulse = transition.animateFloat(
             initialValue = 0.82f, targetValue = 1.14f,
             animationSpec = infiniteRepeatable(tween(850), RepeatMode.Reverse),
             label = "pulse",
         )
-        val reveal by animateFloatAsState(
+        val reveal = animateFloatAsState(
             targetValue = if (visible) 1f else 0f,
-            animationSpec = tween(720),
+            animationSpec = tween(720, easing = FastOutSlowInEasing),
             label = "reveal",
         )
         // 必须随 replayToken 重新从 0 飞到 1：否则 animateFloatAsState 首次组合
@@ -117,32 +117,37 @@ fun AuroraSplashOverlay() {
         val flight = remember { Animatable(0f) }
         LaunchedEffect(replayToken) {
             flight.snapTo(0f)
-            flight.animateTo(1f, tween(2300, easing = LinearEasing))
+            flight.animateTo(1f, tween(2300, easing = FastOutSlowInEasing))
         }
-        val progress = flight.value
         val accent = AuroraBackgroundPrefs.accentColor()
         Box(modifier = Modifier.fillMaxSize()) {
             Canvas(modifier = Modifier.matchParentSize()) {
+                // 在 draw 阶段读取动画 State：只触发重绘，不重组启动页整棵组合树
+                val s = spin.value
+                val cy = cycle.value
+                val pu = pulse.value
+                val rv = reveal.value
+                val pg = flight.value
                 if (style == AuroraBackgroundPrefs.SPLASH_BUTTERFLY) {
-                    drawButterflyBackdrop(dark, accent, cycle, spin, reveal, progress)
+                    drawButterflyBackdrop(dark, accent, cy, s, rv, pg)
                 } else {
-                    drawSplashBackdrop(dark, accent, cycle)
+                    drawSplashBackdrop(dark, accent, cy)
                 }
                 val c = Offset(size.width / 2, size.height / 2)
                 val r = size.minDimension * 0.175f
                 when (style) {
-                    AuroraBackgroundPrefs.SPLASH_STARWAY -> drawStarway(c, r, spin, cycle, pulse, reveal, accent)
-                    AuroraBackgroundPrefs.SPLASH_PULSE -> drawPulse(c, r, cycle, pulse, reveal, accent)
-                    AuroraBackgroundPrefs.SPLASH_VORTEX -> drawVortex(c, r, spin, cycle, pulse, reveal, accent)
-                    AuroraBackgroundPrefs.SPLASH_GRID -> drawGrid(c, r, spin, cycle, reveal, accent)
-                    AuroraBackgroundPrefs.SPLASH_ORBIT -> drawOrbit(c, r, spin, cycle, pulse, reveal, accent)
-                    AuroraBackgroundPrefs.SPLASH_BUTTERFLY -> drawButterfly(c, r, progress, spin, reveal, accent, dark)
-                    AuroraBackgroundPrefs.SPLASH_PRISM -> drawPrism(c, r, spin, cycle, pulse, reveal, accent)
-                    AuroraBackgroundPrefs.SPLASH_TIDE -> drawTide(c, r, spin, cycle, pulse, reveal, accent)
-                    AuroraBackgroundPrefs.SPLASH_BLOOM -> drawBloom(c, r, spin, cycle, pulse, reveal, accent)
-                    else -> drawRings(c, r, spin, cycle, pulse, reveal, accent)
+                    AuroraBackgroundPrefs.SPLASH_STARWAY -> drawStarway(c, r, s, cy, pu, rv, accent)
+                    AuroraBackgroundPrefs.SPLASH_PULSE -> drawPulse(c, r, cy, pu, rv, accent)
+                    AuroraBackgroundPrefs.SPLASH_VORTEX -> drawVortex(c, r, s, cy, pu, rv, accent)
+                    AuroraBackgroundPrefs.SPLASH_GRID -> drawGrid(c, r, s, cy, rv, accent)
+                    AuroraBackgroundPrefs.SPLASH_ORBIT -> drawOrbit(c, r, s, cy, pu, rv, accent)
+                    AuroraBackgroundPrefs.SPLASH_BUTTERFLY -> drawButterfly(c, r, pg, s, rv, accent, dark)
+                    AuroraBackgroundPrefs.SPLASH_PRISM -> drawPrism(c, r, s, cy, pu, rv, accent)
+                    AuroraBackgroundPrefs.SPLASH_TIDE -> drawTide(c, r, s, cy, pu, rv, accent)
+                    AuroraBackgroundPrefs.SPLASH_BLOOM -> drawBloom(c, r, s, cy, pu, rv, accent)
+                    else -> drawRings(c, r, s, cy, pu, rv, accent)
                 }
-                drawProgressBar(progress, reveal, accent, dark)
+                drawProgressBar(pg, rv, accent, dark)
             }
             if (style == AuroraBackgroundPrefs.SPLASH_BUTTERFLY) {
                 SplashFlyInText(replayToken, accent, dark)
