@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -24,6 +25,7 @@ import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.UiMode
 import me.weishu.kernelsu.ui.component.KsuIsValid
 import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
+import me.weishu.kernelsu.ui.component.aurora.liquidGlass
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailCenterObstructionStart
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailTitleAlpha
@@ -38,6 +40,7 @@ import me.weishu.kernelsu.ui.util.overScrollTopAppBar
 import me.weishu.kernelsu.ui.util.rememberBlurBackdrop
 import me.weishu.kernelsu.ui.util.shouldShowSplitPane
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -98,7 +101,9 @@ fun SettingPagerMiuix(
                     Card(
                         modifier = Modifier
                             .padding(top = 12.dp)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .liquidGlass(),
+                        colors = CardDefaults.defaultColors(color = Color.Transparent),
                     ) {
                         SwitchPreference(
                             title = stringResource(id = R.string.settings_check_update),
@@ -119,7 +124,9 @@ fun SettingPagerMiuix(
                     Card(
                         modifier = Modifier
                             .padding(top = 12.dp)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .liquidGlass(),
+                        colors = CardDefaults.defaultColors(color = Color.Transparent),
                     ) {
                         val bgContext = LocalContext.current
                         val bgPicker = rememberLauncherForActivityResult(
@@ -179,7 +186,9 @@ fun SettingPagerMiuix(
                     Card(
                         modifier = Modifier
                             .padding(top = 12.dp)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .liquidGlass(),
+                        colors = CardDefaults.defaultColors(color = Color.Transparent),
                     ) {
                         GlassDropdownPreference(
                             backdrop = LocalPageBackdrop.current,
@@ -284,7 +293,9 @@ fun SettingPagerMiuix(
                     Card(
                         modifier = Modifier
                             .padding(top = 12.dp)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .liquidGlass(),
+                        colors = CardDefaults.defaultColors(color = Color.Transparent),
                     ) {
                         GlassDropdownPreference(
                             backdrop = LocalPageBackdrop.current,
@@ -313,7 +324,9 @@ fun SettingPagerMiuix(
                         Card(
                             modifier = Modifier
                                 .padding(top = 12.dp)
-                                .fillMaxWidth(),
+                                .fillMaxWidth()
+                                .liquidGlass(),
+                            colors = CardDefaults.defaultColors(color = Color.Transparent),
                         ) {
                             val profileTemplate = stringResource(id = R.string.settings_profile_template)
                             ArrowPreference(
@@ -328,7 +341,9 @@ fun SettingPagerMiuix(
                         Card(
                             modifier = Modifier
                                 .padding(top = 12.dp)
-                                .fillMaxWidth(),
+                                .fillMaxWidth()
+                                .liquidGlass(),
+                            colors = CardDefaults.defaultColors(color = Color.Transparent),
                         ) {
                             val suCompatModeItems = listOf(
                                 stringResource(id = R.string.settings_mode_enable_by_default),
@@ -433,7 +448,9 @@ fun SettingPagerMiuix(
                         Card(
                             modifier = Modifier
                                 .padding(top = 12.dp)
-                                .fillMaxWidth(),
+                                .fillMaxWidth()
+                                .liquidGlass(),
+                            colors = CardDefaults.defaultColors(color = Color.Transparent),
                         ) {
                             SwitchPreference(
                                 title = stringResource(id = R.string.settings_umount_modules_default),
@@ -462,7 +479,9 @@ fun SettingPagerMiuix(
                         Card(
                             modifier = Modifier
                                 .padding(top = 12.dp)
-                                .fillMaxWidth(),
+                                .fillMaxWidth()
+                                .liquidGlass(),
+                            colors = CardDefaults.defaultColors(color = Color.Transparent),
                         ) {
                             val uninstall = stringResource(id = R.string.settings_uninstall)
                             ArrowPreference(
@@ -480,7 +499,9 @@ fun SettingPagerMiuix(
                     Card(
                         modifier = Modifier
                             .padding(vertical = 12.dp)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .liquidGlass(),
+                        colors = CardDefaults.defaultColors(color = Color.Transparent),
                     ) {
                         ArrowPreference(
                             title = stringResource(id = R.string.send_log),
