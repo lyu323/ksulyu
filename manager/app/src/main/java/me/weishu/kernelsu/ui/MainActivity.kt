@@ -68,7 +68,11 @@ import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.aurora.AuroraPageBackdrop
+import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
+import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
+import me.weishu.kernelsu.ui.component.aurora.ClassicMainFrame
+import me.weishu.kernelsu.ui.component.aurora.NativeMainFrame
 import me.weishu.kernelsu.ui.component.aurora.AuroraSplashOverlay
 import me.weishu.kernelsu.ui.component.bottombar.BottomBar
 import me.weishu.kernelsu.ui.component.bottombar.MainPagerState
@@ -152,6 +156,13 @@ class MainActivity : ComponentActivity() {
         if (isManager && Natives.kernelUAPIVersion == Natives.managerUAPIVersion) install()
 
         if (savedInstanceState == null) intent?.let { intentChannel.trySend(it) }
+
+        // 本次大版本首次启动展示一次蝴蝶动画，之后仍按用户自己的「启动动画」偏好。
+        val introPrefs = getSharedPreferences("settings", MODE_PRIVATE)
+        if (!introPrefs.getBoolean("aurora_butterfly_intro_13", false)) {
+            introPrefs.edit().putBoolean("aurora_butterfly_intro_13", true).apply()
+            AuroraSplashController.showOnce(AuroraBackgroundPrefs.SPLASH_BUTTERFLY)
+        }
 
         setContent {
             val viewModel = viewModel<MainActivityViewModel>()
@@ -310,7 +321,13 @@ class MainActivity : ComponentActivity() {
                             navDisplay()
                         }
 
-                        UiMode.Miuix -> {
+                        UiMode.Miuix -> if (AuroraUiStyle.isClassic) {
+                            // 经典界面脱离 Miuix 玻璃宿主，框架完全由 ClassicMainFrame 接管。
+                            CompositionLocalProvider(LocalPageBackdrop provides null) {
+                                IntentDispatcher(intentChannel = intentChannel)
+                                GlassMenuHost { navDisplay() }
+                            }
+                        } else {
                             val pageBackdrop = rememberBlurBackdrop(uiState.enableBlur)
                             Scaffold {
                                 CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
@@ -469,13 +486,13 @@ fun MainScreen(
                             pagerState = mainPagerState.pagerState,
                             flingBehavior = pagerFlingBehavior,
                             mode = pagerMode,
-                            enabled = userScrollEnabled,
+                            enabled = userScrollEnabled && !AuroraUiStyle.isNewFrame,
                         )
                         .then(if (enableFloatingBottomBar && isRuntimeShaderSupported()) Modifier.layerBackdrop(backdrop) else Modifier),
                     state = mainPagerState.pagerState,
                     beyondViewportPageCount = if (contentReady) 3 else 0,
                     overscrollEffect = null,
-                    userScrollEnabled = userScrollEnabled && !interceptPagerGestures,
+                    userScrollEnabled = userScrollEnabled && !interceptPagerGestures && !AuroraUiStyle.isNewFrame,
                     pageNestedScrollConnection = if (interceptPagerGestures) {
                         PagerGestureNestedScrollConnection
                     } else {
@@ -499,7 +516,24 @@ fun MainScreen(
             }
         }
 
-        if (useNavigationRail) {
+        if (AuroraUiStyle.isNewFrame) {
+            val badges = listOf(0, navigationBadge.superuserCount, navigationBadge.moduleEnabledCount, 0)
+            if (AuroraUiStyle.isNative) {
+                NativeMainFrame(
+                    selectedPage = settledPage,
+                    onSelectPage = { mainPagerState.animateToPage(it) },
+                    badges = badges,
+                    content = pagerContent,
+                )
+            } else {
+                ClassicMainFrame(
+                    selectedPage = settledPage,
+                    onSelectPage = { mainPagerState.animateToPage(it) },
+                    badges = badges,
+                    content = pagerContent,
+                )
+            }
+        } else if (useNavigationRail) {
             val startInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Start)
             val navBarBottomPadding = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
