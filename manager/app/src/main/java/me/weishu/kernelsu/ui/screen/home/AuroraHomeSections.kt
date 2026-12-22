@@ -726,3 +726,79 @@ fun AuroraSignatureCard(state: HomeUiState, actions: HomeActions) {
         }
     }
 }
+
+
+/** 更多功能：更新检查、证书复制、常用页面与官方入口。 */
+@Composable
+fun AuroraExtrasCard(actions: HomeActions) {
+    val context = LocalContext.current
+    val copied = stringResource(R.string.aurora_extras_copied)
+    AuroraGlassCard(contentPadding = 8.dp) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                text = stringResource(R.string.aurora_extras_title),
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            Text(
+                text = stringResource(R.string.aurora_extras_subtitle),
+                fontSize = 12.sp,
+                color = colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 8.dp),
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.SystemUpdate,
+                title = stringResource(R.string.aurora_extras_check_update),
+                summary = REPO_RELEASES,
+                onClick = actions.onCheckRepoUpdate,
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.Code,
+                title = stringResource(R.string.aurora_extras_copy_cert),
+                summary = "${AURORA_CERT_SHA256.take(16)}…",
+                onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("aurora-cert", AURORA_CERT_SHA256))
+                    Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                },
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.CheckCircleOutline,
+                title = stringResource(R.string.aurora_extras_open_release),
+                summary = REPO_RELEASES,
+                onClick = { actions.onOpenUrl(REPO_RELEASES) },
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.Description,
+                title = stringResource(R.string.aurora_extras_upstream),
+                summary = UPSTREAM_RELEASES,
+                onClick = { actions.onOpenUrl(UPSTREAM_RELEASES) },
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.DesignServices,
+                title = stringResource(R.string.aurora_extras_palette),
+                summary = stringResource(R.string.aurora_extras_palette_summary),
+                onClick = { actions.onNavigate(Route.ColorPalette) },
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.Create,
+                title = stringResource(R.string.aurora_extras_templates),
+                summary = stringResource(R.string.aurora_extras_templates_summary),
+                onClick = { actions.onNavigate(Route.AppProfileTemplate) },
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.ViewCarousel,
+                title = stringResource(R.string.aurora_extras_sulog),
+                summary = stringResource(R.string.aurora_extras_sulog_summary),
+                onClick = { actions.onNavigate(Route.Sulog) },
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.Style,
+                title = stringResource(R.string.aurora_extras_about),
+                summary = stringResource(R.string.aurora_extras_about_summary),
+                onClick = { actions.onNavigate(Route.About) },
+            )
+        }
+    }
+}
