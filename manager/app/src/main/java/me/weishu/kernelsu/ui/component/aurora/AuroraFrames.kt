@@ -1,9 +1,10 @@
 package me.weishu.kernelsu.ui.component.aurora
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +23,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -49,8 +52,66 @@ private fun frameTabs(): List<String> = listOf(
     stringResource(R.string.settings),
 )
 
+private data class FrameColors(
+    val bg: Color, val bar: Color, val card: Color, val border: Color,
+    val inner: Color, val on: Color, val dim: Color, val accent: Color,
+    val shellTop: Float, val shellMid: Float, val shellBottom: Float,
+    val cardAlpha: Float, val barAlpha: Float,
+)
+
+@Composable
+private fun frameColors(): FrameColors {
+    val dark = isInDarkTheme()
+    val accent = AuroraBackgroundPrefs.accentColor()
+    return if (dark) FrameColors(
+        bg = Color(0xFF12171C), bar = Color(0xFF1B2229), card = Color(0xFF171E24),
+        border = Color(0xFF3A4650), inner = Color(0xFF2C3740),
+        on = Color(0xFFEAF1F5), dim = Color(0xFF9AA8B2), accent = accent,
+        shellTop = 0.72f, shellMid = 0.58f, shellBottom = 0.80f,
+        cardAlpha = 0.78f, barAlpha = 0.80f,
+    ) else FrameColors(
+        bg = Color(0xFFF7F9FB), bar = Color.White, card = Color.White,
+        border = Color(0xFFC9D3DB), inner = Color(0xFFE3E8ED),
+        on = Color(0xFF152430), dim = Color(0xFF6C7C88), accent = accent,
+        shellTop = 0.74f, shellMid = 0.58f, shellBottom = 0.84f,
+        cardAlpha = 0.80f, barAlpha = 0.84f,
+    )
+}
+
+/** 全屏壁纸底：框架根统一铺满，页面内不再重复绘制，壁纸覆盖整个屏幕。 */
+@Composable
+private fun FrameWallpaper() {
+    Box(Modifier.fillMaxSize()) {
+        AuroraPageBackdrop(Modifier.matchParentSize())
+        // 柔化遮罩：保证壁纸看得到，但不抢文字
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color(0xFF0B1420).copy(alpha = 0.06f), Color.Transparent)
+                    )
+                )
+        )
+    }
+}
+
+/** 磨砂外壳：半透明渐变 + 高光描边，壁纸从底下透出。 */
+private fun Modifier.frosted(colors: FrameColors, shape: androidx.compose.ui.graphics.Shape? = null): Modifier {
+    val brush = Brush.verticalGradient(
+        listOf(
+            colors.bar.copy(alpha = colors.barAlpha),
+            colors.bar.copy(alpha = colors.barAlpha - 0.14f),
+            colors.bar.copy(alpha = (colors.barAlpha + 0.08f).coerceAtMost(0.94f)),
+        )
+    )
+    return this.background(brush).then(
+        if (shape != null) Modifier.border(1.dp, Color.White.copy(alpha = 0.55f), shape) else Modifier
+    )
+}
+
 /**
- * 原生界面框架：实色 AppBar + 顶部等宽标签栏 + 直角细边框内容分区 + 底部状态条。
+ * 原生界面框架：全屏壁纸 + 顶部磨砂 AppBar + 等宽标签栏 + 细边框内容分区 + 状态条。
  * 与 MIUI（底部悬浮玻璃栏）/ Material（底部胶囊栏）/ 经典（左侧竖排导航）都不同。
  */
 @Composable
@@ -60,131 +121,129 @@ fun NativeMainFrame(
     badges: List<Int>,
     content: @Composable (Dp) -> Unit,
 ) {
-    val dark = isInDarkTheme()
-    val accent = AuroraBackgroundPrefs.accentColor()
-    val bg = if (dark) Color(0xFF12171C) else Color(0xFFF7F9FB)
-    val bar = if (dark) Color(0xFF1B2229) else Color.White
-    val surface = if (dark) Color(0xFF171E24) else Color.White
-    val border = if (dark) Color(0xFF33404A) else Color(0xFFD9E0E6)
-    val on = if (dark) Color(0xFFEAF1F5) else Color(0xFF152430)
-    val dim = if (dark) Color(0xFF8C9AA4) else Color(0xFF7A8894)
+    val c = frameColors()
     val tabs = frameTabs()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(bg)
-            .statusBarsPadding()
-    ) {
-        Row(
+    Box(Modifier.fillMaxSize()) {
+        FrameWallpaper()
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .background(bar)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .fillMaxSize()
+                .statusBarsPadding()
         ) {
-            BasicText(
-                text = "KSUYU",
-                style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = on),
-            )
-            Spacer(Modifier.weight(1f))
-            Canvas(Modifier.size(9.dp)) {
-                drawCircle(accent)
-                drawCircle(Color.White.copy(alpha = 0.7f), radius = 2.dp.toPx())
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .frosted(c)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(
+                    text = "KSUYU",
+                    style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c.on),
+                )
+                Spacer(Modifier.weight(1f))
+                Canvas(Modifier.size(9.dp)) {
+                    drawCircle(c.accent)
+                    drawCircle(Color.White.copy(alpha = 0.7f), radius = 2.dp.toPx())
+                }
+                Spacer(Modifier.width(8.dp))
+                BasicText(
+                    text = "NATIVE FRAME",
+                    style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium, color = c.dim, letterSpacing = 1.2.sp),
+                )
             }
-            Spacer(Modifier.width(8.dp))
-            BasicText(
-                text = "NATIVE FRAME",
-                style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium, color = dim, letterSpacing = 1.2.sp),
-            )
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(border))
-        Row(modifier = Modifier.fillMaxWidth().height(54.dp).background(bar)) {
-            tabs.forEachIndexed { i, label ->
-                val sel = i == selectedPage
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable { onSelectPage(i) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FrameIcon(index = i, tint = if (sel) accent else dim, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        BasicText(
-                            text = label,
-                            style = TextStyle(
-                                fontSize = 12.sp,
-                                fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
-                                color = if (sel) on else dim,
-                            ),
-                        )
-                        val count = badges.getOrElse(i) { 0 }
-                        if (count > 0) {
-                            Spacer(Modifier.width(4.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(accent.copy(alpha = 0.18f))
-                                    .padding(horizontal = 4.dp),
-                            ) {
-                                BasicText(count.toString(), style = TextStyle(fontSize = 9.sp, color = accent))
-                            }
-                        }
-                    }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.75f)))
+            Row(modifier = Modifier.fillMaxWidth().height(54.dp).frosted(c)) {
+                tabs.forEachIndexed { i, label ->
+                    val sel = i == selectedPage
                     Box(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable { onSelectPage(i) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            FrameIcon(index = i, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            BasicText(
+                                text = label,
+                                style = TextStyle(
+                                    fontSize = 12.sp,
+                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (sel) c.on else c.dim,
+                                ),
+                            )
+                            val count = badges.getOrElse(i) { 0 }
+                            if (count > 0) {
+                                Spacer(Modifier.width(4.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(c.accent.copy(alpha = 0.18f))
+                                        .padding(horizontal = 4.dp),
+                                ) {
+                                    BasicText(count.toString(), style = TextStyle(fontSize = 9.sp, color = c.accent))
+                                }
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(
+                                    if (sel) Brush.horizontalGradient(listOf(c.accent, Color(0xFF8E9CFF)))
+                                    else SolidColor(Color.Transparent)
+                                )
+                        )
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 7.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(c.card.copy(alpha = c.cardAlpha))
+                    .border(1.dp, c.border.copy(alpha = 0.85f))
+            ) {
+                Column {
+                    Box(
+                        modifier = Modifier
                             .fillMaxWidth()
                             .height(2.dp)
-                            .background(if (sel) Brush.horizontalGradient(listOf(accent, Color(0xFF8E9CFF))) else SolidColor(Color.Transparent))
+                            .background(Brush.horizontalGradient(listOf(c.accent, Color(0xFF58CDE4), Color(0xFF8E9CFF))))
                     )
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        content(0.dp)
+                    }
                 }
             }
-        }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 7.dp)
-                .background(surface)
-                .border(1.dp, border)
-        ) {
-            Column {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.dp)
-                        .background(Brush.horizontalGradient(listOf(accent, Color(0xFF58CDE4), Color(0xFF8E9CFF))))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(26.dp)
+                    .frosted(c)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(
+                    text = "KSUYU · NATIVE",
+                    style = TextStyle(fontSize = 10.sp, color = c.dim, letterSpacing = 1.sp),
                 )
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    content(0.dp)
-                }
+                Spacer(Modifier.weight(1f))
+                BasicText(text = tabs.getOrElse(selectedPage) { "" }, style = TextStyle(fontSize = 10.sp, color = c.accent))
             }
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(26.dp)
-                .background(bar)
-                .navigationBarsPadding()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(
-                text = "KSUYU · NATIVE",
-                style = TextStyle(fontSize = 10.sp, color = dim, letterSpacing = 1.sp),
-            )
-            Spacer(Modifier.weight(1f))
-            BasicText(text = tabs.getOrElse(selectedPage) { "" }, style = TextStyle(fontSize = 10.sp, color = accent))
         }
     }
 }
 
 /**
- * 经典界面框架：左侧竖排方形导航 + 双层边框实色卡片 + 双线标题带 + 窄状态条。
+ * 经典界面框架：全屏壁纸 + 左侧竖排磨砂导航 + 双层边框实色感卡片 + 双线标题带。
  * 复古仪表盘式结构，与 MIUI 的玻璃卡片、Material 的分段列表在框架层完全分开。
  */
 @Composable
@@ -194,143 +253,145 @@ fun ClassicMainFrame(
     badges: List<Int>,
     content: @Composable (Dp) -> Unit,
 ) {
-    val dark = isInDarkTheme()
-    val accent = AuroraBackgroundPrefs.accentColor()
-    val bg = if (dark) Color(0xFF101418) else Color(0xFFF2F4F6)
-    val rail = if (dark) Color(0xFF191F25) else Color(0xFFE9EDF1)
-    val card = if (dark) Color(0xFF1C2229) else Color.White
-    val border = if (dark) Color(0xFF3A4650) else Color(0xFFC8D0D8)
-    val inner = if (dark) Color(0xFF2C3740) else Color(0xFFE3E8ED)
-    val on = if (dark) Color(0xFFEDF2F6) else Color(0xFF1A232B)
-    val dim = if (dark) Color(0xFF8695A1) else Color(0xFF71808C)
+    val c = frameColors()
     val tabs = frameTabs()
-
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(bg)
-            .statusBarsPadding()
-    ) {
-        Column(
+    Box(Modifier.fillMaxSize()) {
+        FrameWallpaper()
+        Row(
             modifier = Modifier
-                .width(74.dp)
-                .fillMaxHeight()
-                .background(rail)
-                .border(androidx.compose.foundation.BorderStroke(1.dp, border))
+                .fillMaxSize()
+                .statusBarsPadding()
         ) {
-            Box(modifier = Modifier.fillMaxWidth().height(70.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(34.dp)) {
-                    val p = Path().apply {
-                        moveTo(size.width / 2, 0f)
-                        lineTo(size.width, size.height / 2)
-                        lineTo(size.width / 2, size.height)
-                        lineTo(0f, size.height / 2)
-                        close()
+            Column(
+                modifier = Modifier
+                    .width(74.dp)
+                    .fillMaxHeight()
+                    .frosted(c)
+                    .border(androidx.compose.foundation.BorderStroke(1.dp, c.border.copy(alpha = 0.8f)))
+            ) {
+                Box(modifier = Modifier.fillMaxWidth().height(70.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(34.dp)) {
+                        val p = Path().apply {
+                            moveTo(size.width / 2, 0f)
+                            lineTo(size.width, size.height / 2)
+                            lineTo(size.width / 2, size.height)
+                            lineTo(0f, size.height / 2)
+                            close()
+                        }
+                        drawPath(p, Brush.linearGradient(listOf(c.accent, Color(0xFF8E9CFF))))
+                        drawPath(p, Color.White.copy(alpha = 0.45f), style = Stroke(width = 1.5.dp.toPx()))
                     }
-                    drawPath(p, Brush.linearGradient(listOf(accent, Color(0xFF8E9CFF))))
-                    drawPath(p, Color.White.copy(alpha = 0.45f), style = Stroke(width = 1.5.dp.toPx()))
                 }
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(border))
-            tabs.forEachIndexed { i, label ->
-                val sel = i == selectedPage
-                Row(modifier = Modifier.fillMaxWidth().height(74.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .width(4.dp)
-                            .fillMaxHeight()
-                            .background(if (sel) accent else Color.Transparent)
-                    )
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable { onSelectPage(i) }
-                            .background(if (sel) accent.copy(alpha = 0.10f) else Color.Transparent),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-                    ) {
-                        FrameIcon(index = i, tint = if (sel) accent else dim, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.height(5.dp))
-                        BasicText(
-                            text = label,
-                            style = TextStyle(
-                                fontSize = 10.sp,
-                                fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
-                                color = if (sel) on else dim,
-                            ),
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.7f)))
+                tabs.forEachIndexed { i, label ->
+                    val sel = i == selectedPage
+                    Row(modifier = Modifier.fillMaxWidth().height(74.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .width(4.dp)
+                                .fillMaxHeight()
+                                .background(if (sel) c.accent else Color.Transparent)
                         )
-                        val count = badges.getOrElse(i) { 0 }
-                        if (count > 0) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable { onSelectPage(i) }
+                                .background(if (sel) c.accent.copy(alpha = 0.10f) else Color.Transparent),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            FrameIcon(index = i, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.height(5.dp))
                             BasicText(
-                                text = count.toString(),
-                                style = TextStyle(fontSize = 9.sp, color = accent, fontWeight = FontWeight.Bold),
+                                text = label,
+                                style = TextStyle(
+                                    fontSize = 10.sp,
+                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (sel) c.on else c.dim,
+                                ),
                             )
+                            val count = badges.getOrElse(i) { 0 }
+                            if (count > 0) {
+                                BasicText(
+                                    text = count.toString(),
+                                    style = TextStyle(fontSize = 9.sp, color = c.accent, fontWeight = FontWeight.Bold),
+                                )
+                            }
                         }
                     }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.inner.copy(alpha = 0.65f)))
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(inner))
-            }
-            Spacer(Modifier.weight(1f))
-            BasicText(
-                text = "CLASSIC",
-                style = TextStyle(fontSize = 9.sp, color = dim, letterSpacing = 1.sp),
-                modifier = Modifier.padding(start = 10.dp, bottom = 12.dp),
-            )
-        }
-        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BasicText(
-                    text = tabs.getOrElse(selectedPage) { "" },
-                    style = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, color = on),
-                )
                 Spacer(Modifier.weight(1f))
-                Box(
+                BasicText(
+                    text = "CLASSIC",
+                    style = TextStyle(fontSize = 9.sp, color = c.dim, letterSpacing = 1.sp),
+                    modifier = Modifier.padding(start = 10.dp, bottom = 12.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(accent.copy(alpha = 0.14f))
-                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .frosted(c)
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BasicText(
-                        text = "KSUYU",
-                        style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = accent, letterSpacing = 1.sp),
+                        text = tabs.getOrElse(selectedPage) { "" },
+                        style = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, color = c.on),
                     )
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(c.accent.copy(alpha = 0.14f))
+                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                    ) {
+                        BasicText(
+                            text = "KSUYU",
+                            style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = c.accent, letterSpacing = 1.sp),
+                        )
+                    }
                 }
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(border))
-            Box(Modifier.fillMaxWidth().height(3.dp).background(accent.copy(alpha = 0.35f)))
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(start = 7.dp, end = 9.dp, top = 8.dp, bottom = 6.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(card)
-                    .border(1.dp, border, RoundedCornerShape(8.dp))
-            ) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.8f)))
+                Box(Modifier.fillMaxWidth().height(3.dp).background(c.accent.copy(alpha = 0.35f)))
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(4.dp)
-                        .border(1.dp, inner, RoundedCornerShape(5.dp))
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(start = 7.dp, end = 9.dp, top = 8.dp, bottom = 6.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    c.card.copy(alpha = c.cardAlpha + 0.08f),
+                                    c.card.copy(alpha = c.cardAlpha),
+                                    c.card.copy(alpha = (c.cardAlpha + 0.10f).coerceAtMost(0.94f)),
+                                )
+                            )
+                        )
+                        .border(1.dp, c.border.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
                 ) {
-                    content(0.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(4.dp)
+                            .border(1.dp, c.inner.copy(alpha = 0.8f), RoundedCornerShape(5.dp))
+                    ) {
+                        content(0.dp)
+                    }
                 }
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(22.dp)
-                    .background(rail)
-                    .navigationBarsPadding()
-            ) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(border))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(22.dp)
+                        .frosted(c)
+                        .navigationBarsPadding()
+                ) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.8f)))
+                }
             }
         }
     }
@@ -381,7 +442,7 @@ private fun FrameIcon(index: Int, tint: Color, modifier: Modifier = Modifier) {
                         color = tint,
                         topLeft = Offset(x, y),
                         size = Size(s, s),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.07f),
+                        cornerRadius = CornerRadius(w * 0.07f),
                         style = stroke,
                     )
                 }
@@ -391,11 +452,11 @@ private fun FrameIcon(index: Int, tint: Color, modifier: Modifier = Modifier) {
                 drawCircle(tint, radius = w * 0.10f, center = Offset(w / 2, h / 2), style = stroke)
                 for (i in 0 until 8) {
                     val a = Math.toRadians((i * 45.0)).toFloat()
-                    val c = Offset(w / 2, h / 2)
+                    val cc = Offset(w / 2, h / 2)
                     drawLine(
                         tint,
-                        start = Offset(c.x + kotlin.math.cos(a) * w * 0.31f, c.y + kotlin.math.sin(a) * w * 0.31f),
-                        end = Offset(c.x + kotlin.math.cos(a) * w * 0.43f, c.y + kotlin.math.sin(a) * w * 0.43f),
+                        start = Offset(cc.x + kotlin.math.cos(a) * w * 0.31f, cc.y + kotlin.math.sin(a) * w * 0.31f),
+                        end = Offset(cc.x + kotlin.math.cos(a) * w * 0.43f, cc.y + kotlin.math.sin(a) * w * 0.43f),
                         strokeWidth = stroke.width,
                     )
                 }
