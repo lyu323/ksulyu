@@ -256,3 +256,40 @@ key 不一致 → 每次冷启动都 `showOnce(SPLASH_BUTTERFLY)` 强制覆盖�
 ### ④ 框架小修
 
 两套框架内容区传 `6.dp` 底部余量，避免列表最后一项被底部状态条裁掉。
+
+
+## v3.3.2-aurora.16 · 字重叠修复 + 蝴蝶设为默认并继续优化
+
+**① 关于页 / 更多功能页字重叠**
+截图里 About 页（图标 + KSUYU + 版本）与下层「更多功能」列表（模块仓库、SU 日志、
+外观主题、Aurora 诊断增强…）以及「在 GitHub 查看源码 / Telegram / QQ 频道」三行互相透出，
+三层文字叠在一起。根因有两处：
+
+- `MiuixTheme.kt` 里经典界面把 `colorScheme.background` 改成了 alpha 0.30/0.36 的半透明
+  全局背景（aurora.14 为"让壁纸透出"而改）。壁纸其实由框架根层 `AuroraPageBackdrop`
+  与 `AuroraBackdrop` 自己绘制，不需要把主题背景变透明；透明后 NavDisplay 前后两页
+  叠加时下层页面文字就穿了上来。现 background 改回实色、surface 提到 0.94。
+- `NavDisplay` 转场/叠加时二级页面自身也是半透明玻璃。现给所有非 Main 的 entry
+  （About / Sulog / ColorPalette / AppProfileTemplate / TemplateEditor / AppProfile /
+  ModuleRepo / ModuleRepoDetail / Install / Flash / ExecuteModuleAction / ScriptRun）
+  统一包一层**不透明页面背板** `opaquePage`，下层 Main 页文字不再透出；Main 页本身
+  仍保留整屏 Aurora 壁纸，不受影响。
+- `AboutMiuix` 的链接卡片在不开启动态模糊时改用实色容器，三行文案清晰不叠字。
+- 顺带清掉了已无必要的"首启强制蝴蝶" intro 逻辑与 `AuroraSplashController` 引用。
+
+**② 蝴蝶设为默认启动动画**
+`AuroraBackgroundPrefs` 中 `KEY_SPLASH` 默认值由 `SPLASH_RINGS` 改为
+`SPLASH_BUTTERFLY`（6），并做一次性迁移 `splash_default_butterfly_v16`：
+已经存过旧偏好的覆盖安装用户也会切到蝴蝶，之后仍然完全跟随设置页的选择，
+外观方案一键套用也照常能改。
+
+**③ 蝴蝶动画继续优化**
+- **破茧**：起飞前 26% 进度里，左下光茧同心环随进度消散，同时 18 片鳞光向外炸开。
+- **抵达光门**：进度过 76% 后，右上自由光门爆出 16 道放射星芒，随抵达渐强。
+- **蝶影**：蝴蝶下方新增柔和椭圆投影，增强 3D 贴光飞行感。
+- **相伴小蝶**：主蝶飞过 16% 后，一只缩小到 0.62×、略滞后略偏下、拍翅相位错开
+  1.8 弧度的小蝴蝶一起飞向自由。
+- **翅膀发光轮廓**：四片翅膀先画 6dp 白色柔光描边，再填渐变，最后 1.6dp 亮边，
+  浅色/深色背景都看得清轮廓。
+- 拍翅下限由 0.20 提到 0.44，翅膀不再窄到瞬间"消失"；飞入文字下方新增
+  96dp 渐变发光细线，与 `FLY TO FREEDOM` 一起淡入。
