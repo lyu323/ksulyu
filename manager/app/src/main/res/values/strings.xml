@@ -427,7 +427,7 @@
     <string name="aurora_check_result_latest">This repository has no newer release</string>
     <string name="aurora_check_result_new">New release found: %1$d</string>
     <string name="aurora_check_result_failed">Update check failed · try again later</string>
-    <string name="aurora_sign_title">Signing & overwrite updates</string>
+    <string name="aurora_sign_title">Signing &amp; overwrite updates</string>
     <string name="aurora_sign_subtitle">Certificate identity, same-version reinstall and conflict troubleshooting</string>
     <string name="aurora_sign_matched">Aurora fixed certificate · direct overwrite allowed</string>
     <string name="aurora_sign_mismatch">Different certificate · uninstall the old same-package app once</string>
