@@ -36,19 +36,26 @@
 > Aurora 证书，完整方案需要签名匹配的内核或 LKM。真机 root / 模块 / 授权尚未验证。
 
 
+## 装不上？先看这里
+
+vivo 报「软件包与现有软件包存在冲突 / 开发者签名有异常」= 设备上还有**不同证书**
+的同包名应用。卸载一次后安装本固定证书版，之后所有 Aurora 版本可直接覆盖更新；
+同版本重装用 `adb install -r` 即可。详见 [SIGNATURE_AND_UPDATE.md](SIGNATURE_AND_UPDATE.md)
+与 `scripts/check_signing_compat.py`。
+
 ## 本版更新（正式版 v3.3.2-aurora.3）
 
 - 完整上游 v3.3.2 管理器代码 + 图4 的 Aurora 极光玻璃 UI 与「Aurora Core」图标，三 ABI。
 - 修掉「已安装相同版本」：versionCode 由 30000 升到 30044，版本号按提交数生成。
 - 修掉「官方管理器显示超级用户、Aurora 不显示」：根因是内核按 `EXPECTED_HASH` 校验证书，
-  见 [AURORA_CERT.md](AURORA_CERT.md)；本版 APK 与 LKM 使用同一固定证书哈希。
+  见 [AURORA_CERT.md](AURORA_CERT.md) · [SIGNATURE_AND_UPDATE.md](SIGNATURE_AND_UPDATE.md)；本版 APK 与 LKM 使用同一固定证书哈希。
 
 ### 上一轮（Aurora Core 图标版）
 
 - 全新「Aurora Core」自适应图标（预览见 Release 资产的 `Aurora_Core_Icon_Preview.png`）。
 - 修掉「发现新版本：32767，点击升级」误报：那是上游 `KernelSU_v3.3.2_32767-release.apk`
   的官方版本号，不是 Aurora 更新；现在更新检查指向本仓库 Release。
-- 与上游的完整差异、已保留功能与尚未纳入项见 [AURORA_GAP.md](AURORA_GAP.md) · [AURORA_CERT.md](AURORA_CERT.md)。
+- 与上游的完整差异、已保留功能与尚未纳入项见 [AURORA_GAP.md](AURORA_GAP.md) · [AURORA_CERT.md](AURORA_CERT.md) · [SIGNATURE_AND_UPDATE.md](SIGNATURE_AND_UPDATE.md)。
 - 本版证书变更：安装前需先卸载同包名管理器。
 
 ## 仓库与发布链
