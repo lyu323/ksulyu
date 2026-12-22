@@ -68,13 +68,13 @@ private fun frameColors(): FrameColors {
         border = Color(0xFF3A4650), inner = Color(0xFF2C3740),
         on = Color(0xFFEAF1F5), dim = Color(0xFF9AA8B2), accent = accent,
         shellTop = 0.72f, shellMid = 0.58f, shellBottom = 0.80f,
-        cardAlpha = 0.78f, barAlpha = 0.80f,
+        cardAlpha = 0.30f, barAlpha = 0.52f,
     ) else FrameColors(
         bg = Color(0xFFF7F9FB), bar = Color.White, card = Color.White,
         border = Color(0xFFC9D3DB), inner = Color(0xFFE3E8ED),
         on = Color(0xFF152430), dim = Color(0xFF6C7C88), accent = accent,
         shellTop = 0.74f, shellMid = 0.58f, shellBottom = 0.84f,
-        cardAlpha = 0.80f, barAlpha = 0.84f,
+        cardAlpha = 0.32f, barAlpha = 0.56f,
     )
 }
 
@@ -89,7 +89,7 @@ private fun FrameWallpaper() {
                 .matchParentSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, Color(0xFF0B1420).copy(alpha = 0.06f), Color.Transparent)
+                        listOf(Color.Transparent, Color(0xFF0B1420).copy(alpha = 0.025f), Color.Transparent)
                     )
                 )
         )
