@@ -140,6 +140,7 @@ fun SettingPagerMaterial(
                                 stringResource(id = R.string.aurora_style_classic),
                                 stringResource(id = R.string.aurora_style_glass),
                                 stringResource(id = R.string.aurora_style_cinema),
+                                stringResource(id = R.string.aurora_style_compact),
 
                             ),
                             selectedIndex = uiState.uiStyle,
