@@ -59,7 +59,9 @@ data class HomeUiState(
         get() = isManager && !isManagerPrBuild && isKernelPrBuild
 
     val hasUpdate: Boolean
-        get() = latestVersionInfo.versionCode > currentManagerVersionCode
+        get() = latestVersionInfo.versionCode > currentManagerVersionCode &&
+                latestVersionInfo.versionName.isNotEmpty() &&
+                latestVersionInfo.versionName != systemInfo.managerVersion.substringBefore(" (")
 }
 
 @Immutable
