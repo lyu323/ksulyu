@@ -451,6 +451,9 @@
     <string name="aurora_bg_style_amber">Amber sunset</string>
     <string name="aurora_bg_style_night">Polar night</string>
     <string name="aurora_bg_style_lime">Lime mist</string>
+    <string name="aurora_bg_style_rose">Rose dusk</string>
+    <string name="aurora_bg_style_glacier">Glacier cyan</string>
+    <string name="aurora_bg_style_mist">Mist grey</string>
     <string name="aurora_glass_title">Glass intensity</string>
     <string name="aurora_glass_summary">Card translucency across all pages</string>
     <string name="aurora_glass_clear">Crystal clear</string>
@@ -491,6 +494,8 @@
     <string name="aurora_preset_night">Polar night crystal</string>
     <string name="aurora_preset_amber">Amber standard</string>
     <string name="aurora_preset_custom">Custom</string>
+    <string name="aurora_preset_rose">Rose bloom</string>
+    <string name="aurora_preset_glacier">Glacier tide</string>
     <string name="aurora_splash_preview">Preview launch animation</string>
     <string name="aurora_splash_preview_summary">Replay the selected Aurora splash once</string>
     <string name="aurora_module_overview_title">Module overview</string>
@@ -508,4 +513,7 @@
     <string name="aurora_splash_grid">Neon wave grid</string>
     <string name="aurora_splash_orbit">Orbit rings</string>
     <string name="aurora_splash_butterfly">Butterfly · fly to freedom</string>
+    <string name="aurora_splash_prism">Crystal prism</string>
+    <string name="aurora_splash_tide">Luminous tide</string>
+    <string name="aurora_splash_bloom">Aurora bloom</string>
 </resources>
