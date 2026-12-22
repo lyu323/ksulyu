@@ -60,6 +60,9 @@ fun SettingPager(
         onSetAutoJailbreak = viewModel::setAutoJailbreak,
         onSetUseSoftReboot = viewModel::setUseSoftReboot,
         onOpenAbout = { navigator.push(Route.About) },
+        onSetAuroraBgStyle = viewModel::setAuroraBgStyle,
+        onSetAuroraBgImage = viewModel::setAuroraBgImage,
+        onSetAuroraBgDim = viewModel::setAuroraBgDim,
     )
 
     when (LocalUiMode.current) {
