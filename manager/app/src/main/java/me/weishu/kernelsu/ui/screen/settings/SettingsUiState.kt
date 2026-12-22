@@ -30,6 +30,10 @@ data class SettingsUiState(
     val auroraBgStyle: Int = 0,
     val auroraBgImage: String = "",
     val auroraBgDim: Int = 18,
+    val auroraGlass: Int = 0,
+    val auroraMotion: Boolean = true,
+    val auroraSplash: Int = 0,
+    val auroraAccent: Int = 0,
 
     // Su Compat
     val suCompatStatus: String = "",
@@ -90,4 +94,8 @@ data class SettingsScreenActions(
     val onSetAuroraBgStyle: (Int) -> Unit = {},
     val onSetAuroraBgImage: (String) -> Unit = {},
     val onSetAuroraBgDim: (Int) -> Unit = {},
+    val onSetAuroraGlass: (Int) -> Unit = {},
+    val onSetAuroraMotion: (Boolean) -> Unit = {},
+    val onSetAuroraSplash: (Int) -> Unit = {},
+    val onSetAuroraAccent: (Int) -> Unit = {},
 )
