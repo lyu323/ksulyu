@@ -438,6 +438,7 @@ object AuroraUiStyle {
     const val CLASSIC = 3
     const val GLASS = 4
     const val CINEMA = 5
+    const val COMPACT = 6
 
     private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val state = mutableIntStateOf(
@@ -455,8 +456,9 @@ object AuroraUiStyle {
     val isClassic: Boolean get() = style == CLASSIC
     val isGlass: Boolean get() = style == GLASS
     val isCinema: Boolean get() = style == CINEMA
+    val isCompact: Boolean get() = style == COMPACT
     val isAurora: Boolean get() = style == MIUIX || style == MATERIAL
-    val isNewFrame: Boolean get() = style == NATIVE || style == CLASSIC || style == GLASS || style == CINEMA
+    val isNewFrame: Boolean get() = style == NATIVE || style == CLASSIC || style == GLASS || style == CINEMA || style == COMPACT
     // 原生界面走 Material 标准配色宿主，其余新框架走 Miuix 玻璃宿主。
     val useMiuix: Boolean get() = style != MATERIAL && style != NATIVE
 }
