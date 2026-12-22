@@ -86,6 +86,7 @@ import me.weishu.kernelsu.R
 import me.weishu.kernelsu.data.model.Module
 import me.weishu.kernelsu.data.model.ModuleUpdateInfo
 import me.weishu.kernelsu.data.repository.isSoftRebootPreferred
+import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
 import me.weishu.kernelsu.ui.component.ObserveAsEvents
 import me.weishu.kernelsu.ui.component.ScrollToTopOnChange
 import me.weishu.kernelsu.ui.component.SearchStatus
@@ -247,6 +248,7 @@ fun ModulePagerMiuix(
     val backdrop = rememberBlurBackdrop(enableBlur)
 
     Box(Modifier.fillMaxSize()) {
+        AuroraBackdrop(modifier = Modifier.matchParentSize())
         Scaffold(
             modifier = searchStatus.searchPageModifier(),
             topBar = {
