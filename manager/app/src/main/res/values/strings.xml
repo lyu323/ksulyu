@@ -524,6 +524,7 @@
     <string name="aurora_splash_bloom">Aurora bloom</string>
     <string name="aurora_style_glass">Glass interface</string>
     <string name="aurora_style_cinema">Cinema interface</string>
+    <string name="aurora_style_compact">Compact interface</string>
     <string name="aurora_glass_effect_title">Glass effect theme</string>
     <string name="aurora_glass_effect_summary">Crystal / frosted / liquid / prism glass material</string>
     <string name="aurora_glass_effect_crystal">Crystal clear</string>
