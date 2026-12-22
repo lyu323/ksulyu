@@ -12,7 +12,7 @@ on:
       apk_name:
         description: 'APK 资产名'
         required: true
-        default: 'KernelSU_Aurora_v3.3.2-aurora.9_30127-release.apk'
+        default: 'KernelSU_Aurora_v3.3.2-aurora.10_30154-release.apk'
       lkm_name:
         description: '匹配证书 LKM 资产名'
         required: true
@@ -116,7 +116,7 @@ jobs:
           与 Release 资产逐字节一致，提供不依赖 release-assets CDN 的
           `raw.githubusercontent.com` 下载通道。
 
-          - APK：`KernelSU_Aurora_v3.3.2-aurora.9_30127-release.apk`
+          - APK：`KernelSU_Aurora_v3.3.2-aurora.10_30154-release.apk`
             （versionCode 30154，三 ABI，固定 Aurora 证书签名，Aurora 极光玻璃 UI）
           - 匹配证书 LKM：`lkm-aarch64-android12-5.10_kernelsu.ko`
             （内置 Aurora 证书哈希，供 iQOO Neo8 / android12-5.10 替换「越狱模式」的自定义 LKM）
