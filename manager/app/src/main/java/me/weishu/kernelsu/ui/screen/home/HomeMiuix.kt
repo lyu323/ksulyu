@@ -183,6 +183,7 @@ fun HomePagerMiuix(
                             AuroraExtrasCard(actions = actions)
                             AuroraSectionTitle(title = stringResource(R.string.aurora_features_section))
                             AuroraBuiltinModulesCard(actions = actions)
+                            AuroraLkmAssetsCard(actions = actions)
                             SupportLinks(
                                 onOpenUrl = actions.onOpenUrl,
                                 modifier = Modifier.fillMaxWidth(),
