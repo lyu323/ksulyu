@@ -6,6 +6,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -35,18 +37,31 @@ object AuroraBackgroundPrefs {
     const val STYLE_IMAGE = 4
 
     private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    private val styleState = mutableIntStateOf(prefs.getInt(KEY_STYLE, STYLE_AURORA))
+    private val imageState = mutableStateOf(prefs.getString(KEY_IMAGE, "") ?: "")
+    private val dimState = mutableIntStateOf(prefs.getInt(KEY_DIM, 18))
 
+    /** Compose 可观察：设置页改动后所有页面背景立即重组。 */
     var style: Int
-        get() = prefs.getInt(KEY_STYLE, STYLE_AURORA)
-        set(value) = prefs.edit().putInt(KEY_STYLE, value).apply()
+        get() = styleState.intValue
+        set(value) {
+            styleState.intValue = value
+            prefs.edit().putInt(KEY_STYLE, value).apply()
+        }
 
     var imageUri: String
-        get() = prefs.getString(KEY_IMAGE, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_IMAGE, value).apply()
+        get() = imageState.value
+        set(value) {
+            imageState.value = value
+            prefs.edit().putString(KEY_IMAGE, value).apply()
+        }
 
     var dim: Int
-        get() = prefs.getInt(KEY_DIM, 18)
-        set(value) = prefs.edit().putInt(KEY_DIM, value).apply()
+        get() = dimState.intValue
+        set(value) {
+            dimState.intValue = value
+            prefs.edit().putInt(KEY_DIM, value).apply()
+        }
 }
 
 private data class AuroraPalette(
