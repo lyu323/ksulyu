@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,12 +46,20 @@ private val SplashCyan = Color(0xFF58CDE4)
 private val SplashViolet = Color(0xFF8E9CFF)
 private val SplashPink = Color(0xFFFF8FB1)
 
+/** 允许设置页 / 首页「预览启动动画」随时重播。 */
+object AuroraSplashController {
+    val replay = mutableIntStateOf(0)
+    fun request() { replay.intValue++ }
+}
+
 /** 炫酷启动动画：3 套样式（极光旋环 / 星轨 / 脉冲），带粒子、扫光与进度条。 */
 @Composable
 fun AuroraSplashOverlay() {
     var visible by remember { mutableStateOf(true) }
-    val style = remember { AuroraBackgroundPrefs.splashStyle }
-    LaunchedEffect(Unit) {
+    val replayToken = AuroraSplashController.replay.intValue
+    val style = AuroraBackgroundPrefs.splashStyle
+    LaunchedEffect(replayToken) {
+        visible = true
         delay(1650)
         visible = false
     }
