@@ -52,6 +52,10 @@ class SettingsViewModel(
             val auroraBgStyle = AuroraBackgroundPrefs.style
             val auroraBgImage = AuroraBackgroundPrefs.imageUri
             val auroraBgDim = AuroraBackgroundPrefs.dim
+            val auroraGlass = AuroraBackgroundPrefs.glass
+            val auroraMotion = AuroraBackgroundPrefs.motion
+            val auroraSplash = AuroraBackgroundPrefs.splashStyle
+            val auroraAccent = AuroraBackgroundPrefs.accent
             val isLkmMode = repo.isLkmMode()
 
             // Async loading for natives/features
@@ -118,6 +122,10 @@ class SettingsViewModel(
                     auroraBgStyle = auroraBgStyle,
                     auroraBgImage = auroraBgImage,
                     auroraBgDim = auroraBgDim,
+                    auroraGlass = auroraGlass,
+                    auroraMotion = auroraMotion,
+                    auroraSplash = auroraSplash,
+                    auroraAccent = auroraAccent,
                     suCompatStatus = suCompatStatus,
                     suCompatMode = suCompatMode,
                     isSuEnabled = isSuEnabled,
@@ -165,6 +173,26 @@ class SettingsViewModel(
         val v = value.coerceIn(0, 70)
         AuroraBackgroundPrefs.dim = v
         _uiState.update { it.copy(auroraBgDim = v) }
+    }
+
+    fun setAuroraGlass(value: Int) {
+        AuroraBackgroundPrefs.glass = value
+        _uiState.update { it.copy(auroraGlass = value) }
+    }
+
+    fun setAuroraMotion(value: Boolean) {
+        AuroraBackgroundPrefs.motion = value
+        _uiState.update { it.copy(auroraMotion = value) }
+    }
+
+    fun setAuroraSplash(value: Int) {
+        AuroraBackgroundPrefs.splashStyle = value
+        _uiState.update { it.copy(auroraSplash = value) }
+    }
+
+    fun setAuroraAccent(value: Int) {
+        AuroraBackgroundPrefs.accent = value
+        _uiState.update { it.copy(auroraAccent = value) }
     }
 
     fun setCheckUpdate(enabled: Boolean) {
