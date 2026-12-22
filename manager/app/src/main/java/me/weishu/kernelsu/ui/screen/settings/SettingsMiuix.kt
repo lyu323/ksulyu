@@ -286,6 +286,12 @@ fun SettingPagerMiuix(
                             checked = uiState.auroraMotion,
                             onCheckedChange = actions.onSetAuroraMotion
                         )
+                        SwitchPreference(
+                            title = stringResource(id = R.string.aurora_perf_title),
+                            summary = stringResource(id = R.string.aurora_perf_summary),
+                            checked = uiState.auroraPerfMode,
+                            onCheckedChange = actions.onSetAuroraPerfMode
+                        )
                         ArrowPreference(
                             title = stringResource(id = R.string.aurora_splash_preview),
                             summary = stringResource(id = R.string.aurora_splash_preview_summary),
