@@ -733,3 +733,45 @@ CPU 频率 / CPU 温度 / GPU 频率 / GPU 温度 / 电池温度 / 电池功率 
 - 新增：文字上方随扫光呼吸的渐变光带、扫光加宽到 88dp、进度条接近完成时端点绽放 8 道星芒、日冕衍射冷暖双环（心跳时微错位）、中心空洞三层薄边随心跳偏移 + 两道引力透镜偏心弧、近景灰烬雨末端高光点。
 - 沿用上一版的濒死心跳、吸积盘、破碎镜面、心电基线、故障切片、环绕星尘；逐字动画仍在 `graphicsLayer` 绘制阶段读取，零重组。
 
+
+## v3.3.2-aurora.28 · Shizuku 授权 + 内置无线调试 + 动画/流畅度优化
+
+发布方式：main 源码同步后打 `v3.3.2-aurora.28` 标签，由
+`Aurora Manager Build` 正式链编译、重打包、校验证书并发布 Release。
+
+### ① Shizuku 授权（用于获取温度）
+- 新增 `AuroraShizuku.kt`：`rikka.shizuku.Shizuku` 封装 binder 状态、
+  `checkSelfPermission()` / `requestPermission()`、服务版本与 uid，
+  `exec()` 以 shell(uid 2000) 身份执行命令（13.1.5 的 `newProcess` 为 private，
+  用反射调用官方同一入口，失败静默回退）。
+- `AndroidManifest.xml` 增加 `moe.shizuku.manager.permission.API_V23`
+  与 `rikka.shizuku.ShizukuProvider`（authority `${applicationId}.shizuku`）。
+- 依赖 `dev.rikka.shizuku:api:13.1.5` 与 `provider:13.1.5`。
+
+### ② 内置无线调试
+`AuroraShizukuCard` 显示开发者选项 / 无线调试开关状态与端口，提供：
+请求授权、打开 Shizuku、跳转无线调试设置、经 Shizuku 的
+`settings put global adb_wifi_enabled 1` 一键尝试开启、
+读取 `getprop service.adb.tls.port`、重新采样、展开 5 步配对引导。
+授权用轻量轮询刷新状态，不注册静态 listener，避免泄漏。
+
+### ③ 温度链路
+`AuroraDeviceMonitor.shellBatch` 改为三级兜底：root shell → Shizuku shell → 普通 sh，
+仍是一次命令批量 cat 全部节点、每 3 次采样刷新缓存，1s 主采样不受影响；
+新增 `refreshNow()` 供「重新采样」立即清缓存。
+无 KSU 内核但 Shizuku 已授权时，thermal/GPU/power_supply 节点由 shell 身份补齐。
+
+### ④ 流畅度
+启动动画批量绘制：36 条灰烬雨合并为 3 条 Path + 1 组 drawPoints，
+52 点噪点合并为 3 组 drawPoints，20 个星尘合并为 4 组 drawPoints，
+每帧绘制调用数显著下降；逐字动画继续在 graphicsLayer 绘制阶段读取。
+
+### ⑤ 动画特效
+新增濒死心跳余烬脉冲、血月衍射冷暖弧、从事件视界垂落的「泪痕」渐变细光；
+沿用日冕色散、吸积盘、破碎镜面、心电基线、故障切片、引力涟漪、
+端点星芒与渐变标语。
+
+### 诚实边界
+Shizuku 给的是 shell 权限（uid 2000），不是 root；配对码必须在 Shizuku App 内输入，
+本 App 只能引导与跳转；非 root 启动的 Shizuku 服务每次重启后会停止。
+部分 ROM（MIUI/ColorOS/Flyme）还需开启「USB 调试(安全设置)」或关闭权限监控。
