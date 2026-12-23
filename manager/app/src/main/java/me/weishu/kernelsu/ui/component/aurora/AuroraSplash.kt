@@ -853,7 +853,7 @@ private fun DrawScope.drawButterfly(
         drawButterflyArt(br, accent, reveal, flap)
     }
     // 鳞粉撒落
-    for (i in 0 until (if (perf) 6 else 14)) {
+    for (i in 0 until 14) {
         val q = u - (i + 1) * 0.035f
         if (q <= 0f) continue
         val p = bezier(q)
@@ -1464,7 +1464,7 @@ private fun DrawScope.drawDespair(
     drawPath(shards, SplashCyan.copy(alpha = 0.10f * reveal), style = Stroke(width = 2.4f))
     drawPath(shards, DespairEmber.copy(alpha = 0.32f * reveal), style = Stroke(width = 1f))
     // 下坠碎玻璃：带旋转的 V 形碎片 + 拖尾 + 高光点
-    for (i in 0 until 14) {
+    for (i in 0 until (if (perf) 6 else 14)) {
         val phase = (cycle * 0.7f + i * 0.083f) % 1f
         val ang = Math.toRadians((i * 31f + spin * 0.1f).toDouble())
         val spread = r * (0.18f + (i % 4) * 0.13f)
