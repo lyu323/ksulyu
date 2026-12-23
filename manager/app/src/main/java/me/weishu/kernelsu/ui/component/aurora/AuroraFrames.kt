@@ -72,13 +72,13 @@ private fun frameColors(): FrameColors {
         border = Color(0xFF3A4650), inner = Color(0xFF2C3740),
         on = Color(0xFFEAF1F5), dim = Color(0xFF9AA8B2), accent = accent,
         shellTop = 0.72f, shellMid = 0.58f, shellBottom = 0.80f,
-        cardAlpha = 0.30f * f, barAlpha = 0.52f * f,
+        cardAlpha = 0.24f * f, barAlpha = 0.40f * f,
     ) else FrameColors(
         bg = Color(0xFFF7F9FB), bar = barTint, card = cardTint,
-        border = Color(0xFFC9D3DB), inner = Color(0xFFE3E8ED),
+        border = Color(0xFF7E909E), inner = Color(0xFFA8B6C2),
         on = Color(0xFF152430), dim = Color(0xFF6C7C88), accent = accent,
         shellTop = 0.74f, shellMid = 0.58f, shellBottom = 0.84f,
-        cardAlpha = 0.32f * f, barAlpha = 0.56f * f,
+        cardAlpha = 0.18f * f, barAlpha = 0.30f * f,
     )
 }
 
@@ -114,7 +114,7 @@ private fun Modifier.frosted(colors: FrameColors, shape: androidx.compose.ui.gra
         if (shape != null) Modifier.border(
             1.dp,
             Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.85f), AuroraBackgroundPrefs.accentColor().copy(alpha = 0.45f))
+                listOf(Color.White.copy(alpha = 0.28f), AuroraBackgroundPrefs.accentColor().copy(alpha = 0.30f))
             ),
             shape,
         ) else Modifier
@@ -156,7 +156,7 @@ fun NativeMainFrame(
                 Spacer(Modifier.weight(1f))
                 Canvas(Modifier.size(9.dp)) {
                     drawCircle(c.accent)
-                    drawCircle(Color.White.copy(alpha = 0.7f), radius = 2.dp.toPx())
+                    drawCircle(Color.White.copy(alpha = 0.45f), radius = 2.dp.toPx())
                 }
                 Spacer(Modifier.width(8.dp))
                 BasicText(
@@ -164,7 +164,7 @@ fun NativeMainFrame(
                     style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium, color = c.dim, letterSpacing = 1.2.sp),
                 )
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.75f)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.26f)))
             Row(modifier = Modifier.fillMaxWidth().height(54.dp).frosted(c)) {
                 tabs.forEachIndexed { i, label ->
                     val sel = i == selectedPage
@@ -219,7 +219,7 @@ fun NativeMainFrame(
                     .padding(horizontal = 8.dp, vertical = 7.dp)
                     .clip(RoundedCornerShape(4.dp))
                     .background(c.card.copy(alpha = c.cardAlpha))
-                    .border(1.dp, c.border.copy(alpha = 0.85f))
+                    .border(1.dp, c.border.copy(alpha = 0.30f))
             ) {
                 Column {
                     Box(
@@ -278,7 +278,7 @@ fun ClassicMainFrame(
                     .width(74.dp)
                     .fillMaxHeight()
                     .frosted(c)
-                    .border(androidx.compose.foundation.BorderStroke(1.dp, c.border.copy(alpha = 0.8f)))
+                    .border(androidx.compose.foundation.BorderStroke(1.dp, c.border.copy(alpha = 0.28f)))
             ) {
                 Box(modifier = Modifier.fillMaxWidth().height(70.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(34.dp)) {
@@ -290,10 +290,10 @@ fun ClassicMainFrame(
                             close()
                         }
                         drawPath(p, Brush.linearGradient(listOf(c.accent, Color(0xFF8E9CFF))))
-                        drawPath(p, Color.White.copy(alpha = 0.45f), style = Stroke(width = 1.5.dp.toPx()))
+                        drawPath(p, Color.White.copy(alpha = 0.25f), style = Stroke(width = 1.5.dp.toPx()))
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.7f)))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.24f)))
                 tabs.forEachIndexed { i, label ->
                     val sel = i == selectedPage
                     Row(modifier = Modifier.fillMaxWidth().height(74.dp)) {
@@ -331,7 +331,7 @@ fun ClassicMainFrame(
                             }
                         }
                     }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.inner.copy(alpha = 0.65f)))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.inner.copy(alpha = 0.22f)))
                 }
                 Spacer(Modifier.weight(1f))
                 BasicText(
@@ -366,7 +366,7 @@ fun ClassicMainFrame(
                         )
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.8f)))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.28f)))
                 Box(Modifier.fillMaxWidth().height(3.dp).background(c.accent.copy(alpha = 0.35f)))
                 Box(
                     modifier = Modifier
@@ -383,13 +383,13 @@ fun ClassicMainFrame(
                                 )
                             )
                         )
-                        .border(1.dp, c.border.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
+                        .border(1.dp, c.border.copy(alpha = 0.32f), RoundedCornerShape(8.dp))
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(4.dp)
-                            .border(1.dp, c.inner.copy(alpha = 0.8f), RoundedCornerShape(5.dp))
+                            .border(1.dp, c.inner.copy(alpha = 0.26f), RoundedCornerShape(5.dp))
                     ) {
                         content(6.dp)
                     }
@@ -401,7 +401,7 @@ fun ClassicMainFrame(
                         .frosted(c)
                         .navigationBarsPadding()
                 ) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.8f)))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.28f)))
                 }
             }
         }
@@ -559,7 +559,7 @@ fun GlassMainFrame(
                             )
                         )
                     )
-                    .border(1.dp, Color.White.copy(alpha = 0.60f), RoundedCornerShape(28.dp)),
+                    .border(1.dp, Color.White.copy(alpha = 0.26f), RoundedCornerShape(28.dp)),
             ) {
                 Column {
                     Box(
@@ -569,7 +569,7 @@ fun GlassMainFrame(
                             .height(2.dp)
                             .background(
                                 Brush.horizontalGradient(
-                                    listOf(Color.Transparent, Color.White.copy(alpha = 0.85f), Color.Transparent)
+                                    listOf(Color.Transparent, Color.White.copy(alpha = 0.32f), Color.Transparent)
                                 )
                             )
                     )
