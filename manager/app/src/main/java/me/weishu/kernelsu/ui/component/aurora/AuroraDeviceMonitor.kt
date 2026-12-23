@@ -87,6 +87,13 @@ object AuroraDeviceMonitor {
     private var job: Job? = null
     private var observers = 0
 
+    /** shell 兜底实际读到的节点数（诊断用；0 说明 shell 通道没生效）。 */
+    private val _shellReadCount = MutableStateFlow(0)
+    val shellReadCount: StateFlow<Int> = _shellReadCount.asStateFlow()
+    /** 当前生效的兜底通道：root / Shizuku / 本地 sh。 */
+    private val _shellChannel = MutableStateFlow("—")
+    val shellChannel: StateFlow<String> = _shellChannel.asStateFlow()
+
     @Synchronized
     fun acquire() {
         observers++
@@ -123,34 +130,26 @@ object AuroraDeviceMonitor {
     @Volatile private var shellCache: Map<String, String> = emptyMap()
     private var tick = 0
 
-    private fun shellPaths(): List<String> {
-        val out = mutableListOf<String>()
-        out += thermalZones.map { it.second }
-        for (i in 0 until 12) {
-            out += "/sys/devices/system/cpu/cpu$i/cpufreq/scaling_cur_freq"
-            out += "/sys/devices/system/cpu/cpufreq/policy$i/scaling_cur_freq"
-        }
-        runCatching {
-            File("/sys/class/devfreq").listFiles()?.forEach { out += File(it, "cur_freq").path }
-            File("/sys/class/kgsl").listFiles()?.forEach {
-                out += File(it, "gpuclk").path
-                out += File(it, "devfreq/cur_freq").path
-                out += File(it, "devfreq/max_freq").path
-            }
-            File("/sys/class/power_supply").listFiles()?.forEach {
-                out += File(it, "current_now").path
-                out += File(it, "voltage_now").path
-                out += File(it, "power_now").path
-                out += File(it, "temp").path
-            }
-        }
-        out += listOf(
-            "/sys/kernel/ged/hal/current_frequency", "/sys/kernel/ged/hal/cur_gpu_freq",
-            "/sys/class/devfreq/gpufreq/cur_freq", "/sys/class/devfreq/mali/cur_freq",
-            "/proc/gpufreq/gpufreq_opp_freq", "/sys/class/power_supply/battery/temp",
-        )
-        return out.distinct()
-    }
+    /**
+     * shell 侧通配符发现：App 进程常被 SELinux 挡住 /sys/class 目录列举，
+     * 所以把路径发现交给 shell 用 glob 展开，一次命令同时发现 + 读取全部节点。
+     */
+    private fun shellGlobs(): List<String> = listOf(
+        "/sys/class/thermal/thermal_zone*/type",
+        "/sys/class/thermal/thermal_zone*/temp",
+        "/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq",
+        "/sys/devices/system/cpu/cpufreq/policy*/scaling_cur_freq",
+        "/sys/class/devfreq/*/cur_freq",
+        "/sys/class/kgsl/kgsl-*/gpuclk",
+        "/sys/class/kgsl/kgsl-*/devfreq/cur_freq",
+        "/sys/class/power_supply/*/current_now",
+        "/sys/class/power_supply/*/voltage_now",
+        "/sys/class/power_supply/*/power_now",
+        "/sys/class/power_supply/*/temp",
+        "/sys/kernel/ged/hal/current_frequency",
+        "/sys/kernel/ged/hal/cur_gpu_freq",
+        "/proc/gpufreq/gpufreq_opp_freq",
+    )
 
     /** 把批量 cat 的输出解析成 路径 -> 首行数值。 */
     private fun parseBatch(lines: List<String>): Map<String, String> {
@@ -169,22 +168,45 @@ object AuroraDeviceMonitor {
      * 无 root 但 Shizuku 已授权时，shell 身份可读 thermal_zone 下的 temp、
      * GPU cur_freq 与 power_supply 等被 SELinux 挡住的节点。
      */
-    private fun shellBatch(paths: List<String>): Map<String, String> {
-        if (paths.isEmpty()) return emptyMap()
-        val joined = paths.joinToString(" ") { "'$it'" }
-        val cmd = "for p in $joined; do echo \"@@\$p\"; cat \"\$p\" 2>/dev/null; done"
-        var map = try {
-            parseBatch(getRootShell().newJob().add(cmd).to(ArrayList<String>(), null).exec().out)
-        } catch (_: Throwable) { emptyMap() }
-        // root shell 读不到（无 KSU 内核时 libsu 回退到普通 sh）→ 换 Shizuku 的 shell 身份
-        if (map.size < 3 && AuroraShizuku.permissionGranted()) {
+    /**
+     * 四级兜底：root shell → Shizuku(uid 2000) → 本地 sh → App 直读。
+     * glob 由 shell 展开，因此即使 App 进程无法 listFiles() /sys/class/thermal，
+     * 也能拿到 thermal_zone 下的 temp、type 与 GPU 频率节点，把 CPU/GPU 温度补全。
+     */
+    private fun shellBatch(): Map<String, String> {
+        val globs = shellGlobs().joinToString(" ")
+        // glob 不加引号交给 shell 展开；[ -f ] 过滤不存在节点；只取首行减少输出量
+        val cmd = "for p in $globs; do [ -f \"\$p\" ] || continue; echo \"@@\$p\"; cat \"\$p\" 2>/dev/null | head -n 1; done"
+        val merged = mutableMapOf<String, String>()
+        val channels = mutableListOf<String>()
+        runCatching {
+            val out = getRootShell().newJob().add(cmd).to(ArrayList<String>(), null).exec().out
+            val m = parseBatch(out)
+            if (m.isNotEmpty()) { merged.putAll(m); channels += "root" }
+        }
+        if (AuroraShizuku.permissionGranted()) {
             val out = AuroraShizuku.exec(cmd)
             if (!out.isNullOrBlank()) {
-                val sm = parseBatch(out.lines())
-                if (sm.size > map.size) map = sm
+                val m = parseBatch(out.lines())
+                if (m.isNotEmpty()) {
+                    m.forEach { (k, v) -> merged.putIfAbsent(k, v) }
+                    channels += "Shizuku"
+                }
             }
         }
-        return map
+        if (merged.size < 4) {
+            val out = AuroraWirelessAdb.shell(cmd)
+            if (!out.isNullOrBlank()) {
+                val m = parseBatch(out.lines())
+                if (m.isNotEmpty()) {
+                    m.forEach { (k, v) -> merged.putIfAbsent(k, v) }
+                    channels += "本地 sh"
+                }
+            }
+        }
+        _shellReadCount.value = merged.size
+        _shellChannel.value = channels.distinct().joinToString(" + ").ifBlank { "未取到" }
+        return merged
     }
 
     /** 直读优先，失败时回退 shell 缓存；所有节点读取都走这里。 */
@@ -202,18 +224,36 @@ object AuroraDeviceMonitor {
         }
     }
 
-    private val thermalZones: List<Pair<String, String>> by lazy {
+    /** thermal 区域表：优先用 shell 发现结果，App 直读作为补充，随缓存刷新。 */
+    @Volatile private var thermalZones: List<Pair<String, String>> = emptyList()
+
+    private fun refreshThermalZones(cache: Map<String, String>) {
         val out = mutableListOf<Pair<String, String>>()
+        val seen = mutableSetOf<String>()
+        runCatching {
+            cache.keys
+                .filter { it.startsWith("/sys/class/thermal/thermal_zone") && it.endsWith("/temp") }
+                .sorted()
+                .forEach { p ->
+                    val type = (cache[p.removeSuffix("/temp") + "/type"]
+                        ?: readFirst(p.removeSuffix("/temp") + "/type") ?: "")
+                        .trim().lowercase(Locale.US)
+                    if (seen.add(p)) out += type to p
+                }
+        }
         runCatching {
             File("/sys/class/thermal").listFiles()
                 ?.filter { it.name.startsWith("thermal_zone") }
                 ?.sortedBy { it.name }
                 ?.forEach { z ->
-                    val type = readFirst(File(z, "type").path)?.lowercase(Locale.US) ?: ""
-                    out += type to File(z, "temp").path
+                    val p = File(z, "temp").path
+                    if (seen.add(p)) {
+                        val type = readFirst(File(z, "type").path)?.lowercase(Locale.US) ?: ""
+                        out += type to p
+                    }
                 }
         }
-        out
+        thermalZones = out
     }
 
     private fun zoneTemp(predicate: (String) -> Boolean): Float? {
@@ -266,6 +306,11 @@ object AuroraDeviceMonitor {
                 }
             }
         }
+        // shell 通配符发现的节点：App 进程常常列不出 devfreq / kgsl / GED 目录
+        shellCache.keys.filter { q ->
+            (q.contains("/devfreq/") || q.contains("/kgsl/") || q.contains("/ged/") ||
+                q.contains("gpufreq") || q.endsWith("/gpuclk")) && !q.endsWith("/max_freq")
+        }.forEach { paths += it }
         for (p in paths) {
             val v = num(p) ?: continue
             if (v <= 0f) continue
@@ -338,7 +383,10 @@ object AuroraDeviceMonitor {
 
     private fun readSnapshot(): HardwareSnapshot {
         // 每 3 次采样刷新一次 shell 兜底缓存，中间帧复用，1s 主采样不受 su 启动开销影响
-        if (tick % 3 == 0) shellCache = shellBatch(shellPaths())
+        if (tick % 3 == 0) {
+            shellCache = shellBatch()
+            refreshThermalZones(shellCache)
+        }
         tick++
 
         val cpuTypes = listOf(
