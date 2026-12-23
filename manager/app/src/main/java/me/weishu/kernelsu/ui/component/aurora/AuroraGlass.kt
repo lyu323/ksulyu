@@ -67,19 +67,20 @@ fun AuroraFrostVeil(modifier: Modifier = Modifier) {
             Modifier
                 .matchParentSize()
                 .blur(18.dp)
-                .graphicsLayer { alpha = (0.42f * f).coerceIn(0.20f, 0.48f) }
+                .graphicsLayer { alpha = (0.24f * f).coerceIn(0.14f, 0.30f) }
         )
         }
-        val veil = if (dark) Color(0xFF0B1420) else Color.White
+        // 柔化用中性深色而非纯白：浅色模式不再整体泛白
+        val veil = Color(0xFF0B1420)
         Box(
             Modifier
                 .matchParentSize()
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            veil.copy(alpha = (0.10f * f).coerceAtLeast(0.045f)),
+                            veil.copy(alpha = (0.07f * f).coerceAtLeast(0.030f)),
                             Color.Transparent,
-                            veil.copy(alpha = (0.13f * f).coerceAtLeast(0.055f)),
+                            veil.copy(alpha = (0.09f * f).coerceAtLeast(0.038f)),
                         )
                     )
                 )
@@ -105,7 +106,7 @@ object AuroraGlassDefaults { const val CornerDp = 20 }
 /** 圆角小按钮（执行 / 卸载等）用的玻璃色，带最低不透明度保证可读。 */
 @Composable
 fun auroraGlassChipColor(): Color = auroraLiquidGlassTint(isInDarkTheme()).copy(
-    alpha = (auroraLiquidGlassColor().alpha + 0.12f).coerceAtLeast(0.28f).coerceAtMost(0.82f)
+    alpha = (auroraLiquidGlassColor().alpha + 0.08f).coerceAtLeast(0.18f).coerceAtMost(0.52f)
 )
 
 @Composable
@@ -122,23 +123,24 @@ fun AuroraGlassCard(
     val glass = AuroraBackgroundPrefs.glass
     val useLegacy = AuroraUiStyle.isAurora && AuroraBackgroundPrefs.glassEffect == 0
     val topAlpha = when (glass) {
-        1 -> if (dark) 0.115f else 0.76f
-        2 -> if (dark) 0.16f else 0.86f
-        else -> if (dark) 0.085f else 0.60f
+        1 -> if (dark) 0.10f else 0.30f
+        2 -> if (dark) 0.14f else 0.38f
+        else -> if (dark) 0.075f else 0.22f
     }
     val bottomAlpha = when (glass) {
-        1 -> if (dark) 0.045f else 0.43f
-        2 -> if (dark) 0.07f else 0.60f
-        else -> if (dark) 0.028f else 0.30f
+        1 -> if (dark) 0.035f else 0.16f
+        2 -> if (dark) 0.06f else 0.22f
+        else -> if (dark) 0.025f else 0.12f
     }
     val accent = AuroraBackgroundPrefs.accentColor()
     val f = AuroraBackgroundPrefs.glassAlphaFactor()
     // 玻璃效果主题：水晶 / 雾面 / 液态 / 彩玻。所有界面风格共用，
     // 低遮盖系数让根层自定义背景（含图片）清晰透出，描边保证文字对比。
+    val tint = auroraLiquidGlassTint(dark)
     val container = when (AuroraBackgroundPrefs.glassEffect) {
         1 -> listOf(
-            Color.White.copy(alpha = (((if (dark) 0.20f else 0.50f) * f).coerceAtLeast(0.24f)).coerceAtMost(0.92f)),
-            Color.White.copy(alpha = (((if (dark) 0.12f else 0.34f) * f).coerceAtLeast(0.16f)).coerceAtMost(0.92f)),
+            tint.copy(alpha = (((if (dark) 0.16f else 0.26f) * f).coerceAtLeast(0.14f)).coerceAtMost(0.60f)),
+            tint.copy(alpha = (((if (dark) 0.10f else 0.18f) * f).coerceAtLeast(0.09f)).coerceAtMost(0.60f)),
         )
         2 -> listOf(
             accent.copy(alpha = (0.18f * f).coerceAtMost(0.92f)),
@@ -150,20 +152,21 @@ fun AuroraGlassCard(
             Color(0xFF58CDE4).copy(alpha = (0.12f * f).coerceAtMost(0.92f)),
         )
         else -> listOf(
-            Color.White.copy(alpha = (((if (dark) 0.11f else 0.32f) * f).coerceAtLeast(0.20f)).coerceAtMost(0.92f)),
-            Color.White.copy(alpha = (((if (dark) 0.05f else 0.20f) * f).coerceAtLeast(0.12f)).coerceAtMost(0.92f)),
+            tint.copy(alpha = (((if (dark) 0.09f else 0.22f) * f).coerceAtLeast(0.12f)).coerceAtMost(0.60f)),
+            tint.copy(alpha = (((if (dark) 0.045f else 0.14f) * f).coerceAtLeast(0.08f)).coerceAtMost(0.60f)),
         )
     }
+    // 弱描边：只留一层极淡的中性折射边，不再出现 0.98 的纯白亮框
     val rimColors: List<Color> = if (solid) {
             listOf(
-                (if (dark) Color.White else Color.Black).copy(alpha = 0.22f),
-                (if (dark) Color.White else Color.Black).copy(alpha = 0.10f),
-                accent.copy(alpha = 0.30f),
+                Color(0xFF7C8C98).copy(alpha = 0.18f),
+                Color(0xFF7C8C98).copy(alpha = 0.08f),
+                accent.copy(alpha = 0.28f),
             )
         } else if (dark) {
-            listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.05f), accent.copy(alpha = 0.22f))
+            listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.04f), accent.copy(alpha = 0.20f))
         } else {
-            listOf(Color.White.copy(alpha = 0.98f), Color.White.copy(alpha = 0.30f), accent.copy(alpha = 0.34f))
+            listOf(Color(0xFF5A6B78).copy(alpha = 0.30f), Color(0xFF5A6B78).copy(alpha = 0.10f), accent.copy(alpha = 0.30f))
         }
     val highlight = !AuroraBackgroundPrefs.perfMode
     var base = modifier
@@ -171,7 +174,7 @@ fun AuroraGlassCard(
         .auroraGlassSurface(
             shape = shape,
             highlight = highlight,
-            container = if (useLegacy) listOf(Color.White.copy(alpha = topAlpha), Color.White.copy(alpha = bottomAlpha)) else container,
+            container = if (useLegacy) listOf(tint.copy(alpha = topAlpha), tint.copy(alpha = bottomAlpha)) else container,
             rim = rimColors,
         )
     if (onClick != null) {
@@ -314,7 +317,7 @@ private fun liquidGlassColors(dark: Boolean, accent: Color, effect: Int, f: Floa
         )
         else -> listOf(
             tint.copy(alpha = a.coerceAtMost(0.92f)),
-            Color.White.copy(alpha = (a * 0.55f).coerceAtMost(0.92f)),
+            tint.copy(alpha = (a * 0.40f).coerceAtMost(0.92f)),
             tint.copy(alpha = (a * 0.82f).coerceAtMost(0.92f)),
         )
     }
@@ -339,8 +342,8 @@ fun Modifier.liquidGlass(
         highlight = highlight && !AuroraBackgroundPrefs.perfMode,
         container = colors,
         rim = listOf(
-            Color.White.copy(alpha = if (dark) 0.42f else 0.92f),
-            Color.White.copy(alpha = 0.10f),
+            Color.White.copy(alpha = if (dark) 0.28f else 0.30f),
+            Color.White.copy(alpha = 0.08f),
             accent.copy(alpha = 0.42f),
         ),
     )
@@ -368,14 +371,14 @@ fun Modifier.auroraGlassSurface(
             val fill = Brush.linearGradient(container)
             val rimBrush = Brush.linearGradient(rim)
             val topLight = Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = if (dark) 0.10f else 0.26f), Color.Transparent, Color.Transparent),
+                listOf(Color.White.copy(alpha = if (dark) 0.07f else 0.10f), Color.Transparent, Color.Transparent),
                 startY = 0f, endY = 90.dp.toPx(),
             )
             val topLine = Brush.horizontalGradient(
-                listOf(Color.Transparent, Color.White.copy(alpha = if (dark) 0.50f else 0.95f), Color.Transparent)
+                listOf(Color.Transparent, Color.White.copy(alpha = if (dark) 0.30f else 0.35f), Color.Transparent)
             )
             val bottomLine = Brush.horizontalGradient(
-                listOf(Color.Transparent, AuroraBackgroundPrefs.accentColor().copy(alpha = if (dark) 0.42f else 0.55f), Color.Transparent)
+                listOf(Color.Transparent, AuroraBackgroundPrefs.accentColor().copy(alpha = if (dark) 0.30f else 0.35f), Color.Transparent)
             )
             val w = size.width
             val h = size.height
