@@ -47,16 +47,17 @@ fun MaterialKernelSUTheme(
     val containerAlpha = AuroraBackgroundPrefs.containerAlpha()
     val nf = AuroraBackgroundPrefs.themeAlphaFactor()
     val auroraScheme = animatedColorScheme.copy(
-        background = auroraSurface,
-        surface = auroraSurface,
-        surfaceContainerLowest = auroraSurface.copy(alpha = (containerAlpha + 0.14f).coerceAtMost(0.95f)),
-        surfaceContainerLow = auroraSurface.copy(alpha = (containerAlpha + 0.08f).coerceAtMost(0.92f)),
+        // 背景必须透明：壁纸由根层绘制，实色 background 会把自定义图片整片盖住
+        background = Color.Transparent,
+        surface = auroraSurface.copy(alpha = (containerAlpha * 0.72f).coerceAtMost(0.72f)),
+        surfaceContainerLowest = auroraSurface.copy(alpha = (containerAlpha + 0.12f).coerceAtMost(0.72f)),
+        surfaceContainerLow = auroraSurface.copy(alpha = (containerAlpha + 0.06f).coerceAtMost(0.72f)),
         surfaceContainer = auroraSurface.copy(alpha = containerAlpha),
-        surfaceContainerHigh = auroraSurface.copy(alpha = (containerAlpha + 0.06f).coerceAtMost(0.90f)),
-        surfaceContainerHighest = auroraSurface.copy(alpha = (containerAlpha + 0.14f).coerceAtMost(0.95f)),
-        // 卡片底色跟随玻璃效果主题，不再用纯白：薄薄一层染色玻璃 + 折射感
+        surfaceContainerHigh = auroraSurface.copy(alpha = (containerAlpha + 0.05f).coerceAtMost(0.72f)),
+        surfaceContainerHighest = auroraSurface.copy(alpha = (containerAlpha + 0.12f).coerceAtMost(0.72f)),
+        // 卡片底色跟随玻璃效果主题：薄薄一层染色玻璃，不再加不透明白
         surfaceBright = auroraLiquidGlassTint(darkTheme).copy(
-            alpha = (containerAlpha + 0.16f).coerceAtLeast(0.24f).coerceAtMost(0.82f)
+            alpha = containerAlpha.coerceAtLeast(0.16f).coerceAtMost(0.60f)
         ),
         primary = AuroraBackgroundPrefs.primaryColor(darkTheme),
         secondary = AuroraBackgroundPrefs.accentColor(),
@@ -71,12 +72,12 @@ fun MaterialKernelSUTheme(
             animatedColorScheme.copy(
                 background = Color.Transparent,
                 surface = Color.Transparent,
-                surfaceContainerLowest = nativeSurface.copy(alpha = (0.56f * nf).coerceAtMost(0.92f)),
-                surfaceContainerLow = nativeSurface.copy(alpha = (0.46f * nf).coerceAtMost(0.92f)),
-                surfaceContainer = nativeSurface.copy(alpha = (0.34f * nf).coerceAtMost(0.92f)),
-                surfaceContainerHigh = nativeSurface.copy(alpha = (0.44f * nf).coerceAtMost(0.92f)),
-                surfaceContainerHighest = nativeSurface.copy(alpha = (0.54f * nf).coerceAtMost(0.92f)),
-                surfaceBright = nativeSurface.copy(alpha = (0.50f * nf).coerceAtMost(0.92f)),
+                surfaceContainerLowest = nativeSurface.copy(alpha = (0.38f * nf).coerceAtMost(0.72f)),
+                surfaceContainerLow = nativeSurface.copy(alpha = (0.30f * nf).coerceAtMost(0.72f)),
+                surfaceContainer = nativeSurface.copy(alpha = (0.24f * nf).coerceAtMost(0.72f)),
+                surfaceContainerHigh = nativeSurface.copy(alpha = (0.30f * nf).coerceAtMost(0.72f)),
+                surfaceContainerHighest = nativeSurface.copy(alpha = (0.36f * nf).coerceAtMost(0.72f)),
+                surfaceBright = nativeSurface.copy(alpha = (0.32f * nf).coerceAtMost(0.72f)),
                 primary = AuroraBackgroundPrefs.primaryColor(darkTheme),
             )
         } else auroraScheme,
