@@ -1172,8 +1172,24 @@ private fun DrawScope.drawDespairBackdrop(cycle: Float, spin: Float, reveal: Flo
             )
         }
     }
-    drawPath(veins, DespairEmber.copy(alpha = 0.20f * reveal), style = Stroke(width = 1.1f))
+    drawPath(veins, DespairEmber.copy(alpha = (0.20f + beat * 0.16f) * reveal), style = Stroke(width = 1.1f))
     drawPath(veins, DespairViolet.copy(alpha = 0.10f * reveal), style = Stroke(width = 2.6f))
+    // 顶部渐隐星云带：两条极淡的横向冷雾，让上半屏不再是纯黑
+    for (i in 0 until 2) {
+        val yy = h * (0.08f + i * 0.10f)
+        drawRect(
+            brush = Brush.horizontalGradient(
+                listOf(
+                    Color.Transparent,
+                    DespairViolet.copy(alpha = (0.055f - i * 0.018f) * reveal),
+                    DespairAsh.copy(alpha = (0.030f - i * 0.010f) * reveal),
+                    Color.Transparent,
+                )
+            ),
+            topLeft = Offset(0f, yy),
+            size = Size(w, h * (0.055f + i * 0.02f)),
+        )
+    }
     // 三层景深灰烬雨：近景粗而快、远景细而慢，各自相位循环
     for (i in 0 until 36) {
         val layer = i % 3
@@ -1360,6 +1376,38 @@ private fun DrawScope.drawDespair(
             strokeWidth = 1.4f,
         )
     }
+    // 引力涟漪：3 圈随周期由内向外扩散并淡出，给静止的环一点"活着"的层次
+    for (i in 0 until 3) {
+        val phase = (cycle * 0.75f + i / 3f) % 1f
+        val rad = r * (0.78f + phase * 1.05f)
+        val a = (1f - phase) * (1f - phase) * 0.20f * reveal
+        drawCircle(
+            color = (if (i % 2 == 0) DespairViolet else DespairRed).copy(alpha = a),
+            radius = rad,
+            center = c,
+            style = Stroke(width = 1.2f),
+        )
+    }
+    // 环绕星尘：沿倾斜椭圆轨道缓慢公转的微粒，与吸积盘共用 -17° 倾角
+    for (i in 0 until 20) {
+        val ang = (i * 18f + spin * 0.30f + cycle * 30f) * kotlin.math.PI.toFloat() / 180f
+        val rx = r * (1.70f + (i % 3) * 0.10f)
+        val ry = r * (0.46f + (i % 3) * 0.035f)
+        val dx = kotlin.math.cos(ang) * rx
+        val dy = kotlin.math.sin(ang) * ry
+        val cosT = 0.9563f   // cos(-17°)
+        val sinT = -0.2924f  // sin(-17°)
+        val x = c.x + dx * cosT - dy * sinT
+        val y = c.y + dx * sinT + dy * cosT
+        val tw = 0.5f + 0.5f * sin(cycle * 6.2831853f + i * 1.3f)
+        drawCircle(
+            color = (if (i % 5 == 0) DespairRed else DespairIce).copy(
+                alpha = (0.10f + 0.22f * tw) * reveal
+            ),
+            radius = (0.8f + (i % 3) * 0.35f).dp.toPx(),
+            center = Offset(x, y),
+        )
+    }
     // 吞噬空洞：黑圆 + 三层递减薄边（伪 bloom）
     drawCircle(
         brush = Brush.radialGradient(
@@ -1459,10 +1507,24 @@ private fun DrawScope.drawDespairProgressBar(progress: Float, reveal: Float) {
         cornerRadius = CornerRadius(barH),
         alpha = 0.95f * reveal,
     )
+    val tip = Offset(left + barW * p, top + barH / 2f)
+    val halo = 0.5f + 0.5f * sin(progress * 6.2831853f * 3f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(DespairRed.copy(alpha = (0.30f + 0.20f * halo) * reveal), Color.Transparent),
+            center = tip, radius = barH * 4.2f,
+        ),
+        center = tip, radius = barH * 4.2f,
+    )
     drawCircle(
         color = DespairRed.copy(alpha = 0.70f * reveal),
         radius = barH * 1.7f,
-        center = Offset(left + barW * p, top + barH / 2f),
+        center = tip,
+    )
+    drawCircle(
+        color = DespairIce.copy(alpha = 0.55f * reveal),
+        radius = barH * 0.65f,
+        center = tip,
     )
 }
 
@@ -1472,11 +1534,14 @@ private fun DespairLine(shown: Boolean, glow: Brush, accent: Color, perf: Boolea
     val chars = "到底都绝望才会打开KSUYU".toCharArray()
     Row {
         chars.forEachIndexed { idx, ch ->
-            val t by animateFloatAsState(
+            // 关键：把 State 本身传进 graphicsLayer，在绘制阶段读取。
+            // 旧写法用 by 在组合阶段解包 Float，13 字 × 主行/倒影 = 26 次每帧重组，
+            // 启动动画期间明显掉帧；现在只失效 layer，零重组、帧由合成器承载。
+            val t = animateFloatAsState(
                 targetValue = if (shown) 1f else 0f,
                 animationSpec = tween(
-                    if (perf) 300 else 480,
-                    delayMillis = (if (perf) 20 else 46) * idx,
+                    if (perf) 300 else 420,
+                    delayMillis = (if (perf) 20 else 38) * idx,
                     easing = FastOutSlowInEasing,
                 ),
                 label = "despair-char-$idx",
@@ -1484,9 +1549,10 @@ private fun DespairLine(shown: Boolean, glow: Brush, accent: Color, perf: Boolea
             BasicText(
                 text = ch.toString(),
                 modifier = Modifier.graphicsLayer {
-                    alpha = t
-                    translationY = (1f - t) * 22f
-                    scaleX = 0.84f + 0.16f * t
+                    val v = t.value
+                    alpha = v
+                    translationY = (1f - v) * 14f
+                    scaleX = 0.90f + 0.10f * v
                     scaleY = scaleX
                 },
                 style = TextStyle(
@@ -1554,7 +1620,7 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
                 )
             }
             // 倒影：同一行翻转压扁，像沉进水里的字
-            Box(modifier = Modifier.graphicsLayer { scaleY = -0.42f; alpha = 0.14f }) {
+            Box(modifier = Modifier.graphicsLayer { scaleY = -0.34f; alpha = 0.10f }) {
                 DespairLine(shown, glow, accent, perf)
             }
             Spacer(Modifier.height(10.dp))
