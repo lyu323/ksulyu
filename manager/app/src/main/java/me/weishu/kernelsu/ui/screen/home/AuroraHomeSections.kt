@@ -940,23 +940,25 @@ private fun AuroraKmiChip(
 /** 首页顶部「实时硬件监控」：CPU/GPU 频率与温度、电池温度与功率、整机温度。 */
 @Composable
 fun AuroraHardwareMonitorCard(active: Boolean = true) {
-    // 引用计数采样：只在首页可见时读 sysfs，切页/退后台立即停，不拖慢滚动
+    // 引用计数采样：只在首页**当前可见**时读 sysfs，切页/退后台立即停，不拖慢滚动
     DisposableEffect(active) {
         if (active) AuroraDeviceMonitor.acquire()
         onDispose { if (active) AuroraDeviceMonitor.release() }
     }
     val snap by AuroraDeviceMonitor.snapshot.collectAsState()
-    val labels = listOf(
-        stringResource(R.string.aurora_hw_cpu_freq),
-        stringResource(R.string.aurora_hw_cpu_temp),
-        stringResource(R.string.aurora_hw_gpu_freq),
-        stringResource(R.string.aurora_hw_gpu_temp),
-        stringResource(R.string.aurora_hw_batt_temp),
-        stringResource(R.string.aurora_hw_batt_power),
-        stringResource(R.string.aurora_hw_device_temp),
-        stringResource(R.string.aurora_hw_live),
-    )
-    AuroraGlassCard(cornerRadius = 24.dp, contentPadding = 14.dp) {
+    val context = LocalContext.current
+    // 数组资源只取一次：1s 重组不再重复执行 13 次 stringResource
+    val labels = remember { context.resources.getStringArray(R.array.aurora_hw_labels) }
+    val extraLabels = remember { context.resources.getStringArray(R.array.aurora_hw_extra_labels) }
+    val values = snap.values()
+    val extras = snap.extras()
+    var expanded by remember { mutableStateOf(false) }
+
+    AuroraGlassCard(
+        onClick = { expanded = !expanded },
+        cornerRadius = 24.dp,
+        contentPadding = 14.dp,
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -995,26 +997,63 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
-                                text = labels[idx],
+                                text = labels.getOrElse(idx) { "" },
                                 fontSize = 10.sp,
                                 maxLines = 1,
                                 color = colorScheme.onSurface.copy(alpha = 0.62f),
                             )
                             Spacer(Modifier.height(3.dp))
                             Text(
-                                text = snap.label(idx),
+                                text = values.getOrElse(idx) { "—" },
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
-                                color = when {
-                                    idx == 7 -> AuroraMint
-                                    else -> colorScheme.onSurface
-                                },
+                                color = if (idx == 7) AuroraMint else colorScheme.onSurface,
                             )
                         }
                     }
                 }
             }
+            AnimatedVisibility(visible = expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(Brush.horizontalGradient(listOf(Color.Transparent, AuroraMint, Color.Transparent)))
+                    )
+                    extras.forEachIndexed { i, v ->
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = extraLabels.getOrElse(i) { "" },
+                                fontSize = 11.sp,
+                                color = colorScheme.onSurface.copy(alpha = 0.62f),
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                text = v,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onSurface,
+                            )
+                        }
+                    }
+                    TextButton(
+                        text = stringResource(R.string.aurora_hw_copy),
+                        onClick = {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(ClipData.newPlainText("KSUYU hardware", snap.asText(labels, extraLabels)))
+                            Toast.makeText(context, R.string.aurora_hw_copied, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            Text(
+                text = stringResource(if (expanded) R.string.aurora_hw_collapse else R.string.aurora_hw_expand),
+                fontSize = 10.sp,
+                color = colorScheme.onSurface.copy(alpha = 0.45f),
+            )
         }
     }
 }
