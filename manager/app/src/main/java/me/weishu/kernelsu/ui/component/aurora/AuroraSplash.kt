@@ -42,6 +42,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -1160,6 +1161,17 @@ private fun DrawScope.drawDespairBackdrop(cycle: Float, spin: Float, reveal: Flo
         ),
         center = Offset(w * 0.5f, h * 1.04f), radius = w * 1.02f,
     )
+    // 濒死心跳的余烬脉冲：两圈暗红从底部扩散，给静止画面一次"最后挣扎"
+    for (i in 0 until 2) {
+        val pr = w * (0.52f + i * 0.22f + beat * 0.26f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(DespairRed.copy(alpha = (0.10f - i * 0.03f) * beat * reveal), Color.Transparent),
+                center = Offset(w * 0.5f, h * 1.02f), radius = pr,
+            ),
+            center = Offset(w * 0.5f, h * 1.02f), radius = pr,
+        )
+    }
     // 边缘血丝：一个 Path 串起全部曲线，一次 stroke，几乎零开销
     val veins = Path().apply {
         for (i in 0 until 14) {
@@ -1193,7 +1205,11 @@ private fun DrawScope.drawDespairBackdrop(cycle: Float, spin: Float, reveal: Flo
             size = Size(w, h * (0.055f + i * 0.02f)),
         )
     }
-    // 三层景深灰烬雨：近景粗而快、远景细而慢，各自相位循环
+    // 三层景深灰烬雨：按景深合并成 3 条 Path，各一次 stroke（旧版 36 次 drawLine）。
+    // 近景高光点用一次 drawPoints 画完，绘制调用数从 ~44 降到 4。
+    val ashPaths = List(3) { Path() }
+    val redPath = Path()
+    val tips = mutableListOf<Offset>()
     for (i in 0 until (if (perf) 14 else 36)) {
         val layer = i % 3
         val phase = (cycle * (0.42f + layer * 0.20f + (i % 5) * 0.035f) + i * 0.137f) % 1f
@@ -1201,19 +1217,24 @@ private fun DrawScope.drawDespairBackdrop(cycle: Float, spin: Float, reveal: Flo
         val y = -h * 0.10f + phase * h * 1.30f
         val len = h * (0.012f + layer * 0.014f + (i % 4) * 0.004f)
         val a = (0.05f + layer * 0.035f + (i % 3) * 0.012f) * reveal * (1f - phase * 0.62f)
-        drawLine(
-            color = if (i % 7 == 0) DespairRed.copy(alpha = a * 1.8f) else DespairAsh.copy(alpha = a),
-            start = Offset(x, y),
-            end = Offset(x - w * (0.010f + layer * 0.008f), y + len),
-            strokeWidth = 0.8f + layer * 0.9f,
+        val target = if (i % 7 == 0) redPath else ashPaths[layer]
+        target.moveTo(x, y)
+        target.lineTo(x - w * (0.010f + layer * 0.008f), y + len)
+        if (layer == 2 && i % 5 == 0) tips += Offset(x, y + len)
+    }
+    for (layer in 0 until 3) {
+        drawPath(
+            ashPaths[layer],
+            DespairAsh.copy(alpha = (0.07f + layer * 0.035f) * reveal),
+            style = Stroke(width = 0.8f + layer * 0.9f),
         )
-        if (layer == 2 && i % 5 == 0) {
-            drawCircle(
-                color = DespairIce.copy(alpha = a * 0.85f),
-                radius = 0.9f,
-                center = Offset(x, y + len),
-            )
-        }
+    }
+    drawPath(redPath, DespairRed.copy(alpha = 0.15f * reveal), style = Stroke(width = 1.4f))
+    if (tips.isNotEmpty()) {
+        drawPoints(
+            points = tips, pointMode = PointMode.Points,
+            color = DespairIce.copy(alpha = 0.28f * reveal), strokeWidth = 2.2f,
+        )
     }
     // 心电基线：尖峰随 cycle 扫过，搏动两次后归于平直
     val cy = h * 0.46f
@@ -1250,15 +1271,20 @@ private fun DrawScope.drawDespairBackdrop(cycle: Float, spin: Float, reveal: Flo
     drawPath(crack, DespairEmber.copy(alpha = 0.55f * reveal), style = Stroke(width = 6f))
     drawPath(crack, DespairRed.copy(alpha = 0.92f * reveal), style = Stroke(width = 1.6f))
     drawPath(crack, DespairViolet.copy(alpha = 0.28f * (1f - beat * 0.4f) * reveal), style = Stroke(width = 3.2f))
-    // 噪点颗粒：确定性伪随机，不分配对象
+    // 噪点颗粒：按亮度分 3 组，各一次 drawPoints（旧版 52 次 drawCircle）
+    val grains = List(3) { mutableListOf<Offset>() }
     for (i in 0 until (if (perf) 18 else 52)) {
-        val px = w * ((i * 0.6180339f + 0.13f) % 1f)
-        val py = h * ((i * 0.3819660f + 0.29f) % 1f)
-        val flick = 0.5f + 0.5f * sin(cycle * 6.2831853f + i * 1.7f)
-        drawCircle(
-            color = DespairIce.copy(alpha = (0.020f + 0.035f * (i % 3)) * flick * reveal),
-            radius = 0.6f + (i % 3) * 0.45f,
-            center = Offset(px, py),
+        grains[i % 3] += Offset(
+            w * ((i * 0.6180339f + 0.13f) % 1f),
+            h * ((i * 0.3819660f + 0.29f) % 1f),
+        )
+    }
+    for (g in 0 until 3) {
+        val flick = 0.5f + 0.5f * sin(cycle * 6.2831853f + g * 2.1f)
+        drawPoints(
+            points = grains[g], pointMode = PointMode.Points,
+            color = DespairIce.copy(alpha = (0.020f + 0.035f * g) * flick * reveal),
+            strokeWidth = 1.2f + g * 0.9f,
         )
     }
     // 故障切片：短促的红/青错位条，只在特定相位窗口出现
@@ -1352,6 +1378,28 @@ private fun DrawScope.drawDespair(
         center = Offset(c.x + beat * 1.2f, c.y), style = Stroke(width = 0.9f))
     drawCircle(DespairEmber.copy(alpha = (0.14f + beat * 0.08f) * reveal), radius = coronaR * 0.965f,
         center = Offset(c.x - beat * 1.2f, c.y), style = Stroke(width = 1.1f))
+    // 血月衍射弧：两道极淡冷暖弧，心跳时轻微错位，让"血月"有光学质感
+    for (i in 0 until 2) {
+        drawArc(
+            color = (if (i == 0) SplashCyan else DespairEmber).copy(alpha = (0.12f + beat * 0.10f) * reveal),
+            startAngle = spin * 0.09f + i * 172f,
+            sweepAngle = 96f,
+            useCenter = false,
+            topLeft = Offset(c.x - r * 1.46f - beat * 1.5f, c.y - r * 1.46f),
+            size = Size(r * 2.92f, r * 2.92f),
+            style = Stroke(width = 1.1f),
+        )
+    }
+    // 泪痕：从事件视界下沿垂落的一道渐变细光，随心跳提亮
+    drawLine(
+        brush = Brush.verticalGradient(
+            listOf(DespairIce.copy(alpha = (0.14f + beat * 0.16f) * reveal), Color.Transparent),
+            startY = c.y + r * 0.72f, endY = c.y + r * 2.30f,
+        ),
+        start = Offset(c.x - r * 0.10f, c.y + r * 0.72f),
+        end = Offset(c.x - r * 0.16f, c.y + r * 2.30f),
+        strokeWidth = 1.3f,
+    )
     // 倾斜吸积盘：椭圆弧段，像被引力拉长的光带
     withTransform({ rotate(-17f + spin * 0.05f, pivot = c) }) {
         for (i in 0 until 10) {
@@ -1414,7 +1462,8 @@ private fun DrawScope.drawDespair(
             style = Stroke(width = 1.2f),
         )
     }
-    // 环绕星尘：沿倾斜椭圆轨道缓慢公转的微粒，与吸积盘共用 -17° 倾角
+    // 环绕星尘：沿倾斜椭圆轨道缓慢公转的微粒，按冷暖/闪烁相位分 4 组批量绘制
+    val dust = List(4) { mutableListOf<Offset>() }
     for (i in 0 until (if (perf) 8 else 20)) {
         val ang = (i * 18f + spin * 0.30f + cycle * 30f) * kotlin.math.PI.toFloat() / 180f
         val rx = r * (1.70f + (i % 3) * 0.10f)
@@ -1425,13 +1474,16 @@ private fun DrawScope.drawDespair(
         val sinT = -0.2924f  // sin(-17°)
         val x = c.x + dx * cosT - dy * sinT
         val y = c.y + dx * sinT + dy * cosT
-        val tw = 0.5f + 0.5f * sin(cycle * 6.2831853f + i * 1.3f)
-        drawCircle(
-            color = (if (i % 5 == 0) DespairRed else DespairIce).copy(
+        dust[(if (i % 5 == 0) 0 else 2) + (i % 2)] += Offset(x, y)
+    }
+    for (g in 0 until 4) {
+        val tw = 0.5f + 0.5f * sin(cycle * 6.2831853f + g * 1.3f)
+        drawPoints(
+            points = dust[g], pointMode = PointMode.Points,
+            color = (if (g < 2) DespairRed else DespairIce).copy(
                 alpha = (0.10f + 0.22f * tw) * reveal
             ),
-            radius = (0.8f + (i % 3) * 0.35f).dp.toPx(),
-            center = Offset(x, y),
+            strokeWidth = (1.6f + (g % 2) * 0.7f).dp.toPx(),
         )
     }
     // 吞噬空洞：黑圆 + 三层递减薄边（伪 bloom）
