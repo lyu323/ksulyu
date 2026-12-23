@@ -543,4 +543,14 @@
     <string name="aurora_translucent_title">全局通透玻璃</string>
     <string name="aurora_translucent_summary">MIUI / Material / 原生等全部界面统一薄玻璃底，去掉实白卡片框</string>
     <string name="aurora_splash_despair">绝望深渊 · 到底都绝望才会打开KSUYU</string>
+    <string name="aurora_hw_title">实时硬件监控</string>
+    <string name="aurora_hw_interval">2s 采样</string>
+    <string name="aurora_hw_cpu_freq">CPU 频率</string>
+    <string name="aurora_hw_cpu_temp">CPU 温度</string>
+    <string name="aurora_hw_gpu_freq">GPU 频率</string>
+    <string name="aurora_hw_gpu_temp">GPU 温度</string>
+    <string name="aurora_hw_batt_temp">电池温度</string>
+    <string name="aurora_hw_batt_power">电池功率</string>
+    <string name="aurora_hw_device_temp">整机温度</string>
+    <string name="aurora_hw_live">采样状态</string>
 </resources>
