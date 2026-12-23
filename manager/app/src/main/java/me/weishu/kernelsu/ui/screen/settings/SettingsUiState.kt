@@ -39,6 +39,7 @@ data class SettingsUiState(
     val auroraGlassEffect: Int = 0,
     val auroraBackdrop: Int = 1,
     val auroraPerfMode: Boolean = false,
+    val auroraTranslucentGlass: Boolean = true,
 
     // Su Compat
     val suCompatStatus: String = "",
@@ -108,4 +109,5 @@ data class SettingsScreenActions(
     val onSetAuroraGlassEffect: (Int) -> Unit = {},
     val onSetAuroraBackdrop: (Int) -> Unit = {},
     val onSetAuroraPerfMode: (Boolean) -> Unit = {},
+    val onSetAuroraTranslucentGlass: (Boolean) -> Unit = {},
 )
