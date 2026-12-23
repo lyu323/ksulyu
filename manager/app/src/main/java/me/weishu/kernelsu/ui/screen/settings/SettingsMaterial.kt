@@ -328,6 +328,7 @@ fun SettingPagerMaterial(
                                 stringResource(id = R.string.aurora_splash_prism),
                                 stringResource(id = R.string.aurora_splash_tide),
                                 stringResource(id = R.string.aurora_splash_bloom),
+                                stringResource(id = R.string.aurora_splash_despair),
 
                             ),
                             selectedIndex = uiState.auroraSplash,
