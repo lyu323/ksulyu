@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.basic.Text
  * Shizuku（uid 2000 / shell）授权与内置无线调试面板。
  *
  * 目的：在没有 root / KSU 内核的设备上，用 ADB shell 身份读取被 SELinux 挡住的
- * sysfs 节点（thermal_zone*/temp、GPU cur_freq、power_supply 等），
+ * sysfs 节点（thermal_zone 下的 temp、GPU cur_freq、power_supply 等），
  * 把首页硬件监控的温度与频率补全。
  *
  * 执行 shell 的方式：Shizuku 13.1.5 的 `Shizuku.newProcess` 被设为 private，
