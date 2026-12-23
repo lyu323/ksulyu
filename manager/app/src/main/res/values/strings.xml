@@ -548,4 +548,5 @@
     <string name="aurora_lkm_expand_summary">%1$d official KMI generations · tap a chip for aarch64 LKM</string>
     <string name="aurora_translucent_title">Translucent glass everywhere</string>
     <string name="aurora_translucent_summary">All UI styles share the same thin tinted glass; no solid white card frames</string>
+    <string name="aurora_splash_despair">Despair abyss · how desperate</string>
 </resources>
