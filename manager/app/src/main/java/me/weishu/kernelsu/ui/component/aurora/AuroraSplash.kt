@@ -82,7 +82,12 @@ fun AuroraSplashOverlay() {
     val style = if (oneShot >= 0) oneShot else AuroraBackgroundPrefs.splashStyle
     LaunchedEffect(replayToken) {
         visible = true
-        delay(if (AuroraBackgroundPrefs.perfMode) 1200L else 2900L)
+        // 绝望深渊画面层次更多，给足一次完整心跳与文字飞入的时间
+        delay(
+            if (AuroraBackgroundPrefs.perfMode) 1200L
+            else if (style == AuroraBackgroundPrefs.SPLASH_DESPAIR) 3400L
+            else 2900L
+        )
         visible = false
         AuroraSplashController.clearOnce()
     }
@@ -150,7 +155,11 @@ fun AuroraSplashOverlay() {
                     AuroraBackgroundPrefs.SPLASH_DESPAIR -> drawDespair(c, r, s, cy, pu, rv, stageAccent, pg)
                     else -> drawRings(c, r, s, cy, pu, rv, accent)
                 }
-                drawProgressBar(pg, rv, stageAccent, dark)
+                if (style == AuroraBackgroundPrefs.SPLASH_DESPAIR) {
+                    drawDespairProgressBar(pg, rv)
+                } else {
+                    drawProgressBar(pg, rv, stageAccent, dark)
+                }
             }
             if (style == AuroraBackgroundPrefs.SPLASH_BUTTERFLY) {
                 SplashFlyInText(replayToken, accent, dark)
@@ -1107,120 +1116,233 @@ private val DespairViolet = Color(0xFF6B4A9E)
 private val DespairAsh = Color(0xFF93A0B4)
 private val DespairIce = Color(0xFFDDE7F2)
 
+/** 濒死心跳：双搏动后拉平，比匀速 sin 更像"快要不跳了"。 */
+private fun despairBeat(t: Float): Float {
+    val x = t.toDouble()
+    val a = kotlin.math.exp(-((x - 0.08) * (x - 0.08)) / 0.0018)
+    val b = 0.58 * kotlin.math.exp(-((x - 0.24) * (x - 0.24)) / 0.0030)
+    return (a + b).toFloat().coerceIn(0f, 1.2f)
+}
+
 /**
- * 绝望背景：深渊垂直渐变 + 底部余烬 + 斜落灰烬雨 + 中心裂隙 + 四周暗角。
- * 全程只用 Canvas 一次绘制，动画值在 draw 阶段读取，不重组。
+ * 绝望背景（精修）：深渊渐变 + 三层景深灰烬 + 边缘血丝纹 + 心电波形 +
+ * 噪点颗粒 + 故障切片 + 底部深渊雾 + 四周暗角。
+ * 全部在 Canvas 的 draw 阶段读取动画值，不重组、不分配动画对象。
  */
 private fun DrawScope.drawDespairBackdrop(cycle: Float, spin: Float, reveal: Float, progress: Float) {
     val s = size
-    drawRect(
-        Brush.verticalGradient(
-            listOf(Color(0xFF02040A), Color(0xFF080A14), Color(0xFF140811), Color(0xFF1B060E))
-        )
-    )
-    // 顶部冷光、底部余烬
-    drawCircle(
-        brush = Brush.radialGradient(
-            listOf(DespairAsh.copy(alpha = 0.10f * reveal), Color.Transparent),
-            center = Offset(s.width * 0.5f, -s.height * 0.12f), radius = s.width * 1.05f,
-        ),
-        center = Offset(s.width * 0.5f, -s.height * 0.12f), radius = s.width * 1.05f,
-    )
-    drawCircle(
-        brush = Brush.radialGradient(
-            listOf(DespairRed.copy(alpha = (0.16f + 0.10f * progress) * reveal), Color.Transparent),
-            center = Offset(s.width * 0.5f, s.height * 1.04f), radius = s.width * 0.95f,
-        ),
-        center = Offset(s.width * 0.5f, s.height * 1.04f), radius = s.width * 0.95f,
-    )
-    // 斜落灰烬雨：每条按自身相位循环，带一条短拖尾
     val w = s.width
     val h = s.height
-    for (i in 0 until 30) {
-        val seed = i * 0.137f
-        val phase = (cycle * (0.55f + (i % 5) * 0.09f) + seed) % 1f
-        val x = w * ((i * 0.197f + 0.06f) % 1f) + phase * w * 0.10f
-        val y = -h * 0.08f + phase * h * 1.24f
-        val len = h * (0.020f + (i % 4) * 0.011f)
-        val a = (0.06f + (i % 3) * 0.035f) * reveal * (1f - phase * 0.55f)
+    val beat = despairBeat((cycle * 2f) % 1f)
+    drawRect(
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFF010207), Color(0xFF060812), Color(0xFF100817),
+                Color(0xFF1A0710), Color(0xFF24060E),
+            )
+        )
+    )
+    // 顶部仅存的冷光、底部越烧越亮的余烬
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(DespairAsh.copy(alpha = 0.09f * reveal), Color.Transparent),
+            center = Offset(w * 0.5f, -h * 0.12f), radius = w * 1.05f,
+        ),
+        center = Offset(w * 0.5f, -h * 0.12f), radius = w * 1.05f,
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(DespairRed.copy(alpha = (0.15f + 0.13f * progress + 0.05f * beat) * reveal), Color.Transparent),
+            center = Offset(w * 0.5f, h * 1.04f), radius = w * 1.02f,
+        ),
+        center = Offset(w * 0.5f, h * 1.04f), radius = w * 1.02f,
+    )
+    // 边缘血丝：一个 Path 串起全部曲线，一次 stroke，几乎零开销
+    val veins = Path().apply {
+        for (i in 0 until 14) {
+            val right = i % 2 == 0
+            val y = h * (0.06f + i * 0.066f)
+            val x0 = if (right) w * 1.02f else -w * 0.02f
+            val x1 = if (right) w * 0.62f else w * 0.38f
+            moveTo(x0, y)
+            quadraticBezierTo(
+                if (right) w * 0.80f else w * 0.20f,
+                y + (if (i % 3 == 0) -1f else 1f) * h * 0.045f,
+                x1, y + (if (i % 2 == 0) 1f else -1f) * h * 0.018f,
+            )
+        }
+    }
+    drawPath(veins, DespairEmber.copy(alpha = 0.20f * reveal), style = Stroke(width = 1.1f))
+    drawPath(veins, DespairViolet.copy(alpha = 0.10f * reveal), style = Stroke(width = 2.6f))
+    // 三层景深灰烬雨：近景粗而快、远景细而慢，各自相位循环
+    for (i in 0 until 36) {
+        val layer = i % 3
+        val phase = (cycle * (0.42f + layer * 0.20f + (i % 5) * 0.035f) + i * 0.137f) % 1f
+        val x = w * ((i * 0.197f + 0.06f) % 1f) + phase * w * (0.05f + layer * 0.035f)
+        val y = -h * 0.10f + phase * h * 1.30f
+        val len = h * (0.012f + layer * 0.014f + (i % 4) * 0.004f)
+        val a = (0.05f + layer * 0.035f + (i % 3) * 0.012f) * reveal * (1f - phase * 0.62f)
         drawLine(
-            color = if (i % 6 == 0) DespairRed.copy(alpha = a * 1.7f) else DespairAsh.copy(alpha = a),
+            color = if (i % 7 == 0) DespairRed.copy(alpha = a * 1.8f) else DespairAsh.copy(alpha = a),
             start = Offset(x, y),
-            end = Offset(x - w * 0.018f, y + len),
-            strokeWidth = if (i % 7 == 0) 2.4f else 1.3f,
+            end = Offset(x - w * (0.010f + layer * 0.008f), y + len),
+            strokeWidth = 0.8f + layer * 0.9f,
         )
     }
-    // 中心横向裂隙：锯齿状亮缝，随进度缓缓张开
+    // 心电基线：尖峰随 cycle 扫过，搏动两次后归于平直
     val cy = h * 0.46f
-    val gap = w * (0.10f + 0.16f * progress)
+    val ecg = Path().apply {
+        for (k in 0..90) {
+            val tt = k / 90f
+            val x = w * tt
+            val dd = (tt - cycle).toDouble()
+            val spike = (
+                kotlin.math.exp(-(dd * dd) / 0.0007) * (-h.toDouble() * 0.030)
+                    + 0.55 * kotlin.math.exp(-((dd - 0.045) * (dd - 0.045)) / 0.0005) * (h.toDouble() * 0.014)
+                ).toFloat()
+            val yy = cy + spike + (if (k % 2 == 0) 0.4f else -0.4f)
+            if (k == 0) moveTo(x, yy) else lineTo(x, yy)
+        }
+    }
+    drawPath(ecg, DespairRed.copy(alpha = 0.30f * reveal), style = Stroke(width = 1.3f))
+    drawPath(ecg, DespairIce.copy(alpha = 0.10f * reveal), style = Stroke(width = 3.4f))
+    // 中心裂隙：细线锯齿 + 分叉，不再出现实心三角"猫耳"
+    val gap = w * (0.10f + 0.17f * progress)
     val crack = Path().apply {
         moveTo(w * 0.5f - gap, cy)
-        var k = 0
-        while (k < 9) {
-            val t = k / 9f
-            val nx = w * 0.5f - gap + 2f * gap * t
+        for (k in 1..10) {
+            val nx = w * 0.5f - gap + 2f * gap * (k / 10f)
             val jitter = if (k % 2 == 0) -1f else 1f
-            lineTo(nx, cy + jitter * h * (0.006f + 0.004f * (k % 3)))
-            k++
+            lineTo(nx, cy + jitter * h * (0.005f + 0.003f * (k % 3)))
         }
-        lineTo(w * 0.5f + gap, cy + h * 0.012f)
-        close()
+        for (k in 0 until 5) {
+            val nx = w * 0.5f - gap + 2f * gap * (0.18f + k * 0.16f)
+            moveTo(nx, cy)
+            lineTo(nx + w * (if (k % 2 == 0) 0.020f else -0.016f), cy + h * (if (k % 2 == 0) -0.030f else 0.026f))
+        }
     }
-    drawPath(crack, Brush.horizontalGradient(listOf(Color.Transparent, DespairEmber, DespairRed, DespairViolet, Color.Transparent)), alpha = 0.72f * reveal)
-    drawLine(
-        brush = Brush.horizontalGradient(listOf(Color.Transparent, DespairRed.copy(alpha = 0.9f), Color.Transparent)),
-        start = Offset(w * 0.5f - gap, cy),
-        end = Offset(w * 0.5f + gap, cy + h * 0.004f),
-        strokeWidth = 2.2f,
-        alpha = reveal,
-    )
-    // 缓慢旋转的极淡大弧，给静止画面一点呼吸
+    drawPath(crack, DespairEmber.copy(alpha = 0.55f * reveal), style = Stroke(width = 6f))
+    drawPath(crack, DespairRed.copy(alpha = 0.92f * reveal), style = Stroke(width = 1.6f))
+    drawPath(crack, DespairViolet.copy(alpha = 0.28f * (1f - beat * 0.4f) * reveal), style = Stroke(width = 3.2f))
+    // 噪点颗粒：确定性伪随机，不分配对象
+    for (i in 0 until 52) {
+        val px = w * ((i * 0.6180339f + 0.13f) % 1f)
+        val py = h * ((i * 0.3819660f + 0.29f) % 1f)
+        val flick = 0.5f + 0.5f * sin(cycle * 6.2831853f + i * 1.7f)
+        drawCircle(
+            color = DespairIce.copy(alpha = (0.020f + 0.035f * (i % 3)) * flick * reveal),
+            radius = 0.6f + (i % 3) * 0.45f,
+            center = Offset(px, py),
+        )
+    }
+    // 故障切片：短促的红/青错位条，只在特定相位窗口出现
+    val glitch = (kotlin.math.exp(-(((cycle - 0.71) * (cycle - 0.71)) / 0.0016).toDouble())).toFloat() * reveal
+    if (glitch > 0.02f) {
+        for (i in 0 until 6) {
+            val yy = h * (0.16f + i * 0.115f)
+            val off = w * (0.010f + (i % 3) * 0.008f) * (if (i % 2 == 0) 1f else -1f)
+            drawLine(
+                color = DespairRed.copy(alpha = 0.34f * glitch),
+                start = Offset(w * 0.18f + off, yy), end = Offset(w * 0.82f + off, yy),
+                strokeWidth = 1.2f,
+            )
+            drawLine(
+                color = SplashCyan.copy(alpha = 0.20f * glitch),
+                start = Offset(w * 0.18f - off, yy + 2f), end = Offset(w * 0.82f - off, yy + 2f),
+                strokeWidth = 1f,
+            )
+        }
+    }
+    // 极慢旋转大弧
     drawArc(
-        color = DespairViolet.copy(alpha = 0.10f * reveal),
-        startAngle = spin * 0.28f,
-        sweepAngle = 210f,
-        useCenter = false,
+        color = DespairViolet.copy(alpha = 0.12f * reveal),
+        startAngle = spin * 0.28f, sweepAngle = 210f, useCenter = false,
         topLeft = Offset(w * 0.5f - w * 0.78f, h * 0.46f - w * 0.78f),
         size = Size(w * 1.56f, w * 1.56f),
         style = Stroke(width = 1.5f),
     )
-    // 四周暗角：把注意力压回中心深渊
+    // 底部深渊雾
+    drawRect(
+        brush = Brush.verticalGradient(
+            listOf(Color.Transparent, Color(0xFF18040C).copy(alpha = 0.42f), Color(0xFF020103).copy(alpha = 0.72f)),
+            startY = h * 0.76f, endY = h,
+        ),
+        topLeft = Offset(0f, h * 0.76f),
+        size = Size(w, h * 0.24f),
+    )
+    // 四周暗角
     drawRect(
         Brush.radialGradient(
-            listOf(Color.Transparent, Color(0xFF010207).copy(alpha = 0.30f), Color(0xFF010207).copy(alpha = 0.92f)),
+            listOf(Color.Transparent, Color(0xFF010207).copy(alpha = 0.34f), Color(0xFF010207).copy(alpha = 0.96f)),
             center = Offset(w * 0.5f, h * 0.48f), radius = h * 0.78f,
         )
     )
 }
 
-/** 绝望主体：破碎星环 + 血月 + 中心空洞 + 下坠碎片。 */
+/** 绝望主体（精修）：日冕 + 吸积盘 + 破碎星环色散 + 吞噬空洞 + 下坠碎玻璃。 */
 private fun DrawScope.drawDespair(
     c: Offset, r: Float, spin: Float, cycle: Float, pulse: Float,
     reveal: Float, accent: Color, progress: Float,
 ) {
-    // 血月：暗红径向光，缓慢呼吸
+    val beat = despairBeat((cycle * 2f) % 1f)
+    // 日冕外发光：四层低 alpha 叠加出柔光，随心跳胀缩
+    for (i in 4 downTo 1) {
+        drawCircle(
+            color = (if (i % 2 == 0) DespairRed else DespairViolet).copy(alpha = (0.025f + i * 0.012f) * reveal),
+            radius = r * (0.92f + i * 0.20f) * (1f + beat * 0.045f) * reveal,
+            center = c,
+        )
+    }
+    // 血月径向光
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(DespairRed.copy(alpha = 0.30f * reveal), DespairEmber.copy(alpha = 0.16f * reveal), Color.Transparent),
-            center = Offset(c.x, c.y - r * 0.12f), radius = r * 1.55f * pulse,
+            listOf(
+                DespairRed.copy(alpha = (0.26f + 0.12f * beat) * reveal),
+                DespairEmber.copy(alpha = 0.15f * reveal),
+                Color.Transparent,
+            ),
+            center = Offset(c.x, c.y - r * 0.10f), radius = r * 1.62f * pulse,
         ),
-        center = Offset(c.x, c.y - r * 0.12f), radius = r * 1.55f * pulse,
+        center = Offset(c.x, c.y - r * 0.10f), radius = r * 1.62f * pulse,
     )
-    // 破碎星环：9 段有缺口的弧，随 spin 极慢旋转
-    for (i in 0 until 9) {
-        val a = spin * 0.45f + i * 40f + (i % 3) * 4f
-        val sweep = 27f + (i % 4) * 3f
-        val rad = r * (1.02f + (i % 3) * 0.16f) * (0.94f + 0.06f * pulse)
-        val col = when (i % 3) {
-            0 -> accent
-            1 -> DespairViolet
-            else -> DespairAsh
+    // 日冕环 + RGB 色散残影
+    val coronaR = r * 1.06f * (1f + beat * 0.035f) * reveal
+    drawCircle(SplashCyan.copy(alpha = 0.16f * reveal), radius = coronaR, center = Offset(c.x + 2.2f, c.y), style = Stroke(width = 1.4f))
+    drawCircle(DespairEmber.copy(alpha = 0.26f * reveal), radius = coronaR, center = Offset(c.x - 2.2f, c.y), style = Stroke(width = 2f))
+    drawCircle(accent.copy(alpha = 0.72f * reveal), radius = coronaR, center = c, style = Stroke(width = 2.2f))
+    // 倾斜吸积盘：椭圆弧段，像被引力拉长的光带
+    withTransform({ rotate(-17f + spin * 0.05f, pivot = c) }) {
+        for (i in 0 until 10) {
+            val rad = r * (1.35f + (i % 3) * 0.12f)
+            drawArc(
+                color = (if (i % 3 == 0) DespairRed else if (i % 3 == 1) DespairViolet else DespairAsh)
+                    .copy(alpha = (0.30f - (i % 3) * 0.06f + beat * 0.10f) * reveal),
+                startAngle = spin * 0.14f + i * 36f,
+                sweepAngle = 20f + (i % 4) * 4f,
+                useCenter = false,
+                topLeft = Offset(c.x - rad * 1.9f, c.y - rad * 0.52f),
+                size = Size(rad * 3.8f, rad * 1.04f),
+                style = Stroke(width = (1.4f + (i % 2) * 0.8f).dp.toPx()),
+            )
         }
+    }
+    // 破碎星环：每段带一层青色错位残影
+    for (i in 0 until 10) {
+        val a = spin * 0.45f + i * 36f + (i % 3) * 4f
+        val sweep = 24f + (i % 4) * 3f
+        val rad = r * (1.02f + (i % 3) * 0.16f) * (0.94f + 0.06f * pulse)
+        val col = when (i % 3) { 0 -> accent; 1 -> DespairViolet; else -> DespairAsh }
+        val alpha = (0.62f - (i % 3) * 0.11f) * reveal
         drawArc(
-            color = col.copy(alpha = (0.62f - (i % 3) * 0.12f) * reveal),
-            startAngle = a,
-            sweepAngle = sweep,
-            useCenter = false,
+            color = SplashCyan.copy(alpha = alpha * 0.22f),
+            startAngle = a + 1.6f, sweepAngle = sweep, useCenter = false,
+            topLeft = Offset(c.x - rad + 1.8f, c.y - rad),
+            size = Size(rad * 2f, rad * 2f),
+            style = Stroke(width = (2.6f + (i % 2) * 1.2f).dp.toPx()),
+        )
+        drawArc(
+            color = col.copy(alpha = alpha),
+            startAngle = a, sweepAngle = sweep, useCenter = false,
             topLeft = Offset(c.x - rad, c.y - rad),
             size = Size(rad * 2f, rad * 2f),
             style = Stroke(width = (2.6f + (i % 2) * 1.2f).dp.toPx()),
@@ -1229,60 +1351,161 @@ private fun DrawScope.drawDespair(
     // 外圈刻痕
     for (i in 0 until 24) {
         val a = Math.toRadians((i * 15f + spin * 0.22f).toDouble())
-        val r0 = r * 1.52f
-        val r1 = r * (1.58f + (i % 4) * 0.035f)
+        val r0 = r * 1.56f
+        val r1 = r * (1.62f + (i % 4) * 0.035f)
         drawLine(
-            color = DespairAsh.copy(alpha = (0.10f + (i % 4) * 0.03f) * reveal),
+            color = DespairAsh.copy(alpha = (0.10f + (i % 4) * 0.03f + beat * 0.05f) * reveal),
             start = Offset(c.x + cos(a).toFloat() * r0, c.y + sin(a).toFloat() * r0),
             end = Offset(c.x + cos(a).toFloat() * r1, c.y + sin(a).toFloat() * r1),
             strokeWidth = 1.4f,
         )
     }
-    // 中心空洞：吞噬光的黑圆 + 暗红薄边
+    // 吞噬空洞：黑圆 + 三层递减薄边（伪 bloom）
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(Color(0xFF010104), Color(0xFF0A0610), Color(0xFF1A0812)),
+            listOf(Color(0xFF000003), Color(0xFF080510), Color(0xFF1A0812)),
             center = c, radius = r * 0.72f,
         ),
         center = c, radius = r * 0.72f * reveal,
     )
-    drawCircle(
-        color = accent.copy(alpha = 0.40f * reveal),
-        radius = r * 0.72f * reveal,
-        center = c,
-        style = Stroke(width = 1.6f.dp.toPx()),
-    )
-    // 下坠碎片：从环内向深渊落去的碎块与拖尾
-    for (i in 0 until 12) {
+    for (i in 3 downTo 1) {
+        drawCircle(
+            color = accent.copy(alpha = (0.40f - i * 0.09f) * reveal),
+            radius = r * 0.72f * reveal + i * 1.6f.dp.toPx(),
+            center = c,
+            style = Stroke(width = 1.2f),
+        )
+    }
+    // 破碎镜面裂纹：从空洞向外的细线网，带一行青色色散
+    val shards = Path().apply {
+        for (i in 0 until 8) {
+            val ang = Math.toRadians((i * 45f + spin * 0.18f).toDouble())
+            val r0 = r * 0.76f
+            val r1 = r * (1.42f + (i % 3) * 0.16f)
+            val bend = Math.toRadians((i * 45f + 18f + spin * 0.18f).toDouble())
+            moveTo(c.x + cos(ang).toFloat() * r0, c.y + sin(ang).toFloat() * r0)
+            lineTo(c.x + cos(bend).toFloat() * r1 * 0.72f, c.y + sin(bend).toFloat() * r1 * 0.72f)
+            lineTo(c.x + cos(ang).toFloat() * r1, c.y + sin(ang).toFloat() * r1)
+        }
+    }
+    drawPath(shards, SplashCyan.copy(alpha = 0.10f * reveal), style = Stroke(width = 2.4f))
+    drawPath(shards, DespairEmber.copy(alpha = 0.32f * reveal), style = Stroke(width = 1f))
+    // 下坠碎玻璃：带旋转的 V 形碎片 + 拖尾 + 高光点
+    for (i in 0 until 14) {
         val phase = (cycle * 0.7f + i * 0.083f) % 1f
         val ang = Math.toRadians((i * 31f + spin * 0.1f).toDouble())
         val spread = r * (0.18f + (i % 4) * 0.13f)
         val x = c.x + cos(ang).toFloat() * spread
-        val y = c.y - r * 0.10f + phase * r * 2.1f
-        val sizePx = (1.6f + (i % 3) * 1.1f).dp.toPx()
+        val y = c.y - r * 0.10f + phase * r * 2.2f
+        val sizePx = (2.2f + (i % 3) * 1.3f).dp.toPx()
+        val a = (1f - phase) * reveal
         drawLine(
-            color = accent.copy(alpha = (1f - phase) * 0.30f * reveal),
-            start = Offset(x, y - r * 0.22f),
-            end = Offset(x, y),
+            color = accent.copy(alpha = a * 0.26f),
+            start = Offset(x, y - r * 0.26f), end = Offset(x, y),
+            strokeWidth = 1.2f,
+        )
+        drawLine(
+            color = DespairAsh.copy(alpha = a * 0.55f),
+            start = Offset(x - sizePx, y - sizePx * 0.6f), end = Offset(x + sizePx * 0.4f, y + sizePx),
+            strokeWidth = 1.4f,
+        )
+        drawLine(
+            color = DespairAsh.copy(alpha = a * 0.40f),
+            start = Offset(x + sizePx * 0.4f, y + sizePx), end = Offset(x + sizePx * 1.3f, y - sizePx * 0.2f),
             strokeWidth = 1.2f,
         )
         drawCircle(
-            color = (if (i % 4 == 0) DespairRed else DespairAsh).copy(alpha = (1f - phase) * 0.72f * reveal),
-            radius = sizePx,
+            color = (if (i % 4 == 0) DespairRed else DespairIce).copy(alpha = a * 0.78f),
+            radius = sizePx * 0.55f,
             center = Offset(x, y),
         )
     }
-    // 顶端细光：仅剩的一点"还没熄灭"
-    val glimmer = (0.35f + 0.25f * sin(cycle * 6.2831853f)) * reveal * (1f - progress * 0.45f)
+    // 坠落的光滴：最后一点没熄灭的东西也在往下掉
+    val drop = (cycle * 0.55f + progress * 0.25f) % 1f
+    val dy = c.y - r * 2.4f + drop * r * 1.5f
+    val glimmer = (0.40f + 0.28f * beat) * reveal * (1f - drop * 0.7f)
     drawLine(
-        brush = Brush.verticalGradient(listOf(Color.Transparent, DespairIce.copy(alpha = glimmer))),
-        start = Offset(c.x, c.y - r * 2.3f),
-        end = Offset(c.x, c.y - r * 1.05f),
-        strokeWidth = 1.4f,
+        brush = Brush.verticalGradient(
+            listOf(Color.Transparent, DespairIce.copy(alpha = glimmer)),
+            startY = dy - r * 0.55f, endY = dy,
+        ),
+        start = Offset(c.x, dy - r * 0.55f), end = Offset(c.x, dy),
+        strokeWidth = 1.6f,
+    )
+    drawCircle(DespairIce.copy(alpha = glimmer), radius = 2.2f.dp.toPx(), center = Offset(c.x, dy))
+    // 心跳瞬间的整屏暗红闪
+    if (beat > 0.55f) {
+        drawRect(DespairRed.copy(alpha = (beat - 0.55f) * 0.055f * reveal))
+    }
+}
+
+/** 绝望专属进度条：余烬红渐变 + 端点光点，不再出现薄荷青。 */
+private fun DrawScope.drawDespairProgressBar(progress: Float, reveal: Float) {
+    val w = size.width
+    val h = size.height
+    val barW = w * 0.32f
+    val barH = 3.dp.toPx()
+    val left = (w - barW) / 2f
+    val top = h - 96.dp.toPx()
+    val p = progress.coerceIn(0f, 1f)
+    drawRoundRect(
+        color = Color.White.copy(alpha = 0.07f * reveal),
+        topLeft = Offset(left, top), size = Size(barW, barH),
+        cornerRadius = CornerRadius(barH),
+    )
+    drawRoundRect(
+        brush = Brush.horizontalGradient(listOf(DespairEmber, DespairRed, DespairViolet, DespairIce)),
+        topLeft = Offset(left, top), size = Size(barW * p, barH),
+        cornerRadius = CornerRadius(barH),
+        alpha = 0.95f * reveal,
+    )
+    drawCircle(
+        color = DespairRed.copy(alpha = 0.70f * reveal),
+        radius = barH * 1.7f,
+        center = Offset(left + barW * p, top + barH / 2f),
     )
 }
 
-/** 绝望标语：底部渐变逐字浮现「到底都绝望才会打开KSUYU」。 */
+/** 逐字渐变标语行：可复用于倒影。 */
+@Composable
+private fun DespairLine(shown: Boolean, glow: Brush, accent: Color, perf: Boolean) {
+    val chars = "到底都绝望才会打开KSUYU".toCharArray()
+    Row {
+        chars.forEachIndexed { idx, ch ->
+            val t by animateFloatAsState(
+                targetValue = if (shown) 1f else 0f,
+                animationSpec = tween(
+                    if (perf) 300 else 480,
+                    delayMillis = (if (perf) 20 else 46) * idx,
+                    easing = FastOutSlowInEasing,
+                ),
+                label = "despair-char-$idx",
+            )
+            BasicText(
+                text = ch.toString(),
+                modifier = Modifier.graphicsLayer {
+                    alpha = t
+                    translationY = (1f - t) * 22f
+                    scaleX = 0.84f + 0.16f * t
+                    scaleY = scaleX
+                },
+                style = TextStyle(
+                    brush = glow,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp,
+                    shadow = Shadow(
+                        color = accent.copy(alpha = 0.55f),
+                        offset = Offset.Zero,
+                        blurRadius = 22f,
+                    ),
+                ),
+            )
+        }
+    }
+}
+
+/** 绝望标语：逐字浮现 + 扫光 + 水面倒影 + 英文细线。 */
 @Composable
 private fun DespairSplashText(replayToken: Int, accent: Color) {
     var shown by remember { mutableStateOf(false) }
@@ -1292,7 +1515,18 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
         delay(if (perf) 220L else 560L)
         shown = true
     }
-    val chars = "到底都绝望才会打开KSUYU".toCharArray()
+    val sub by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(700, delayMillis = if (perf) 380 else 980, easing = FastOutSlowInEasing),
+        label = "despair-sub",
+    )
+    val shimmer by rememberInfiniteTransition(label = "despair-shimmer").animateFloat(
+        initialValue = -1f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(if (perf) 1800 else 2600, easing = LinearEasing), RepeatMode.Restart,
+        ),
+        label = "shimmer",
+    )
     val glow = Brush.linearGradient(
         listOf(DespairRed, DespairViolet, DespairIce, DespairAsh, DespairRed)
     )
@@ -1301,45 +1535,29 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.offset(y = (-128).dp),
         ) {
-            Row {
-                chars.forEachIndexed { idx, ch ->
-                    val t by animateFloatAsState(
-                        targetValue = if (shown) 1f else 0f,
-                        animationSpec = tween(
-                            if (perf) 300 else 480,
-                            delayMillis = (if (perf) 20 else 46) * idx,
-                            easing = FastOutSlowInEasing,
-                        ),
-                        label = "despair-char-$idx",
-                    )
-                    BasicText(
-                        text = ch.toString(),
-                        modifier = Modifier.graphicsLayer {
-                            alpha = t
-                            translationY = (1f - t) * 22f
-                            scaleX = 0.84f + 0.16f * t
-                            scaleY = scaleX
-                        },
-                        style = TextStyle(
-                            brush = glow,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
-                            shadow = Shadow(
-                                color = accent.copy(alpha = 0.55f),
-                                offset = Offset.Zero,
-                                blurRadius = 22f,
-                            ),
-                        ),
-                    )
-                }
+            Box(
+                modifier = Modifier.width(320.dp).height(34.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                DespairLine(shown, glow, accent, perf)
+                // 玻璃反光扫过文字，极淡、只在文字带内
+                Box(
+                    Modifier
+                        .width(64.dp)
+                        .height(30.dp)
+                        .graphicsLayer { translationX = shimmer * 420f; alpha = sub * 0.18f }
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.9f), Color.Transparent)
+                            )
+                        )
+                )
             }
-            Spacer(Modifier.height(12.dp))
-            val sub by animateFloatAsState(
-                targetValue = if (shown) 1f else 0f,
-                animationSpec = tween(700, delayMillis = if (perf) 380 else 980, easing = FastOutSlowInEasing),
-                label = "despair-sub",
-            )
+            // 倒影：同一行翻转压扁，像沉进水里的字
+            Box(modifier = Modifier.graphicsLayer { scaleY = -0.42f; alpha = 0.14f }) {
+                DespairLine(shown, glow, accent, perf)
+            }
+            Spacer(Modifier.height(10.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.graphicsLayer { alpha = sub },
