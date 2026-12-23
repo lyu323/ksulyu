@@ -661,3 +661,39 @@ CPU 频率 / CPU 温度 / GPU 频率 / GPU 温度 / 电池温度 / 电池功率 
 - 进度条端点加径向脉冲光晕与冷白高光核
 - 沿用上一版的濒死心跳、日冕色散、吸积盘、破碎镜面、心电基线、故障切片
 
+
+
+## v3.3.2-aurora.27 · 1s 硬件监控补全 + 动画时钟合并 + 更多实用功能
+
+**① GPU 频率 / 电池功率不再显示「—」**
+- GPU 频率：在原有节点上新增 MTK GED（`/sys/kernel/ged/hal/current_frequency` 等）、
+  `mt_gpu`、`/proc/gpufreq/gpufreq_opp_freq`，并**通配扫描**
+  `/sys/class/devfreq/*/cur_freq` 与 `/sys/class/kgsl/*/{gpuclk,devfreq/cur_freq}`；
+  Hz / kHz / MHz 三种量级自动归一（iQOO Neo8 为天玑平台，GED/devfreq 命中率更高）
+- 电池功率：通配扫描 `/sys/class/power_supply/*/` 下
+  `current_now` × `voltage_now` 与 `power_now`，自动识别 µA/mA、µV/mV、µW/mW；
+  再加**官方 BatteryManager** 兜底（`BATTERY_PROPERTY_CURRENT_NOW` +
+  `ACTION_BATTERY_CHANGED` 的 `EXTRA_VOLTAGE`），绕过部分厂商的 sysfs 限制
+- 采样间隔 **2s → 1s**，仍全程 IO 线程 + 引用计数
+
+**② 流畅度**
+- `isCurrentPage` 透传到首页监控卡：切到别的 pager 页立刻停采样，退到后台也不再空转
+- 卡片文案改 `string-array` 资源 + `remember`，1s 重组不再执行 13 次 `stringResource`
+- 启动标语从 **26 个独立动画时钟**（13 字 × 主行/倒影）合并为 **1 个 master State**，
+  在 `graphicsLayer` 里按字序错峰插值并套 `FastOutSlowInEasing`；零重组，
+  每帧动画回调从 26 降到 1
+- 启动动画在性能模式下自动降密度：灰烬 36→14、噪点 52→18、
+  环绕星尘 20→8、碎玻璃 14→6，低配机也能稳帧
+
+**③ 打开特效更精致**
+- **开场冲击波**：reveal 720ms 内两圈光环由中心一次性扩散淡出
+- **事件视界亮弧**：黑洞边缘两段旋转极亮细弧
+- 文字：呼吸辉光带 + 玻璃扫光 + 横向扫描线；
+  翻转文字倒影换成**渐变镜面光带**（不再出现糊成一行的反字）
+
+**④ 其他实用功能（监控卡点击展开）**
+新增设备负载区：可用/总内存、1 分钟负载均值、电池电量、充电状态、已运行时长，
+以及「复制硬件快照」按钮（纯文本，可直接贴进诊断报告）。
+数据源：`ActivityManager.MemoryInfo`、`/proc/loadavg`、BatteryManager sticky 广播、
+`SystemClock.elapsedRealtime()`，不申请任何新权限。
+
