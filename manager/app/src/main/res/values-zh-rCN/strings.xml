@@ -552,7 +552,6 @@
     <string name="aurora_hw_batt_power">电池功率</string>
     <string name="aurora_hw_device_temp">整机温度</string>
     <string name="aurora_hw_live">采样状态</string>
-    <string name="aurora_hw_interval">1s 采样</string>
     <string name="aurora_hw_expand">点击查看设备负载</string>
     <string name="aurora_hw_collapse">点击收起</string>
     <string name="aurora_hw_copy">复制硬件快照</string>
@@ -565,4 +564,28 @@
         <item>可用 / 总内存</item><item>负载均值 (1m)</item><item>电池电量</item>
         <item>充电状态</item><item>已运行时长</item>
     </string-array>
+    <string name="aurora_hw_interval">1s 采样</string>
+    <string name="aurora_hide_title">一键隐藏环境</string>
+    <string name="aurora_hide_subtitle">分层体检 + 主流隐藏方案引导</string>
+    <string name="aurora_hide_scan">体检环境</string>
+    <string name="aurora_hide_apply">一键隐藏</string>
+    <string name="aurora_hide_script">复制配置脚本</string>
+    <string name="aurora_hide_modules">模块库</string>
+    <string name="aurora_hide_guide">社区教程</string>
+    <string name="aurora_hide_ready">项就绪</string>
+    <string name="aurora_hide_score">环境分</string>
+    <string name="aurora_hide_expand">展开清单</string>
+    <string name="aurora_hide_collapse">收起清单</string>
+    <string name="aurora_hide_applying">正在应用可安全设置的内核特性…</string>
+    <string name="aurora_hide_applied">已应用：%1$s</string>
+    <string name="aurora_hide_noroot">内核未工作：仅能本地体检，真正隐藏需要可用的 KSU 内核与模块</string>
+    <string name="aurora_hide_copied">配置脚本已复制</string>
+    <string name="aurora_hide_layer_kernel">内核层</string>
+    <string name="aurora_hide_layer_zygisk">Zygisk 层</string>
+    <string name="aurora_hide_layer_attest">完整性层</string>
+    <string name="aurora_hide_layer_app">应用痕迹层</string>
+    <string name="aurora_hide_layer_system">系统状态</string>
+    <string name="aurora_hide_ok">已就绪</string>
+    <string name="aurora_hide_missing">未就绪</string>
+    <string name="aurora_hide_na">可选</string>
 </resources>
