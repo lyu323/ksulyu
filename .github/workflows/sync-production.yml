@@ -8,7 +8,7 @@ on:
       release_tag:
         description: '正式 Release 标签'
         required: true
-        default: 'v3.3.2-aurora.25'
+        default: 'v3.3.2-aurora.26'
       apk_name:
         description: 'APK 资产名'
         required: true
