@@ -112,7 +112,14 @@ object AuroraDeviceMonitor {
         File(path).takeIf { it.isFile }?.bufferedReader()?.use { it.readLine()?.trim() }
     } catch (_: Exception) { null }
 
-    /** shell 批量读取缓存：直读受 SELinux 限制时，用一次 su 补齐所有节点。 */
+    /** 供「重新采样」按钮调用：清掉缓存，下一次 1s 采样立即走完整兜底链。 */
+    @Synchronized
+    fun refreshNow() {
+        shellCache = emptyMap()
+        tick = 0
+    }
+
+    /** shell 批量读取缓存：直读受 SELinux 限制时，用一次 su / Shizuku 补齐所有节点。 */
     @Volatile private var shellCache: Map<String, String> = emptyMap()
     private var tick = 0
 
@@ -145,21 +152,39 @@ object AuroraDeviceMonitor {
         return out.distinct()
     }
 
-    /** 一次 shell 批量 cat，避免每个节点各起一次 su；无 root 时 cat 仍受权限限制、返回空。 */
+    /** 把批量 cat 的输出解析成 路径 -> 首行数值。 */
+    private fun parseBatch(lines: List<String>): Map<String, String> {
+        val map = mutableMapOf<String, String>()
+        var key: String? = null
+        for (line in lines) {
+            if (line.startsWith("@@")) key = line.removePrefix("@@")
+            else if (key != null && line.isNotBlank()) { map[key] = line; key = null }
+        }
+        return map
+    }
+
+    /**
+     * 三级兜底：root shell -> Shizuku(uid 2000 / shell) -> 普通 sh。
+     * 一次命令批量 cat 全部节点，避免每个节点各起一次进程；
+     * 无 root 但 Shizuku 已授权时，shell 身份可读 thermal_zone*/temp、
+     * GPU cur_freq 与 power_supply 等被 SELinux 挡住的节点。
+     */
     private fun shellBatch(paths: List<String>): Map<String, String> {
         if (paths.isEmpty()) return emptyMap()
-        return try {
-            val joined = paths.joinToString(" ") { "'$it'" }
-            val cmd = "for p in $joined; do echo \"@@\$p\"; cat \"\$p\" 2>/dev/null; done"
-            val lines = getRootShell().newJob().add(cmd).to(ArrayList<String>(), null).exec().out
-            val map = mutableMapOf<String, String>()
-            var key: String? = null
-            for (line in lines) {
-                if (line.startsWith("@@")) key = line.removePrefix("@@")
-                else if (key != null && line.isNotBlank()) { map[key] = line; key = null }
-            }
-            map
+        val joined = paths.joinToString(" ") { "'$it'" }
+        val cmd = "for p in $joined; do echo \"@@\$p\"; cat \"\$p\" 2>/dev/null; done"
+        var map = try {
+            parseBatch(getRootShell().newJob().add(cmd).to(ArrayList<String>(), null).exec().out)
         } catch (_: Throwable) { emptyMap() }
+        // root shell 读不到（无 KSU 内核时 libsu 回退到普通 sh）→ 换 Shizuku 的 shell 身份
+        if (map.size < 3 && AuroraShizuku.permissionGranted()) {
+            val out = AuroraShizuku.exec(cmd)
+            if (!out.isNullOrBlank()) {
+                val sm = parseBatch(out.lines())
+                if (sm.size > map.size) map = sm
+            }
+        }
+        return map
     }
 
     /** 直读优先，失败时回退 shell 缓存；所有节点读取都走这里。 */
