@@ -336,6 +336,15 @@ fun SettingPagerMaterial(
                     },
                     {
                         SegmentedSwitchItem(
+                            icon = Icons.Filled.LayersClear,
+                            title = stringResource(id = R.string.aurora_translucent_title),
+                            summary = stringResource(id = R.string.aurora_translucent_summary),
+                            checked = uiState.auroraTranslucentGlass,
+                            onCheckedChange = actions.onSetAuroraTranslucentGlass
+                        )
+                    },
+                    {
+                        SegmentedSwitchItem(
                             icon = Icons.Filled.DeveloperMode,
                             title = stringResource(id = R.string.aurora_perf_title),
                             summary = stringResource(id = R.string.aurora_perf_summary),
