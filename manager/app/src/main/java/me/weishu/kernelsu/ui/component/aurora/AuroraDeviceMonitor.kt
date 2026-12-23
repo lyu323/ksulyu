@@ -1,5 +1,10 @@
 package me.weishu.kernelsu.ui.component.aurora
 
+import android.app.ActivityManager
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -10,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import me.weishu.kernelsu.ksuApp
 import java.io.File
 import java.util.Locale
 import kotlin.math.abs
@@ -23,17 +29,39 @@ data class HardwareSnapshot(
     val batteryTempC: Float? = null,
     val batteryPowerW: Float? = null,
     val deviceTempC: Float? = null,
+    val memAvailMb: Float? = null,
+    val memTotalMb: Float? = null,
+    val load1: Float? = null,
+    val batteryPct: Float? = null,
+    val charging: Boolean = false,
+    val uptimeH: Float = 0f,
     val updatedAt: Long = 0L,
 ) {
-    fun label(key: Int): String = when (key) {
-        0 -> fmtFreq(cpuFreqMhz)
-        1 -> fmtTemp(cpuTempC)
-        2 -> fmtFreq(gpuFreqMhz)
-        3 -> fmtTemp(gpuTempC)
-        4 -> fmtTemp(batteryTempC)
-        5 -> fmtPower(batteryPowerW)
-        6 -> fmtTemp(deviceTempC)
-        else -> if (updatedAt > 0L) "LIVE" else "—"
+    /** 主卡 8 项，顺序与 R.array.aurora_hw_labels 一致。 */
+    fun values(): List<String> = listOf(
+        fmtFreq(cpuFreqMhz), fmtTemp(cpuTempC), fmtFreq(gpuFreqMhz), fmtTemp(gpuTempC),
+        fmtTemp(batteryTempC), fmtPower(batteryPowerW), fmtTemp(deviceTempC),
+        if (updatedAt > 0L) "LIVE" else "—",
+    )
+
+    /** 展开后的 5 项设备负载，顺序与 R.array.aurora_hw_extra_labels 一致。 */
+    fun extras(): List<String> = listOf(
+        if (memAvailMb != null && memTotalMb != null && memTotalMb > 0f)
+            String.format(Locale.US, "%.0f / %.0f MB", memAvailMb, memTotalMb) else "—",
+        if (load1 != null) String.format(Locale.US, "%.2f", load1) else "—",
+        if (batteryPct != null) String.format(Locale.US, "%.0f%%", batteryPct) else "—",
+        if (batteryPct != null) (if (charging) "⚡" else "—") else "—",
+        String.format(Locale.US, "%.1f h", uptimeH),
+    )
+
+    /** 复制用纯文本快照。 */
+    fun asText(labels: Array<String>, extraLabels: Array<String>): String = buildString {
+        append("KSUYU · LIVE HARDWARE\n")
+        val v = values()
+        labels.forEachIndexed { i, l -> append(l).append(": ").append(v.getOrElse(i) { "—" }).append('\n') }
+        append('\n')
+        val e = extras()
+        extraLabels.forEachIndexed { i, l -> append(l).append(": ").append(e.getOrElse(i) { "—" }).append('\n') }
     }
 }
 
@@ -46,12 +74,12 @@ fun fmtTemp(v: Float?): String = if (v == null || v <= 0f) "—" else String.for
 fun fmtPower(v: Float?): String = if (v == null || v < 0f) "—" else String.format(Locale.US, "%.2f W", v)
 
 /**
- * 只读 sysfs 的硬件监控：2 秒一次、全程 Dispatchers.IO、单例采样。
- * 采用引用计数，只有首页（唯一展示卡片的地方）在组合中才采样，
- * 切到别的 pager 页或退到后台立刻停，不占用主线程、不每帧重组整页。
+ * 只读 sysfs + 官方 BatteryManager 的硬件监控：1 秒一次、全程 Dispatchers.IO、单例采样。
+ * 采用引用计数，只有首页**当前可见**才采样，切到别的 pager 页或退到后台立刻停，
+ * 不占用主线程、不每帧重组整页。
  */
 object AuroraDeviceMonitor {
-    private const val INTERVAL = 2000L
+    private const val INTERVAL = 1000L
     private val _snapshot = MutableStateFlow(HardwareSnapshot())
     val snapshot: StateFlow<HardwareSnapshot> = _snapshot.asStateFlow()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -64,8 +92,7 @@ object AuroraDeviceMonitor {
         if (job?.isActive == true) return
         job = scope.launch {
             while (isActive) {
-                val s = readSnapshot()
-                _snapshot.value = s
+                _snapshot.value = readSnapshot()
                 delay(INTERVAL)
             }
         }
@@ -136,24 +163,90 @@ object AuroraDeviceMonitor {
         return best
     }
 
+    /** GPU 频率：已知节点 + /sys/class/devfreq 全目录扫描，兼容高通 kgsl 与联发科 GED/Mali。 */
     private fun gpuFreq(): Float? {
-        val paths = listOf(
+        val paths = mutableListOf(
             "/sys/class/kgsl/kgsl-3d0/gpuclk",
             "/sys/class/kgsl/kgsl-3d0/devfreq/cur_freq",
+            "/sys/kernel/ged/hal/current_frequency",
+            "/sys/kernel/ged/hal/cur_gpu_freq",
             "/sys/class/devfreq/gpufreq/cur_freq",
             "/sys/class/devfreq/mali/cur_freq",
             "/sys/class/devfreq/gpu/cur_freq",
+            "/sys/class/devfreq/mt_gpu/cur_freq",
+            "/sys/devices/platform/13000000.mali/cur_freq",
+            "/proc/gpufreq/gpufreq_opp_freq",
         )
+        runCatching {
+            File("/sys/class/devfreq").listFiles()?.forEach { d ->
+                if (d.isDirectory) paths += File(d, "cur_freq").path
+            }
+        }
+        runCatching {
+            File("/sys/class/kgsl").listFiles()?.forEach { d ->
+                if (d.isDirectory) {
+                    paths += File(d, "gpuclk").path
+                    paths += File(d, "devfreq/cur_freq").path
+                }
+            }
+        }
         for (p in paths) {
             val v = num(p) ?: continue
             if (v <= 0f) continue
+            // Hz / kHz / MHz 三种量级自动归一到 MHz
             return when {
-                v > 1_000_000f -> v / 1_000_000f   // Hz -> MHz
-                v > 10_000f -> v / 1000f           // kHz -> MHz
-                else -> v                          // 已是 MHz
+                v > 1_000_000f -> v / 1_000_000f
+                v > 10_000f -> v / 1000f
+                else -> v
             }
         }
         return null
+    }
+
+    /** 电池：优先 sysfs，再用官方 BatteryManager 兜底（绕过部分厂商的 SELinux 限制）。 */
+    private data class Battery(
+        val powerW: Float?, val pct: Float?, val charging: Boolean,
+    )
+
+    private fun battery(): Battery {
+        val bm = ksuApp.getSystemService(android.content.Context.BATTERY_SERVICE) as? BatteryManager
+        // ACTION_BATTERY_CHANGED 是 sticky，registerReceiver(null, ...) 轻量且无需权限
+        val intent = runCatching {
+            ksuApp.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull()
+        val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val pct = if (level >= 0 && scale > 0) 100f * level / scale else null
+        val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+        val mv = intent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1)?.takeIf { it > 0 }?.toFloat()
+        val bmMicroA = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+            ?.takeIf { it != Int.MIN_VALUE }?.toFloat()
+
+        var powerW: Float? = null
+        // 通配扫描 /sys/class/power_supply/*/ 下的电流与电压节点
+        runCatching {
+            File("/sys/class/power_supply").listFiles()?.forEach { d ->
+                if (!d.isDirectory) return@forEach
+                val ua = num(File(d, "current_now").path)
+                val uv = num(File(d, "voltage_now").path)
+                val pw = num(File(d, "power_now").path)
+                if (pw != null && pw > 0f) {
+                    val w = abs(if (pw > 1_000_000f) pw / 1_000_000f else pw / 1_000f) // µW / mW -> W
+                    if (powerW == null || w > powerW) powerW = w
+                }
+                if (ua != null && uv != null && uv > 0f) {
+                    val microA = if (abs(ua) < 100f) ua * 1000f else ua
+                    val w = abs(microA * (if (uv > 100000f) uv else uv * 1_000_000f) / 1_000_000_000_000f)
+                    if (powerW == null || w > powerW) powerW = w
+                }
+            }
+        }
+        if (powerW == null && bmMicroA != null && mv != null && mv > 0f) {
+            powerW = abs(bmMicroA / 1_000_000f * mv / 1000f)  // µA->A, mV->V
+        }
+        return Battery(powerW, pct, charging)
     }
 
     private fun readSnapshot(): HardwareSnapshot {
@@ -163,7 +256,6 @@ object AuroraDeviceMonitor {
         val gpuTemp = zoneTemp { it.contains("gpu") }
         val batteryTemp = tempC(num("/sys/class/power_supply/battery/temp"))
             ?: zoneTemp { it.contains("battery") || it.contains("batt") }
-        // 整机温度：优先皮肤/外壳/主板传感器，否则取全部 zone 的有效最大值
         val skinTemp = zoneTemp { t ->
             listOf("skin", "shell", "board", "case", "chg", "usb", "pa_therm").any { t.contains(it) }
         }
@@ -174,24 +266,32 @@ object AuroraDeviceMonitor {
         }
         val deviceTemp = skinTemp ?: allMax ?: batteryTemp
 
-        val ua = num("/sys/class/power_supply/battery/current_now")
-        val uv = num("/sys/class/power_supply/battery/voltage_now")
-        val powerW = if (ua != null && uv != null && uv > 0f) {
-            // 部分厂商 current_now 用 mA 而不是 µA
-            val microA = if (abs(ua) < 100f) ua * 1000f else ua
-            abs(microA * uv / 1_000_000_000_000f)
-        } else {
-            val pw = num("/sys/class/power_supply/battery/power_now")
-            if (pw != null) abs(pw / 1_000_000f) else null
+        val batt = battery()
+        var memAvail: Float? = null
+        var memTotal: Float? = null
+        runCatching {
+            val am = ksuApp.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? ActivityManager
+            val mi = ActivityManager.MemoryInfo()
+            am?.getMemoryInfo(mi)
+            memAvail = mi.availMem / 1048576f
+            memTotal = mi.totalMem / 1048576f
         }
+        val load1 = readFirst("/proc/loadavg")?.split(' ')?.getOrNull(0)?.toFloatOrNull()
+
         return HardwareSnapshot(
             cpuFreqMhz = cpuFreq(),
             cpuTempC = cpuTemp,
             gpuFreqMhz = gpuFreq(),
             gpuTempC = gpuTemp,
             batteryTempC = batteryTemp,
-            batteryPowerW = powerW,
+            batteryPowerW = batt.powerW,
             deviceTempC = deviceTemp,
+            memAvailMb = memAvail,
+            memTotalMb = memTotal,
+            load1 = load1,
+            batteryPct = batt.pct,
+            charging = batt.charging,
+            uptimeH = SystemClock.elapsedRealtime() / 3_600_000f,
             updatedAt = System.currentTimeMillis(),
         )
     }
