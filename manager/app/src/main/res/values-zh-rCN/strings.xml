@@ -540,4 +540,6 @@
     <string name="aurora_perf_summary">跳过壁纸漂移、真实模糊与玻璃高光，低配机优先保证帧率稳定</string>
     <string name="aurora_lkm_expand">浏览全部 KMI 构建</string>
     <string name="aurora_lkm_expand_summary">官方 %1$d 个 KMI · 点芯片下载 aarch64 版 LKM</string>
+    <string name="aurora_translucent_title">全局通透玻璃</string>
+    <string name="aurora_translucent_summary">MIUI / Material / 原生等全部界面统一薄玻璃底，去掉实白卡片框</string>
 </resources>
