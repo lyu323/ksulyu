@@ -775,3 +775,70 @@ CPU 频率 / CPU 温度 / GPU 频率 / GPU 温度 / 电池温度 / 电池功率 
 Shizuku 给的是 shell 权限（uid 2000），不是 root；配对码必须在 Shizuku App 内输入，
 本 App 只能引导与跳转；非 root 启动的 Shizuku 服务每次重启后会停止。
 部分 ROM（MIUI/ColorOS/Flyme）还需开启「USB 调试(安全设置)」或关闭权限监控。
+
+## v3.3.2-aurora.29 · 免 root 个性化 + 温度链路真修 + 独立无线调试 + 新图标
+
+发布方式：main 源码同步后打 `v3.3.2-aurora.29` 标签，由
+`Aurora Manager Build` 正式链编译、重打包、校验证书并发布 Release。
+
+### ① 免 root 的「外观与个性化」中心
+新增 `AuroraPersonalize.kt`：首页一张默认折叠的卡片，把原本散落在设置页的
+外观能力集中展示，全部读写同一份 SharedPreferences，不需要 root / Shizuku：
+
+- 7 套界面风格（MIUIX 玻璃 / Material / 原生 / 经典 / 水晶玻璃 / 影院 / 紧凑）
+- 16 套背景方案 + SAF 自定义壁纸（`takePersistableUriPermission` 后写入 `imageUri`）
+- 12 套启动动画，点击 chip 即通过 `AuroraSplashController.showOnce()` 试播
+- 4 套强调色、3 档玻璃质感、4 种玻璃材质、3 档背景可见度、8 套一键预设
+- 性能模式 / 背景动效 / 通透玻璃开关
+
+分组用 `LazyRow` 横滑，避免首页被十几个按钮撑成长列表。
+
+### ② 修好「Shizuku 已授权但 CPU/GPU 温度仍显示 —」
+根因：App 进程被 SELinux 挡住 `/sys/class/thermal`、`/sys/class/devfreq` 等目录的
+`listFiles()`，`thermalZones` 与 `shellPaths()` 都为空，shell 兜底命令里根本没有
+thermal 节点，自然读不到 CPU/GPU 温度与 GPU 频率。修复：
+
+- `AuroraDeviceMonitor.shellBatch()` 改为**由 shell 用 glob 展开路径**，
+  一次命令同时发现并读取 `thermal_zone*/type|temp`、CPU/GPU 频率、
+  `power_supply/*` 等节点（`[ -f ]` 过滤 + `head -n 1` 减少输出）。
+- 四级兜底 root shell → Shizuku → 本地 sh → App 直读，结果合并；
+  `thermalZones` 随缓存用 `buildThermalZones()` 刷新（读 shell 发现的 type），
+  `gpuFreq()` 也从 shell 发现结果扫描 devfreq/kgsl/GED 节点。
+- 新增 `shellReadCount` / `shellChannel` 两个 StateFlow 供界面诊断。
+- `AuroraShizuku.exec()` 改为遍历 `declaredMethods` 找 `newProcess`，
+  兼容不同 Shizuku 13.x 签名，并保留 `lastError`；卡片新增
+  「温度通道 · 读到 N 个节点 · 最近错误」诊断行。
+
+### ③ 内置无线调试不再依赖 Shizuku
+新增 `AuroraWirelessAdb.kt` 与独立卡片：
+
+- 状态读 `Settings.Global`，端口用普通进程 `Runtime.exec("getprop ...")`
+- 开启开关四通道降级：adb 一次性授权 `WRITE_SECURE_SETTINGS` 后直写 →
+  root shell → Shizuku → 本地 sh → 纯引导（跳转系统设置）
+- 没装 Shizuku、服务起不来或被杀时，开发者选项跳转、无线调试设置、
+  配对步骤、端口读数、「复制授权命令」仍全部可用
+- `grantCommand()` 给出 `adb shell pm grant <包名> android.permission.WRITE_SECURE_SETTINGS`
+- Manifest 新增 `<uses-permission WRITE_SECURE_SETTINGS>` 与 `<queries>`（Android 11+
+  包可见性，让 Shizuku 安装检测拿到真实结果）
+
+### ④ 第 12 套启动动画「新星」与流畅度
+`AuroraBackgroundPrefs.SPLASH_NOVA` + `drawNova()`：白热核心、六色衍射环、
+18 条旋转射线、双冲击波、60 点星尘（合并为 3 组 `drawPoints`），
+整屏绘制调用数保持常数；性能模式下启动时长压到 1.2s。
+监控仍是 1s 一次、每 3 次才做一次 shell 发现，中间帧复用缓存。
+
+### ⑤ 重新设计的 App 图标 + 可自定义图标
+重绘 `ic_launcher_foreground.xml`（双层星轨 + 极光弧带 + 渐变晶体 + 星点）；
+新增深渊裂隙 / 薄荷薄雾 / 银翼三套 adaptive icon 变体，
+Manifest 用 4 个 `activity-alias` 承载 LAUNCHER 入口，
+`AuroraIconPrefs.apply()` 先启用目标再禁用其他，避免桌面图标空窗。
+
+### ⑥ 一键隐藏环境继续补全
+新增 3 个零 root 自查点（无线调试开关、Shizuku 授权痕迹、
+WRITE_SECURE_SETTINGS 授权状态），`applySafe()` 在已 adb 授权时可回退地
+关闭无线调试，配置脚本补「无 root 自查」步骤与「收敛调试痕迹」入口。
+
+### 诚实边界
+Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗或电脑 adb 输入，
+普通 App 无法自行配对；WRITE_SECURE_SETTINGS 需 adb 授权一次才具备直写能力；
+图标切换依赖系统 activity-alias，个别桌面刷新有延迟；安装管理器不等于获得 root。
