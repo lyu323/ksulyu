@@ -622,3 +622,42 @@ Brush 只随尺寸与配色重建；前置 `clip(shape)` 负责圆角裁切。
 - 绝望专属展示时长 3400ms（其余样式仍 2900ms / 性能模式 1200ms），
   保证能看到一次完整心跳与全部逐字飞入。
 
+
+
+## v3.3.2-aurora.26 · 首页实时硬件监控 + 流畅度与绝望特效再优化
+
+**① 首页实时硬件监控（图二画圈处）**
+新增 `AuroraDeviceMonitor.kt`（只读 sysfs）与 `AuroraHardwareMonitorCard`，
+在两套首页的状态卡上方插入一块紧凑玻璃卡，2 行 × 4 列实时显示：
+CPU 频率 / CPU 温度 / GPU 频率 / GPU 温度 / 电池温度 / 电池功率 / 整机温度 / 采样状态。
+
+数据来源与口径：
+- CPU 频率：`cpu0..7/cpufreq/scaling_cur_freq` 取最大，kHz→MHz（兜底 `policy0`）
+- GPU 频率：`kgsl-3d0/gpuclk`、`devfreq/gpufreq|mali|gpu/cur_freq`，
+  按 Hz / kHz / MHz 三种量级自动归一
+- 温度：遍历 `/sys/class/thermal/thermal_zone*/type` 分类（cpu / gpu / skin /
+  battery），`temp` 按毫度或 0.1°C 归一；电池温度优先 `power_supply/battery/temp`；
+  整机温度取皮肤/外壳/主板传感器，兜底全部 zone 有效最大值、再兜底电池温度
+- 电池功率：`current_now`(µA，mA 自动换算) × `voltage_now`(µV) → W，
+  兜底 `power_now`(µW)；取绝对值，读不到显示「—」
+- 采样 2s 一次、全程 `Dispatchers.IO`，单例 + 引用计数：只有首页在组合中才采样，
+  切页/退后台立刻停；StateFlow 只重组这一张卡，不触碰整页列表
+
+**② 流畅度（反馈「太卡顿、不跟手」）**
+- `HorizontalPager` 的 `beyondViewportPageCount` 3→1：原先 4 页的背景层、
+  薄雾模糊副本、LazyColumn 全部同时处于组合中争抢主线程；
+  保留前后各 1 页预组合，切页仍顺滑但常驻负担减半
+- 启动标语逐字动画从**组合阶段**移到 **graphicsLayer 绘制阶段**：
+  旧写法 `val t by animateFloatAsState` 每帧解包 Float，13 字 × 主行/倒影
+  = 26 次每帧重组；改为把 `State<Float>` 传进 `graphicsLayer { t.value }`，
+  零重组、只失效 layer，帧由 GPU 合成器承载
+- 逐字位移 22→14f、缩放 0.84→0.90、延迟 46→38ms、时长 480→420ms，
+  文字更早稳定；倒影 0.42/0.14 → 0.34/0.10，不再糊成一团
+
+**③ 绝望特效更精致**
+- **引力涟漪**：3 圈随周期由内向外扩散并二次淡出
+- **环绕星尘**：20 个微粒沿 -17° 倾斜椭圆轨道公转 + 独立闪烁相位
+- 顶部两条渐隐星云冷雾带（上半屏不再纯黑）；边缘血丝随濒死心跳提亮
+- 进度条端点加径向脉冲光晕与冷白高光核
+- 沿用上一版的濒死心跳、日冕色散、吸积盘、破碎镜面、心电基线、故障切片
+
