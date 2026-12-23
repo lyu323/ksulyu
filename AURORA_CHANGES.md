@@ -697,3 +697,39 @@ CPU 频率 / CPU 温度 / GPU 频率 / GPU 温度 / 电池温度 / 电池功率 
 数据源：`ActivityManager.MemoryInfo`、`/proc/loadavg`、BatteryManager sticky 广播、
 `SystemClock.elapsedRealtime()`，不申请任何新权限。
 
+
+## v3.3.2-aurora.27 · 硬件监控补全、1s 采样、一键隐藏环境、动画再精修
+
+### ① 频率/温度/功耗读不到的问题
+
+真机截图显示只有 CPU 频率 900 MHz 出得来，其余全是「—」；有 root 时电池功耗与 GPU 频率仍缺。
+这轮把 `AuroraDeviceMonitor.kt` 完整重做：
+
+- **采样 2000ms → 1000ms**（文案同步 2s → 1s）；仍全程 `Dispatchers.IO`、单例引用计数，只有首页在组合中才采样。
+- **补标准 Android 电池 API**（无需 root、无需权限）：`ACTION_BATTERY_CHANGED` 的 `EXTRA_TEMPERATURE`(0.1°C) 与 `EXTRA_VOLTAGE`(mV)，`BatteryManager.BATTERY_PROPERTY_CURRENT_NOW`(µA)。电池温度优先 sysfs、再 API、再 thermal zone；功率 `W = |µA × mV| / 1e9`，这就是"有 root 也不显示电池功耗"的兜底。
+- **GPU 频率全路径**：在原有 5 条候选外，扫描整个 `/sys/class/devfreq/` 中包含 gpu/mali/kgsl/adreno 的 `cur_freq`，并补 `kgsl-3d0/gpuclk`、`/sys/kernel/gpu/gpu_freq`、Mali `clock` 等；单位按 Hz / kHz / MHz 三档自动归一（>1e7 除 1e6，>1e4 除 1000，其余视为 MHz）。
+- **温度分类关键词扩展**：CPU 加 `tsens/mtkts/cpuss/cluster/ddr/npu/modem` 等，GPU 加 `mali/adreno/kgsl/g3d`，整机加 `skin/shell/board/case/pa_therm`；CPU 温度分类未命中时退到 soc/ap 类，整机温度兜底全部 zone 最大值。
+- **root 批量读取兜底**：直读不到的节点，用一次 shell 命令批量 `cat` 全部 thermal/GPU/电源/CPU 路径（不是每节点各起一次 su），每 3 次采样才刷新一次并缓存复用，1s 主采样不受 su 启动开销影响。无 root 时 cat 仍受权限限制、返回空，不崩不卡。
+- CPU 频率扩到 `cpu0..11` 与 `policy0..11`，kHz→MHz 归一；电池 sysfs 功率补 `power_now`、多 power_supply 目录与 µV/mV/V 单位归一。
+
+### ② 一键隐藏环境（自己去 GitHub 和玩机社区找过）
+
+调研了 KernelSU 模块库（ReSuSFS / PlayIntegrityFix）、酷安「KernelSU - 隐藏环境篇」与「新手小白保姆级 Root 隐藏环境搭建」、XDA/1ndev Wiki 的 Modern Android Root Hiding、susfs4ksu 与 SUSFS Auto Hide Settings 文档、ksud feature 与 App Profile Umount modules 文档、Bilibili 小米14 实机堆叠记录。
+
+社区共识是**分层生态而非单个模块**：内核层 SuSFS（抹掉 mount/路径/inode 痕迹）→ Zygisk 环境（ReZygisk/NeoZygisk/ZygiskNext）→ 隐藏 Zygisk/root 环境（Shamiko/Zygisk Assistant/TreatWheel）→ 完整性（TrickyStore(OSS)+keybox+target.txt、PlayIntegrityFork/PIF、TEESimulator）→ 应用痕迹（HMA-OSS、LSPosed/Vector）→ 系统状态（USB 调试、开发者选项、挂载痕迹、BL 状态）→ 检测器验证（Momo / Duck / Applist Detector / SPIC）；KernelSU 原生还有 `ksud feature kernel_umount`、`selinux_hide` 与 App Profile 的 Umount modules。
+
+据此新增 `AuroraHideEnv.kt` 与首页「一键隐藏环境」卡片：
+
+- **分层体检**：5 层 19 个检测点，只读检查模块目录、配置文件、ksud feature、系统设置与 mountinfo，给出环境分 / 就绪数 / 每项详情与待办说明。
+- **一键隐藏**：只自动尝试 `ksud feature set kernel_umount 1` / `set selinux_hide 1` / `feature save` 三项可回退的内核特性，逐项反馈结果并自动复检；**不擅自刷模块、不写第三方配置、不改系统设置、不关 USB 调试**。内核未工作时如实提示"仅能本地体检"。
+- **配置脚本**：一键复制只读生成的 shell 清单（分层待办 + 建议安装顺序 + 验证方式），危险项全部注释掉由用户自己决定。
+- **入口**：KernelSU 模块库、酷安隐藏环境篇、上游仓库、PlayIntegrityFix 仓库直达。
+
+诚实边界：管理器无法凭空实现内核级隐藏，SuSFS/keybox/HMA 等必须由用户在匹配证书的内核与模块层完成；这不等于任何 App 都检测不到，社区方案也在持续更新。
+
+### ③ 动画特效更精致 + 修标语截断
+
+- **修掉「…打开K」截断**：v25 起标语被放进固定 320dp 容器，部分机型 13 字放不下被裁；改为整行宽度、字号 19→18sp、字距 0.8→0sp，逐字延迟 38→30ms、时长 420→360ms，全部文字约 1.2s 内稳定，远早于 3400ms 结束。
+- 新增：文字上方随扫光呼吸的渐变光带、扫光加宽到 88dp、进度条接近完成时端点绽放 8 道星芒、日冕衍射冷暖双环（心跳时微错位）、中心空洞三层薄边随心跳偏移 + 两道引力透镜偏心弧、近景灰烬雨末端高光点。
+- 沿用上一版的濒死心跳、吸积盘、破碎镜面、心电基线、故障切片、环绕星尘；逐字动画仍在 `graphicsLayer` 绘制阶段读取，零重组。
+
