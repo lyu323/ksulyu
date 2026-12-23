@@ -1206,6 +1206,13 @@ private fun DrawScope.drawDespairBackdrop(cycle: Float, spin: Float, reveal: Flo
             end = Offset(x - w * (0.010f + layer * 0.008f), y + len),
             strokeWidth = 0.8f + layer * 0.9f,
         )
+        if (layer == 2 && i % 5 == 0) {
+            drawCircle(
+                color = DespairIce.copy(alpha = a * 0.85f),
+                radius = 0.9f,
+                center = Offset(x, y + len),
+            )
+        }
     }
     // 心电基线：尖峰随 cycle 扫过，搏动两次后归于平直
     val cy = h * 0.46f
@@ -1339,6 +1346,11 @@ private fun DrawScope.drawDespair(
     drawCircle(SplashCyan.copy(alpha = 0.16f * reveal), radius = coronaR, center = Offset(c.x + 2.2f, c.y), style = Stroke(width = 1.4f))
     drawCircle(DespairEmber.copy(alpha = 0.26f * reveal), radius = coronaR, center = Offset(c.x - 2.2f, c.y), style = Stroke(width = 2f))
     drawCircle(accent.copy(alpha = 0.72f * reveal), radius = coronaR, center = c, style = Stroke(width = 2.2f))
+    // 衍射双环：一冷一暖，心跳时微微错开，制造"光在抖动"的精致感
+    drawCircle(SplashCyan.copy(alpha = (0.10f + beat * 0.10f) * reveal), radius = coronaR * 1.045f,
+        center = Offset(c.x + beat * 1.2f, c.y), style = Stroke(width = 0.9f))
+    drawCircle(DespairEmber.copy(alpha = (0.14f + beat * 0.08f) * reveal), radius = coronaR * 0.965f,
+        center = Offset(c.x - beat * 1.2f, c.y), style = Stroke(width = 1.1f))
     // 倾斜吸积盘：椭圆弧段，像被引力拉长的光带
     withTransform({ rotate(-17f + spin * 0.05f, pivot = c) }) {
         for (i in 0 until 10) {
@@ -1433,8 +1445,20 @@ private fun DrawScope.drawDespair(
         drawCircle(
             color = accent.copy(alpha = (0.40f - i * 0.09f) * reveal),
             radius = r * 0.72f * reveal + i * 1.6f.dp.toPx(),
-            center = c,
+            center = Offset(c.x + beat * i * 0.5f, c.y - beat * i * 0.3f),
             style = Stroke(width = 1.2f),
+        )
+    }
+    // 引力透镜：两道偏心细弧，心跳时被"拉扯"得更明显
+    for (i in 0 until 2) {
+        drawArc(
+            color = (if (i == 0) DespairViolet else SplashCyan).copy(alpha = (0.12f + beat * 0.12f) * reveal),
+            startAngle = 200f + i * 45f + spin * 0.08f,
+            sweepAngle = 62f,
+            useCenter = false,
+            topLeft = Offset(c.x - r * 0.80f - beat * 2f, c.y - r * 0.80f),
+            size = Size(r * 1.60f, r * 1.60f),
+            style = Stroke(width = 1f),
         )
     }
     // 事件视界亮弧：两段随旋转的极亮细弧，像黑洞边缘最后的高光
@@ -1551,6 +1575,21 @@ private fun DrawScope.drawDespairProgressBar(progress: Float, reveal: Float) {
         radius = barH * 0.65f,
         center = tip,
     )
+    // 接近完成时端点绽放 8 道星芒
+    if (p > 0.86f) {
+        val burst = (p - 0.86f) / 0.14f
+        for (i in 0 until 8) {
+            val ang = (i * 45f + p * 40f) * kotlin.math.PI.toFloat() / 180f
+            val r0 = barH * 1.9f
+            val r1 = barH * (2.2f + burst * 3.4f)
+            drawLine(
+                color = DespairIce.copy(alpha = (1f - burst) * 0.42f * reveal),
+                start = Offset(tip.x + cos(ang) * r0, tip.y + sin(ang) * r0),
+                end = Offset(tip.x + cos(ang) * r1, tip.y + sin(ang) * r1),
+                strokeWidth = 1.2f,
+            )
+        }
+    }
 }
 
 /** 逐字渐变标语行：单一动画时钟 + 绘制阶段插值，13 字零重组。 */
@@ -1567,15 +1606,15 @@ private fun DespairLine(master: State<Float>, glow: Brush, accent: Color, count:
                     val v = ((master.value * (n + 5f) - idx) / 5f).coerceIn(0f, 1f)
                     val e = FastOutSlowInEasing.transform(v)
                     alpha = e
-                    translationY = (1f - e) * 14f
+                    translationY = (1f - e) * 11f
                     scaleX = 0.90f + 0.10f * e
                     scaleY = scaleX
                 },
                 style = TextStyle(
                     brush = glow,
-                    fontSize = 19.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
+                    letterSpacing = 0.sp,
                     shadow = Shadow(
                         color = accent.copy(alpha = 0.55f),
                         offset = Offset.Zero,
@@ -1600,7 +1639,7 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
     // 整行只用一个动画 State：旧实现 13 字 × 2 行 = 26 个动画时钟每帧回调
     val master = animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = tween(if (perf) 520 else 980, easing = LinearEasing),
+        animationSpec = tween(if (perf) 460 else 780, easing = LinearEasing),
         label = "despair-master",
     )
     val sub by animateFloatAsState(
@@ -1623,8 +1662,21 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.offset(y = (-128).dp),
         ) {
+            // 文字上方一条随扫光呼吸的渐变光带，把标语从背景里"托"出来
             Box(
-                modifier = Modifier.width(320.dp).height(38.dp),
+                Modifier
+                    .width(220.dp)
+                    .height(2.dp)
+                    .graphicsLayer { alpha = sub * (0.35f + 0.25f * sin(shimmer * 6.2831853f)) }
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, DespairRed, DespairViolet, DespairIce, Color.Transparent)
+                        )
+                    )
+            )
+            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier.fillMaxWidth().height(38.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 // 文字背后的呼吸辉光带，随副标题进度淡入
@@ -1644,9 +1696,9 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
                 // 玻璃反光扫过文字，极淡、只在文字带内
                 Box(
                     Modifier
-                        .width(64.dp)
+                        .width(88.dp)
                         .height(30.dp)
-                        .graphicsLayer { translationX = shimmer * 420f; alpha = sub * 0.18f }
+                        .graphicsLayer { translationX = shimmer * 520f; alpha = sub * 0.22f }
                         .background(
                             Brush.horizontalGradient(
                                 listOf(Color.Transparent, Color.White.copy(alpha = 0.9f), Color.Transparent)
