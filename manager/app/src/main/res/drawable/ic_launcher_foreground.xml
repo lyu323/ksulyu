@@ -4,34 +4,56 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Aurora Core · 极光弧带 -->
+    <!-- 外圈星轨 -->
     <path
-        android:pathData="M22,48C34,26 66,22 86,38"
-        android:strokeWidth="3.2"
+        android:pathData="M54,14A40,40 0 1,1 53.9,14"
+        android:strokeWidth="1.6"
+        android:strokeColor="#66C8F0FF" />
+    <path
+        android:pathData="M54,22A32,32 0 1,1 53.9,22"
+        android:strokeWidth="1.1"
+        android:strokeColor="#44FFD9A0" />
+    <!-- 极光弧带 -->
+    <path
+        android:pathData="M18,50C31,27 69,23 90,40"
+        android:strokeWidth="3.4"
         android:strokeLineCap="round"
-        android:strokeColor="#B8FFFFFF" />
+        android:strokeColor="#CCE8FFFF" />
     <path
-        android:pathData="M86,66C72,88 42,90 22,70"
-        android:strokeWidth="2.2"
+        android:pathData="M90,68C74,90 40,92 18,71"
+        android:strokeWidth="2.4"
         android:strokeLineCap="round"
-        android:strokeColor="#6688E0FF" />
-
-    <!-- 晶核外轮廓 -->
+        android:strokeColor="#8888E0FF" />
+    <!-- 晶核框架 -->
     <path
-        android:pathData="M36,32H72Q78,32 78,38V72Q78,78 72,78H36Q30,78 30,72V38Q30,32 36,32Z"
-        android:strokeWidth="4.6"
-        android:strokeColor="#FFD8FFFF" />
+        android:pathData="M35,33H73Q79,33 79,39V75Q79,81 73,81H35Q29,81 29,75V39Q29,33 35,33Z"
+        android:strokeWidth="4.2"
+        android:strokeColor="#FFE6FFFF" />
     <!-- 左上薄荷晶体 -->
     <path
         android:fillColor="#FF9FF8EC"
-        android:pathData="M34,34H58Q61,34 61,37V58Q61,61 58,61H34Q31,61 31,58V37Q31,34 34,34Z" />
-    <!-- 右下亮青晶体 -->
+        android:pathData="M33,35H57Q60,35 60,38V59Q60,62 57,62H33Q30,62 30,59V38Q30,35 33,35Z" />
+    <!-- 右下渐变晶体 -->
     <path
-        android:fillColor="#FF4FD6F0"
-        android:pathData="M50,50H74Q77,50 77,53V74Q77,77 74,77H50Q47,77 47,74V53Q47,50 50,50Z" />
-    <!-- 重叠高光 -->
+        android:pathData="M49,51H73Q76,51 76,54V75Q76,78 73,78H49Q46,78 46,75V54Q46,51 49,51Z">
+        <aapt:attr name="android:fillColor" xmlns:aapt="http://schemas.android.com/aapt">
+            <gradient
+                android:type="linear"
+                android:startX="46"
+                android:startY="51"
+                android:endX="76"
+                android:endY="78">
+                <item android:offset="0" android:color="#FF6FE6F5" />
+                <item android:offset="1" android:color="#FF7C8CFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- 重叠高光与星点 -->
     <path
-        android:fillColor="#FFF4FFFF"
-        android:pathData="M50,50H58V58H50V50Z" />
+        android:fillColor="#66FFFFFF"
+        android:pathData="M49,51H60Q63,51 63,54V62H46V54Q46,51 49,51Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M84,26m2.2,0a2.2,2.2 0,1 0,-4.4 0a2.2,2.2 0,1 0,4.4 0" />
+    <path android:fillColor="#AA9FF8EC"
+        android:pathData="M23,84m1.6,0a1.6,1.6 0,1 0,-3.2 0a1.6,1.6 0,1 0,3.2 0" />
 </vector>
