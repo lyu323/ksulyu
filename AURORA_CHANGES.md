@@ -524,3 +524,47 @@ Brush 只随尺寸与配色重建；前置 `clip(shape)` 负责圆角裁切。
   与首页 26dp 大卡更协调；
 - Miuix / Material 两套设置页、UiState、ViewModel、中英文文案全链路接入性能模式。
 
+
+
+## v3.3.2-aurora.23 · 全风格通透玻璃，去掉白色卡片框
+
+用户实机截图反馈：默认浅色下设置页是一块块**不透明白色圆角框**，
+而自定义壁纸页的半透明玻璃卡明显更好看；要求 MIUI / Material / 原生
+等所有界面风格都统一到后者，并继续优化白框。
+
+**① 白框根因（逐层核对）**
+- `MiuixTheme` 的 `auroraGlass = Color.White.copy(alpha = surfaceAlpha())`，
+  `surfaceAlpha()` 浅色档 0.52 / 0.70 / 0.84 → 纯白实卡片；
+- `MaterialTheme` 的 `auroraScheme.background = auroraSurface`（**不透明**
+  浅蓝）直接铺满整屏，把根层壁纸盖住；
+- `AuroraGlassCard` 浅色 `rimColors` 里有 `Color.White.copy(alpha = 0.98)`
+  的亮白描边，`auroraGlassSurface` 还有 0.95 白色顶部高光线；
+- `AuroraFrostVeil` 浅色用 `Color.White` 做柔化蒙层，整体继续泛白；
+- `AuroraFrames` 外壳/内容框用 `c.border.copy(alpha = 0.85~0.9)`
+  与 `Color.White.copy(alpha = 0.85)` 高光线勾边，形成明显"白框"。
+
+**② 全风格统一到薄玻璃**
+- 新增 `AuroraBackgroundPrefs.translucentGlass`（默认开），
+  `surfaceAlpha()` 浅色压到 0.20 / 0.26 / 0.34，`containerAlpha()` 压到
+  0.26 / 0.34 / 0.44，上限 0.72；`frameAlphaFactor()` 同步下调；
+  该偏好是 Compose 可观察状态，关掉即回到原来的偏实卡片（可回退）。
+- `MiuixTheme` 卡片底由纯白改 `auroraLiquidGlassTint()` 染色玻璃；
+- `MaterialTheme` 的 `background` 改 `Color.Transparent`，`surface`、
+  各 `surfaceContainer*`、`surfaceBright` 统一按 `containerAlpha()` 压透，
+  原生风格分支同步下调，不再出现"一层容器白、另一层玻璃透"的割裂；
+- `AuroraGlassCard` 容器全部用 `tint` 而非 `Color.White`，
+  旧版 `topAlpha/bottomAlpha` 与四种玻璃效果档位全部重标定，
+  亮白描边改中性 `0xFF5A6B78` 弱折射边（0.30）；
+- `auroraGlassSurface` 顶部提亮 0.26→0.10、高光线 0.95→0.35、
+  底部彩线 0.55→0.35；`liquidGlass()` 描边 0.92→0.30；
+- `AuroraFrostVeil` 柔化改中性深蓝低 alpha，模糊副本 0.42→0.24，
+  浅色不再整体发白；`auroraGlassChipColor()` 下限 0.28→0.18；
+- `AuroraFrames` 浅色边框色改中性灰蓝，外壳/内容框 alpha
+  0.85/0.9/0.8/0.75/0.7 → 0.30/0.32/0.28/0.26/0.24，
+  胶囊白边 0.60→0.26、高光 0.85→0.32；
+  `cardAlpha`/`barAlpha` 与 `FloatingBottomBar` 胶囊同步压透。
+
+结果：**7 种界面风格（MIUIX / Material / 原生 / 经典 / 玻璃 / 影院 / 紧凑）
+默认都像自定义壁纸页一样透出同一张背景**，只剩一层极淡折射描边，
+没有实白卡片框；文字仍由深色 `on` 色 + 薄雾柔化层保证可读。
+
