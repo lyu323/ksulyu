@@ -542,4 +542,5 @@
     <string name="aurora_lkm_expand_summary">官方 %1$d 个 KMI · 点芯片下载 aarch64 版 LKM</string>
     <string name="aurora_translucent_title">全局通透玻璃</string>
     <string name="aurora_translucent_summary">MIUI / Material / 原生等全部界面统一薄玻璃底，去掉实白卡片框</string>
+    <string name="aurora_splash_despair">绝望深渊 · 到底都绝望才会打开KSUYU</string>
 </resources>
