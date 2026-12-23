@@ -76,7 +76,7 @@ object AuroraSplashController {
     fun clearOnce() { oneShotStyle.intValue = -1 }
 }
 
-/** 启动动画：11 套样式，纯图形 + 蝴蝶/绝望专属逐字标语，带粒子、扫光与进度条。 */
+/** 启动动画：12 套样式，纯图形 + 蝴蝶/绝望专属逐字标语，带粒子、扫光与进度条。 */
 @Composable
 fun AuroraSplashOverlay() {
     var visible by remember { mutableStateOf(true) }
@@ -89,6 +89,7 @@ fun AuroraSplashOverlay() {
         delay(
             if (AuroraBackgroundPrefs.perfMode) 1200L
             else if (style == AuroraBackgroundPrefs.SPLASH_DESPAIR) 3400L
+            else if (style == AuroraBackgroundPrefs.SPLASH_NOVA) 3100L
             else 2900L
         )
         visible = false
@@ -129,7 +130,8 @@ fun AuroraSplashOverlay() {
         }
         val accent = AuroraBackgroundPrefs.accentColor()
         // 绝望深渊用暗红作为主色，与其余 10 套的薄荷/强调色区分
-        val stageAccent = if (style == AuroraBackgroundPrefs.SPLASH_DESPAIR) Color(0xFFE4506B) else accent
+        val stageAccent = if (style == AuroraBackgroundPrefs.SPLASH_DESPAIR) Color(0xFFE4506B)
+            else if (style == AuroraBackgroundPrefs.SPLASH_NOVA) Color(0xFFFFD9A0) else accent
         Box(modifier = Modifier.fillMaxSize()) {
             Canvas(modifier = Modifier.matchParentSize()) {
                 // 在 draw 阶段读取动画 State：只触发重绘，不重组启动页整棵组合树
@@ -156,6 +158,7 @@ fun AuroraSplashOverlay() {
                     AuroraBackgroundPrefs.SPLASH_TIDE -> drawTide(c, r, s, cy, pu, rv, accent)
                     AuroraBackgroundPrefs.SPLASH_BLOOM -> drawBloom(c, r, s, cy, pu, rv, accent)
                     AuroraBackgroundPrefs.SPLASH_DESPAIR -> drawDespair(c, r, s, cy, pu, rv, stageAccent, pg)
+                    AuroraBackgroundPrefs.SPLASH_NOVA -> drawNova(c, r, s, cy, pu, rv, stageAccent)
                     else -> drawRings(c, r, s, cy, pu, rv, accent)
                 }
                 if (style == AuroraBackgroundPrefs.SPLASH_DESPAIR) {
@@ -1825,5 +1828,77 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
                     )
             )
         }
+    }
+}
+
+/**
+ * 新星：白热核心 + 六色衍射环 + 旋转射线 + 合并绘制的星尘与冲击波。
+ * 所有粒子合并成 3 组 drawPoints，整屏绘制调用数保持常数，不随动画帧增长。
+ */
+private fun DrawScope.drawNova(
+    c: Offset, r: Float, spin: Float, cycle: Float, pulse: Float, reveal: Float, accent: Color,
+) {
+    val wave = spin * 0.017453292f
+    val grow = (0.35f + cycle * 0.65f) * reveal
+    val coreR = r * 0.42f * pulse * grow
+    // 六色衍射环：一圈一条 Path 化渐变，按相位错开半径
+    val hues = listOf(
+        Color(0xFFFFD9A0), Color(0xFFFF8FB1), Color(0xFF8E9CFF),
+        Color(0xFF58CDE4), Color(0xFF43D9A3), Color(0xFFFFF3D0),
+    )
+    for (i in 0 until 6) {
+        val rr = r * (1.05f + i * 0.28f) * grow * (0.94f + 0.06f * sin(wave * 2f + i))
+        drawCircle(
+            color = hues[i].copy(alpha = (0.30f - i * 0.032f) * reveal),
+            radius = rr, center = c,
+            style = Stroke(width = (2.6f - i * 0.24f).coerceAtLeast(0.8f)),
+        )
+    }
+    // 旋转射线：18 条一批 drawLine，角度随 spin，长度随 pulse
+    for (i in 0 until 18) {
+        val a = wave + i * 0.34906585f
+        val len = r * (1.55f + 0.45f * sin(wave * 3f + i * 0.7f)) * grow
+        drawLine(
+            brush = Brush.linearGradient(
+                listOf(Color.Transparent, accent.copy(alpha = 0.55f * reveal), Color.Transparent),
+                start = c, end = Offset(c.x + cos(a) * len, c.y + sin(a) * len),
+            ),
+            start = Offset(c.x + cos(a) * coreR, c.y + sin(a) * coreR),
+            end = Offset(c.x + cos(a) * len, c.y + sin(a) * len),
+            strokeWidth = 1.6f,
+        )
+    }
+    // 白热核心
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color.White.copy(alpha = 0.95f * reveal), accent.copy(alpha = 0.55f * reveal), Color.Transparent),
+            center = c, radius = coreR * 1.9f,
+        ),
+        radius = coreR * 1.9f, center = c,
+    )
+    drawCircle(color = Color.White.copy(alpha = 0.92f * reveal), radius = coreR * 0.42f, center = c)
+    // 冲击波：两道随时间向外扩散的细环
+    for (i in 0 until 2) {
+        val ph = (cycle + i * 0.5f) % 1f
+        drawCircle(
+            color = accent.copy(alpha = (1f - ph) * 0.42f * reveal),
+            radius = r * (1.2f + ph * 3.4f), center = c,
+            style = Stroke(width = 2.2f * (1f - ph) + 0.4f),
+        )
+    }
+    // 星尘：3 组 drawPoints，颜色分组避免逐点创建画笔
+    val group = 3
+    for (g in 0 until group) {
+        val pts = mutableListOf<Offset>()
+        for (i in g until 60 step group) {
+            val a = i * 2.399963f + wave * (0.4f + g * 0.12f)
+            val rr = r * (1.4f + (i % 17) * 0.18f) * grow
+            pts += Offset(c.x + cos(a) * rr, c.y + sin(a) * rr)
+        }
+        drawPoints(
+            points = pts, pointMode = PointMode.Points,
+            color = hues[g].copy(alpha = 0.55f * reveal),
+            strokeWidth = (3.2f - g * 0.6f),
+        )
     }
 }
