@@ -77,6 +77,8 @@ object AuroraBackgroundPrefs {
     const val SPLASH_PRISM = 7
     const val SPLASH_TIDE = 8
     const val SPLASH_BLOOM = 9
+    /** 绝望深渊：暗红裂隙 + 破碎星环 + 下坠灰烬 + 底部渐变标语。 */
+    const val SPLASH_DESPAIR = 10
 
     private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val styleState = mutableIntStateOf(prefs.getInt(KEY_STYLE, STYLE_AURORA))
@@ -84,14 +86,14 @@ object AuroraBackgroundPrefs {
     private val dimState = mutableIntStateOf(prefs.getInt(KEY_DIM, 18))
     private val glassState = mutableIntStateOf(prefs.getInt(KEY_GLASS, 0))
     private val motionState = mutableStateOf(prefs.getBoolean(KEY_MOTION, true))
-    // 蝴蝶·飞向自由为本项目的默认启动动画；老版本已存过偏好时做一次性迁移。
+    // 绝望深渊为本项目的默认启动动画；老版本已存过偏好时做一次性迁移。
     private val splashState = mutableIntStateOf(run {
-        if (!prefs.getBoolean("splash_default_butterfly_v16", false)) {
-            prefs.edit().putBoolean("splash_default_butterfly_v16", true)
-                .putInt(KEY_SPLASH, SPLASH_BUTTERFLY).apply()
-            SPLASH_BUTTERFLY
+        if (!prefs.getBoolean("splash_default_despair_v24", false)) {
+            prefs.edit().putBoolean("splash_default_despair_v24", true)
+                .putInt(KEY_SPLASH, SPLASH_DESPAIR).apply()
+            SPLASH_DESPAIR
         } else {
-            prefs.getInt(KEY_SPLASH, SPLASH_BUTTERFLY)
+            prefs.getInt(KEY_SPLASH, SPLASH_DESPAIR)
         }
     })
     private val accentState = mutableIntStateOf(prefs.getInt(KEY_ACCENT, 0))
