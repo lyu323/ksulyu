@@ -234,12 +234,14 @@ object AuroraDeviceMonitor {
                 val pw = num(File(d, "power_now").path)
                 if (pw != null && pw > 0f) {
                     val w = abs(if (pw > 1_000_000f) pw / 1_000_000f else pw / 1_000f) // µW / mW -> W
-                    if (powerW == null || w > powerW) powerW = w
+                    val cur = powerW
+                    if (cur == null || w > cur) powerW = w
                 }
                 if (ua != null && uv != null && uv > 0f) {
                     val microA = if (abs(ua) < 100f) ua * 1000f else ua
                     val w = abs(microA * (if (uv > 100000f) uv else uv * 1_000_000f) / 1_000_000_000_000f)
-                    if (powerW == null || w > powerW) powerW = w
+                    val cur = powerW
+                    if (cur == null || w > cur) powerW = w
                 }
             }
         }
