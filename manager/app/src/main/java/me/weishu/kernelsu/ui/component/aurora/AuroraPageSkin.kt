@@ -79,6 +79,8 @@ object AuroraBackgroundPrefs {
     const val SPLASH_BLOOM = 9
     /** 绝望深渊：暗红裂隙 + 破碎星环 + 下坠灰烬 + 底部渐变标语。 */
     const val SPLASH_DESPAIR = 10
+    /** 新星：白热核心 + 六色衍射环 + 合并绘制的星尘与冲击波。 */
+    const val SPLASH_NOVA = 11
 
     private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private val styleState = mutableIntStateOf(prefs.getInt(KEY_STYLE, STYLE_AURORA))
