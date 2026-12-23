@@ -63,6 +63,7 @@ class SettingsViewModel(
             val auroraGlassEffect = AuroraBackgroundPrefs.glassEffect
             val auroraBackdrop = AuroraBackgroundPrefs.backdrop
 val auroraPerfMode = AuroraBackgroundPrefs.perfMode
+val auroraTranslucentGlass = AuroraBackgroundPrefs.translucentGlass
             val isLkmMode = repo.isLkmMode()
 
             // Async loading for natives/features
@@ -138,6 +139,7 @@ val auroraPerfMode = AuroraBackgroundPrefs.perfMode
                     auroraGlassEffect = auroraGlassEffect,
                     auroraBackdrop = auroraBackdrop,
 auroraPerfMode = auroraPerfMode,
+auroraTranslucentGlass = auroraTranslucentGlass,
                     suCompatStatus = suCompatStatus,
                     suCompatMode = suCompatMode,
                     isSuEnabled = isSuEnabled,
@@ -200,6 +202,11 @@ auroraPerfMode = auroraPerfMode,
     fun setAuroraPerfMode(value: Boolean) {
         AuroraBackgroundPrefs.perfMode = value
         _uiState.update { it.copy(auroraPerfMode = value) }
+    }
+
+    fun setAuroraTranslucentGlass(value: Boolean) {
+        AuroraBackgroundPrefs.translucentGlass = value
+        _uiState.update { it.copy(auroraTranslucentGlass = value) }
     }
 
     fun setAuroraSplash(value: Int) {
