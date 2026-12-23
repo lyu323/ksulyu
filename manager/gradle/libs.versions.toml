@@ -19,6 +19,7 @@ parcelablelist = "2.0.1"
 materialkolor = "6.1.0"
 ndk = "30.0.16248370"
 libsu = "6.0.0"
+shizuku = "13.1.5"
 apksign = "1.5"
 miuix = "0.9.5-rc06"
 okhttp = "5.5.1"
@@ -65,6 +66,8 @@ com-github-topjohnwu-libsu-service = { group = "com.github.topjohnwu.libsu", nam
 com-github-topjohnwu-libsu-io = { group = "com.github.topjohnwu.libsu", name = "io", version.ref = "libsu" }
 
 dev-rikka-rikkax-parcelablelist = { module = "dev.rikka.rikkax.parcelablelist:parcelablelist", version.ref = "parcelablelist" }
+dev-rikka-shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
+dev-rikka-shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
 
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
