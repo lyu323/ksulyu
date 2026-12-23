@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.weishu.kernelsu.R
+import me.weishu.kernelsu.ksuApp
 import rikka.shizuku.Shizuku
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -78,22 +80,41 @@ object AuroraShizuku {
         context.packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0) != null
     } catch (_: Throwable) { false }
 
-    /** 以 shell/root 身份执行一条命令，返回 stdout；不可用返回 null。 */
+    /** 最近一次 shell 执行失败原因，供界面诊断；成功则清空。 */
+    @Volatile var lastError: String = ""
+        private set
+
+    /**
+     * 以 shell/root 身份执行一条命令，返回 stdout；不可用返回 null。
+     * 遍历 declaredMethods 找 newProcess，兼容 Shizuku 13.x 不同签名的 hide 入口，
+     * 并把失败原因留下来，避免「已授权却无数据」时无从排查。
+     */
     fun exec(cmd: String): String? = try {
-        if (!permissionGranted()) null
-        else {
+        if (!permissionGranted()) {
+            lastError = "Shizuku 未授权或 binder 未就绪"
+            null
+        } else {
             val cls = Class.forName("rikka.shizuku.Shizuku")
-            val m = cls.getDeclaredMethod(
-                "newProcess",
-                Array<String>::class.java, Array<String>::class.java, String::class.java,
-            )
-            m.isAccessible = true
-            val proc = m.invoke(null, arrayOf("sh", "-c", cmd), null, null) as? java.lang.Process
-            val out = proc?.inputStream?.bufferedReader()?.use { it.readText() }
-            try { proc?.destroy() } catch (_: Throwable) { }
-            out
+            val m = cls.declaredMethods.firstOrNull {
+                it.name == "newProcess" && java.lang.reflect.Modifier.isStatic(it.modifiers) &&
+                    it.parameterTypes.size == 3 && it.parameterTypes[0] == Array<String>::class.java
+            } ?: cls.declaredMethods.firstOrNull { it.name == "newProcess" }
+            if (m == null) {
+                lastError = "未找到 Shizuku.newProcess"
+                null
+            } else {
+                m.isAccessible = true
+                val proc = m.invoke(null, arrayOf("sh", "-c", cmd), null, null) as? java.lang.Process
+                val out = proc?.inputStream?.bufferedReader()?.use { it.readText() }
+                try { proc?.destroy() } catch (_: Throwable) { }
+                lastError = if (out.isNullOrBlank()) "Shizuku shell 无输出" else ""
+                out
+            }
         }
-    } catch (_: Throwable) { null }
+    } catch (t: Throwable) {
+        lastError = t.javaClass.simpleName + ": " + (t.message ?: "反射失败")
+        null
+    }
 
     // ---- 内置无线调试状态与操作 ----
 
@@ -112,14 +133,13 @@ object AuroraShizuku {
     } catch (_: Throwable) { false }
 
     /** 无线调试端口（配对端口每次开启会变）；只有 shell 身份读得到该属性。 */
-    fun adbWifiPort(): String? = exec("getprop service.adb.tls.port")
+    fun adbWifiPort(): String? = (exec("getprop service.adb.tls.port")
+        ?: AuroraWirelessAdb.shell("getprop service.adb.tls.port"))
         ?.trim()?.takeIf { it.isNotBlank() && it != "0" }
 
     /** 借助 Shizuku 的 WRITE_SECURE_SETTINGS 尝试打开无线调试开关。 */
-    fun enableAdbWifi(): Boolean {
-        val out = exec("settings put global adb_wifi_enabled 1; settings get global adb_wifi_enabled")
-        return out?.trim()?.endsWith("1") == true
-    }
+    /** 交给不依赖 Shizuku 的多通道实现：直写 / root / Shizuku / 本地 sh。 */
+    fun enableAdbWifi(): Boolean = AuroraWirelessAdb.enableAdbWifi(ksuApp).first
 
     fun openDeveloperOptions(context: Context) {
         try {
@@ -188,7 +208,9 @@ fun AuroraShizukuCard() {
     val granted = AuroraShizuku.permissionGranted()
     val devOn = AuroraShizuku.devOptionsEnabled(context)
     val wifiOn = AuroraShizuku.adbWifiEnabled(context)
-    val port = if (granted && wifiOn) AuroraShizuku.adbWifiPort() else null
+    val port = if (wifiOn) AuroraShizuku.adbWifiPort() else null
+    val readCount by AuroraDeviceMonitor.shellReadCount.collectAsStateWithLifecycle()
+    val channel by AuroraDeviceMonitor.shellChannel.collectAsStateWithLifecycle()
 
     AuroraGlassCard(cornerRadius = 24.dp, contentPadding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -234,6 +256,12 @@ fun AuroraShizukuCard() {
                     fontSize = 10.sp, color = fg.copy(alpha = 0.60f),
                 )
             }
+            Text(
+                text = "温度通道：$channel · 读到 $readCount 个节点" +
+                    (if (AuroraShizuku.lastError.isNotBlank()) " · ${AuroraShizuku.lastError}" else ""),
+                fontSize = 10.sp,
+                color = if (readCount > 0) mint else Color(0xFFFFB454),
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ShizukuChip(stringResource(R.string.aurora_shizuku_request), true) {
                     if (!binder) {
