@@ -96,7 +96,7 @@ val LocalFloatingBottomBarTabScale = staticCompositionLocalOf { { 1f } }
 private val iosIndicatorSpecular = EdgeStroke(
     width = 1.dp,
     bevel = 2.dp,
-    color = Color.White.copy(alpha = 0.12f),
+    color = Color.White.copy(alpha = 0.08f),
     primary = EdgeLightSource(0.5f, -0.3f, -0.05f),
     secondary = EdgeLightSource(0.5f, 0.8f, -0.5f, intensity = 0.4f),
     peak = EdgePeak.Dual,
@@ -194,7 +194,7 @@ fun FloatingBottomBar(
     val accentColor = MiuixTheme.colorScheme.primary
     val tabContentColor = MiuixTheme.colorScheme.onSurface
     val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
-    val containerColor = if (isBlurEnabled) surfaceContainer.copy(0.4f) else surfaceContainer
+    val containerColor = surfaceContainer.copy(if (isBlurEnabled) 0.26f else 0.22f)
 
     val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
