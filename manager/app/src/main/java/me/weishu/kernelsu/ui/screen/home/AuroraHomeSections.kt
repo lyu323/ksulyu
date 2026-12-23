@@ -17,6 +17,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.aurora.AuroraBadge
+import me.weishu.kernelsu.ui.component.aurora.AuroraDeviceMonitor
 import me.weishu.kernelsu.ui.component.aurora.AuroraGlassCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraIconTile
 import me.weishu.kernelsu.ui.component.aurora.AuroraSectionTitle
@@ -930,5 +933,88 @@ private fun AuroraKmiChip(
             color = colorScheme.onSurface,
             modifier = Modifier.padding(start = 5.dp),
         )
+    }
+}
+
+
+/** 首页顶部「实时硬件监控」：CPU/GPU 频率与温度、电池温度与功率、整机温度。 */
+@Composable
+fun AuroraHardwareMonitorCard(active: Boolean = true) {
+    // 引用计数采样：只在首页可见时读 sysfs，切页/退后台立即停，不拖慢滚动
+    DisposableEffect(active) {
+        if (active) AuroraDeviceMonitor.acquire()
+        onDispose { if (active) AuroraDeviceMonitor.release() }
+    }
+    val snap by AuroraDeviceMonitor.snapshot.collectAsState()
+    val labels = listOf(
+        stringResource(R.string.aurora_hw_cpu_freq),
+        stringResource(R.string.aurora_hw_cpu_temp),
+        stringResource(R.string.aurora_hw_gpu_freq),
+        stringResource(R.string.aurora_hw_gpu_temp),
+        stringResource(R.string.aurora_hw_batt_temp),
+        stringResource(R.string.aurora_hw_batt_power),
+        stringResource(R.string.aurora_hw_device_temp),
+        stringResource(R.string.aurora_hw_live),
+    )
+    AuroraGlassCard(cornerRadius = 24.dp, contentPadding = 14.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.Speed,
+                    contentDescription = null,
+                    tint = AuroraMint,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.aurora_hw_title),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onSurface,
+                )
+                Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(AuroraMint)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.aurora_hw_interval),
+                    fontSize = 10.sp,
+                    color = colorScheme.onSurface.copy(alpha = 0.55f),
+                )
+            }
+            for (row in 0 until 2) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    for (col in 0 until 4) {
+                        val idx = row * 4 + col
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = labels[idx],
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                color = colorScheme.onSurface.copy(alpha = 0.62f),
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = snap.label(idx),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                color = when {
+                                    idx == 7 -> AuroraMint
+                                    else -> colorScheme.onSurface
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
