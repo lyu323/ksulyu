@@ -546,4 +546,6 @@
     <string name="aurora_perf_summary">Skip wallpaper drift, real blur and glass highlights for steadier frame rate on slower devices</string>
     <string name="aurora_lkm_expand">Browse all KMI builds</string>
     <string name="aurora_lkm_expand_summary">%1$d official KMI generations · tap a chip for aarch64 LKM</string>
+    <string name="aurora_translucent_title">Translucent glass everywhere</string>
+    <string name="aurora_translucent_summary">All UI styles share the same thin tinted glass; no solid white card frames</string>
 </resources>
