@@ -129,6 +129,7 @@ fun HomePagerMaterial(
             if (state.showRootWarning) {
                 WarningCard(stringResource(id = R.string.grant_root_failed))
             }
+            AuroraHardwareMonitorCard(active = true)
             StatusCard(
                 state = state,
                 actions = actions,
