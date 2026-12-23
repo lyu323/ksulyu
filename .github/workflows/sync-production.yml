@@ -12,7 +12,7 @@ on:
       apk_name:
         description: 'APK 资产名'
         required: true
-        default: 'KSUYU_v3.3.2-aurora.26_30486-release.apk'
+        default: 'KSUYU_v3.3.2-aurora.27_30519-release.apk'
 
 permissions:
   contents: write
