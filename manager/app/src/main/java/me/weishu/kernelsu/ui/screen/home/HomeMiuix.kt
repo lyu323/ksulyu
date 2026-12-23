@@ -100,6 +100,7 @@ fun HomePagerMiuix(
     state: HomeUiState,
     actions: HomeActions,
     bottomInnerPadding: Dp,
+    monitorActive: Boolean = true,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val enableBlur = LocalEnableBlur.current
@@ -169,7 +170,7 @@ fun HomePagerMiuix(
                         if (state.showRootWarning) {
                             WarningCard(stringResource(id = R.string.grant_root_failed))
                         }
-                        AuroraHardwareMonitorCard(active = true)
+                        AuroraHardwareMonitorCard(active = monitorActive)
                         AuroraStatusCard(
                             state = state,
                             actions = actions,
