@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
+import me.weishu.kernelsu.ksuApp
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
 import me.weishu.kernelsu.ui.util.execKsud
 import me.weishu.kernelsu.ui.util.getFeatureStatus
@@ -124,6 +125,12 @@ object AuroraHideEnv {
             val t = File("/proc/self/mountinfo").readText().lowercase()
             listOf("kernelsu", "ksu", "magisk", "tmpfs /system").any { t.contains(it) }
         }.getOrDefault(false)
+        // 以下三项零 root 也能自查，配合内置无线调试卡片定位调试痕迹
+        val wifiOn = runCatching {
+            Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) != 0
+        }.getOrDefault(false)
+        val shizukuGranted = AuroraShizuku.permissionGranted()
+        val secureGrant = AuroraWirelessAdb.secureSettingsGranted(context)
 
         HideEnvReport(
             kernelActive = ksu,
@@ -166,6 +173,13 @@ object AuroraHideEnv {
                     HideEnvItem("Bootloader 状态", vboot.isBlank() || vboot == "green",
                         "ro.boot.verifiedbootstate=${vboot.ifBlank { "unknown" }}；BL 解锁需 TrickyStore/keybox 配合",
                         optional = true),
+                    HideEnvItem("无线调试已关闭", !wifiOn,
+                        if (wifiOn) "adb_wifi_enabled=1，可在内置无线调试卡片收敛" else "adb_wifi_enabled=0"),
+                    HideEnvItem("Shizuku 未暴露", !shizukuGranted,
+                        if (shizukuGranted) "Shizuku 已授权，部分检测会视为调试痕迹" else "未检测到已授权的 Shizuku"),
+                    HideEnvItem("安全设置写权限未授予", !secureGrant,
+                        if (secureGrant) "WRITE_SECURE_SETTINGS 已授予本 App" else "未授予 WRITE_SECURE_SETTINGS",
+                        optional = true),
                 )),
             ),
         )
@@ -173,11 +187,19 @@ object AuroraHideEnv {
 
     /** 只应用 ksud 提供的、可回退的内核特性开关；不刷模块、不改系统设置。 */
     suspend fun applySafe(): List<String> = withContext(Dispatchers.IO) {
-        if (!kernelActive()) return@withContext emptyList()
         val done = mutableListOf<String>()
-        if (execKsud("feature set kernel_umount 1")) done += "kernel_umount"
-        if (execKsud("feature set selinux_hide 1")) done += "selinux_hide"
-        if (execKsud("feature save")) done += "feature save"
+        // 无 root 也能做的一件可回退的事：收敛无线调试开关（需 adb 一次性授权）
+        if (AuroraWirelessAdb.secureSettingsGranted(ksuApp)) {
+            runCatching {
+                Settings.Global.putString(ksuApp.contentResolver, "adb_wifi_enabled", "0")
+                done += "adb_wifi_enabled=0"
+            }
+        }
+        if (kernelActive()) {
+            if (execKsud("feature set kernel_umount 1")) done += "kernel_umount"
+            if (execKsud("feature set selinux_hide 1")) done += "selinux_hide"
+            if (execKsud("feature save")) done += "feature save"
+        }
         done
     }
 
@@ -211,7 +233,8 @@ object AuroraHideEnv {
         appendLine("# 3 隐藏层：Shamiko / Zygisk Assistant / TreatWheel")
         appendLine("# 4 完整性：TrickyStore(OSS) + keybox.xml + target.txt，PlayIntegrityFork")
         appendLine("# 5 痕迹层：HMA-OSS 黑名单模板，LSPosed/Vector 按需")
-        appendLine("# 6 验证：Momo / Duck Detector / Applist Detector / SPIC")
+        appendLine("# 6 无 root 自查：关闭无线调试 / 收敛 Shizuku 授权 / 检查 WRITE_SECURE_SETTINGS")
+        appendLine("# 7 验证：Momo / Duck Detector / Applist Detector / SPIC")
         appendLine("# 模块库：$HIDE_MODULE_LIBRARY")
         appendLine("# 社区教程：$HIDE_COMMUNITY_GUIDE")
         appendLine("# 注意：隐藏是分层生态，不是单个模块；刷前备份 boot/init_boot 与数据")
@@ -298,6 +321,20 @@ fun AuroraHideEnvCard() {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HideChip("收敛调试痕迹", false) {
+                    scope.launch {
+                        busy = true
+                        val done = AuroraHideEnv.applySafe()
+                        Toast.makeText(
+                            context,
+                            if (done.isEmpty()) "当前无可自动收敛项：需先 adb 授权或刷入内核"
+                            else "已收敛：" + done.joinToString(", "),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        report = AuroraHideEnv.scan(context)
+                        busy = false
+                    }
+                }
                 HideChip(stringResource(R.string.aurora_hide_modules), false) { uriHandler.openUri(HIDE_MODULE_LIBRARY) }
                 HideChip(stringResource(R.string.aurora_hide_guide), false) { uriHandler.openUri(HIDE_COMMUNITY_GUIDE) }
                 HideChip(if (expanded) stringResource(R.string.aurora_hide_collapse) else stringResource(R.string.aurora_hide_expand), false) {
