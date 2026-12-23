@@ -72,6 +72,7 @@ fun SettingPager(
         onSetAuroraGlassEffect = viewModel::setAuroraGlassEffect,
         onSetAuroraBackdrop = viewModel::setAuroraBackdrop,
         onSetAuroraPerfMode = viewModel::setAuroraPerfMode,
+        onSetAuroraTranslucentGlass = viewModel::setAuroraTranslucentGlass,
     )
 
     when (LocalUiMode.current) {
