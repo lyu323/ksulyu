@@ -14,6 +14,7 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
 import me.weishu.kernelsu.ui.component.aurora.auroraLiquidGlassColor
+import me.weishu.kernelsu.ui.component.aurora.auroraLiquidGlassTint
 import me.weishu.kernelsu.ui.webui.MonetColorsProvider
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
@@ -46,7 +47,8 @@ fun MiuixKernelSUTheme(
             val pureBlack = appSettings.miuixPureBlack && appSettings.colorMode.isMonet && darkTheme
             // Aurora glass: 让所有 Miuix 卡片半透明，极光背景可透出，
             // 首页/设置/超级用户/模块四个页面视觉统一。
-            val auroraGlass = Color.White.copy(alpha = AuroraBackgroundPrefs.surfaceAlpha(darkTheme))
+            // 染色玻璃而非纯白：浅色模式下不再出现刺眼的白框
+            val auroraGlass = auroraLiquidGlassTint(darkTheme).copy(alpha = AuroraBackgroundPrefs.surfaceAlpha(darkTheme))
             val nf = AuroraBackgroundPrefs.themeAlphaFactor()
             val liquid = auroraLiquidGlassColor()
             val themedColors = when {
@@ -57,7 +59,7 @@ fun MiuixKernelSUTheme(
                     // 壁纸（含自定义图片）由框架根层绘制：background 必须透明，
                     // 卡片也半透明；二级页面已有 opaquePage 背板，不会字重叠。
                     background = Color.Transparent,
-                    surface = liquid.copy(alpha = (liquid.alpha * nf).coerceAtMost(0.92f)),
+                    surface = liquid.copy(alpha = (liquid.alpha * nf).coerceAtMost(0.72f)),
                 )
                 else -> colors.copy(surface = if (AuroraBackgroundPrefs.glassEffect == 0) auroraGlass else liquid, primary = AuroraBackgroundPrefs.accentColor())
             }
