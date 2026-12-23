@@ -73,7 +73,7 @@ object AuroraSplashController {
     fun clearOnce() { oneShotStyle.intValue = -1 }
 }
 
-/** 启动动画：10 套样式，纯图形 + 蝴蝶专属逐字标语，带粒子、扫光与进度条。 */
+/** 启动动画：11 套样式，纯图形 + 蝴蝶/绝望专属逐字标语，带粒子、扫光与进度条。 */
 @Composable
 fun AuroraSplashOverlay() {
     var visible by remember { mutableStateOf(true) }
@@ -120,6 +120,8 @@ fun AuroraSplashOverlay() {
             flight.animateTo(1f, tween(if (AuroraBackgroundPrefs.perfMode) 1000 else 2300, easing = FastOutSlowInEasing))
         }
         val accent = AuroraBackgroundPrefs.accentColor()
+        // 绝望深渊用暗红作为主色，与其余 10 套的薄荷/强调色区分
+        val stageAccent = if (style == AuroraBackgroundPrefs.SPLASH_DESPAIR) Color(0xFFE4506B) else accent
         Box(modifier = Modifier.fillMaxSize()) {
             Canvas(modifier = Modifier.matchParentSize()) {
                 // 在 draw 阶段读取动画 State：只触发重绘，不重组启动页整棵组合树
@@ -128,10 +130,10 @@ fun AuroraSplashOverlay() {
                 val pu = pulse.value
                 val rv = reveal.value
                 val pg = flight.value
-                if (style == AuroraBackgroundPrefs.SPLASH_BUTTERFLY) {
-                    drawButterflyBackdrop(dark, accent, cy, s, rv, pg)
-                } else {
-                    drawSplashBackdrop(dark, accent, cy)
+                when (style) {
+                    AuroraBackgroundPrefs.SPLASH_BUTTERFLY -> drawButterflyBackdrop(dark, accent, cy, s, rv, pg)
+                    AuroraBackgroundPrefs.SPLASH_DESPAIR -> drawDespairBackdrop(cy, s, rv, pg)
+                    else -> drawSplashBackdrop(dark, accent, cy)
                 }
                 val c = Offset(size.width / 2, size.height / 2)
                 val r = size.minDimension * 0.175f
@@ -145,12 +147,16 @@ fun AuroraSplashOverlay() {
                     AuroraBackgroundPrefs.SPLASH_PRISM -> drawPrism(c, r, s, cy, pu, rv, accent)
                     AuroraBackgroundPrefs.SPLASH_TIDE -> drawTide(c, r, s, cy, pu, rv, accent)
                     AuroraBackgroundPrefs.SPLASH_BLOOM -> drawBloom(c, r, s, cy, pu, rv, accent)
+                    AuroraBackgroundPrefs.SPLASH_DESPAIR -> drawDespair(c, r, s, cy, pu, rv, stageAccent, pg)
                     else -> drawRings(c, r, s, cy, pu, rv, accent)
                 }
-                drawProgressBar(pg, rv, accent, dark)
+                drawProgressBar(pg, rv, stageAccent, dark)
             }
             if (style == AuroraBackgroundPrefs.SPLASH_BUTTERFLY) {
                 SplashFlyInText(replayToken, accent, dark)
+            }
+            if (style == AuroraBackgroundPrefs.SPLASH_DESPAIR) {
+                DespairSplashText(replayToken, stageAccent)
             }
         }
     }
@@ -1089,5 +1095,291 @@ private fun DrawScope.drawBloom(
         val a = Math.toRadians(spin.toDouble() * 1.1 + i * 45.0).toFloat()
         drawCircle(Color.White.copy(alpha = 0.7f * reveal), radius = 1.6f.dp.toPx(),
             center = Offset(c.x + cos(a) * r * 1.30f, c.y + sin(a) * r * 1.30f))
+    }
+}
+
+
+/* ======================= 绝望深渊 · Despair Abyss ======================= */
+
+private val DespairRed = Color(0xFFE4506B)
+private val DespairEmber = Color(0xFF9A2438)
+private val DespairViolet = Color(0xFF6B4A9E)
+private val DespairAsh = Color(0xFF93A0B4)
+private val DespairIce = Color(0xFFDDE7F2)
+
+/**
+ * 绝望背景：深渊垂直渐变 + 底部余烬 + 斜落灰烬雨 + 中心裂隙 + 四周暗角。
+ * 全程只用 Canvas 一次绘制，动画值在 draw 阶段读取，不重组。
+ */
+private fun DrawScope.drawDespairBackdrop(cycle: Float, spin: Float, reveal: Float, progress: Float) {
+    val s = size
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color(0xFF02040A), Color(0xFF080A14), Color(0xFF140811), Color(0xFF1B060E))
+        )
+    )
+    // 顶部冷光、底部余烬
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(DespairAsh.copy(alpha = 0.10f * reveal), Color.Transparent),
+            center = Offset(s.width * 0.5f, -s.height * 0.12f), radius = s.width * 1.05f,
+        ),
+        center = Offset(s.width * 0.5f, -s.height * 0.12f), radius = s.width * 1.05f,
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(DespairRed.copy(alpha = (0.16f + 0.10f * progress) * reveal), Color.Transparent),
+            center = Offset(s.width * 0.5f, s.height * 1.04f), radius = s.width * 0.95f,
+        ),
+        center = Offset(s.width * 0.5f, s.height * 1.04f), radius = s.width * 0.95f,
+    )
+    // 斜落灰烬雨：每条按自身相位循环，带一条短拖尾
+    val w = s.width
+    val h = s.height
+    for (i in 0 until 30) {
+        val seed = i * 0.137f
+        val phase = (cycle * (0.55f + (i % 5) * 0.09f) + seed) % 1f
+        val x = w * ((i * 0.197f + 0.06f) % 1f) + phase * w * 0.10f
+        val y = -h * 0.08f + phase * h * 1.24f
+        val len = h * (0.020f + (i % 4) * 0.011f)
+        val a = (0.06f + (i % 3) * 0.035f) * reveal * (1f - phase * 0.55f)
+        drawLine(
+            color = if (i % 6 == 0) DespairRed.copy(alpha = a * 1.7f) else DespairAsh.copy(alpha = a),
+            start = Offset(x, y),
+            end = Offset(x - w * 0.018f, y + len),
+            strokeWidth = if (i % 7 == 0) 2.4f else 1.3f,
+        )
+    }
+    // 中心横向裂隙：锯齿状亮缝，随进度缓缓张开
+    val cy = h * 0.46f
+    val gap = w * (0.10f + 0.16f * progress)
+    val crack = Path().apply {
+        moveTo(w * 0.5f - gap, cy)
+        var k = 0
+        while (k < 9) {
+            val t = k / 9f
+            val nx = w * 0.5f - gap + 2f * gap * t
+            val jitter = if (k % 2 == 0) -1f else 1f
+            lineTo(nx, cy + jitter * h * (0.006f + 0.004f * (k % 3)))
+            k++
+        }
+        lineTo(w * 0.5f + gap, cy + h * 0.012f)
+        close()
+    }
+    drawPath(crack, Brush.horizontalGradient(listOf(Color.Transparent, DespairEmber, DespairRed, DespairViolet, Color.Transparent)), alpha = 0.72f * reveal)
+    drawLine(
+        brush = Brush.horizontalGradient(listOf(Color.Transparent, DespairRed.copy(alpha = 0.9f), Color.Transparent)),
+        start = Offset(w * 0.5f - gap, cy),
+        end = Offset(w * 0.5f + gap, cy + h * 0.004f),
+        strokeWidth = 2.2f,
+        alpha = reveal,
+    )
+    // 缓慢旋转的极淡大弧，给静止画面一点呼吸
+    drawArc(
+        color = DespairViolet.copy(alpha = 0.10f * reveal),
+        startAngle = spin * 0.28f,
+        sweepAngle = 210f,
+        useCenter = false,
+        topLeft = Offset(w * 0.5f - w * 0.78f, h * 0.46f - w * 0.78f),
+        size = Size(w * 1.56f, w * 1.56f),
+        style = Stroke(width = 1.5f),
+    )
+    // 四周暗角：把注意力压回中心深渊
+    drawRect(
+        Brush.radialGradient(
+            listOf(Color.Transparent, Color(0xFF010207).copy(alpha = 0.30f), Color(0xFF010207).copy(alpha = 0.92f)),
+            center = Offset(w * 0.5f, h * 0.48f), radius = h * 0.78f,
+        )
+    )
+}
+
+/** 绝望主体：破碎星环 + 血月 + 中心空洞 + 下坠碎片。 */
+private fun DrawScope.drawDespair(
+    c: Offset, r: Float, spin: Float, cycle: Float, pulse: Float,
+    reveal: Float, accent: Color, progress: Float,
+) {
+    // 血月：暗红径向光，缓慢呼吸
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(DespairRed.copy(alpha = 0.30f * reveal), DespairEmber.copy(alpha = 0.16f * reveal), Color.Transparent),
+            center = Offset(c.x, c.y - r * 0.12f), radius = r * 1.55f * pulse,
+        ),
+        center = Offset(c.x, c.y - r * 0.12f), radius = r * 1.55f * pulse,
+    )
+    // 破碎星环：9 段有缺口的弧，随 spin 极慢旋转
+    for (i in 0 until 9) {
+        val a = spin * 0.45f + i * 40f + (i % 3) * 4f
+        val sweep = 27f + (i % 4) * 3f
+        val rad = r * (1.02f + (i % 3) * 0.16f) * (0.94f + 0.06f * pulse)
+        val col = when (i % 3) {
+            0 -> accent
+            1 -> DespairViolet
+            else -> DespairAsh
+        }
+        drawArc(
+            color = col.copy(alpha = (0.62f - (i % 3) * 0.12f) * reveal),
+            startAngle = a,
+            sweepAngle = sweep,
+            useCenter = false,
+            topLeft = Offset(c.x - rad, c.y - rad),
+            size = Size(rad * 2f, rad * 2f),
+            style = Stroke(width = (2.6f + (i % 2) * 1.2f).dp.toPx()),
+        )
+    }
+    // 外圈刻痕
+    for (i in 0 until 24) {
+        val a = Math.toRadians((i * 15f + spin * 0.22f).toDouble())
+        val r0 = r * 1.52f
+        val r1 = r * (1.58f + (i % 4) * 0.035f)
+        drawLine(
+            color = DespairAsh.copy(alpha = (0.10f + (i % 4) * 0.03f) * reveal),
+            start = Offset(c.x + cos(a).toFloat() * r0, c.y + sin(a).toFloat() * r0),
+            end = Offset(c.x + cos(a).toFloat() * r1, c.y + sin(a).toFloat() * r1),
+            strokeWidth = 1.4f,
+        )
+    }
+    // 中心空洞：吞噬光的黑圆 + 暗红薄边
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color(0xFF010104), Color(0xFF0A0610), Color(0xFF1A0812)),
+            center = c, radius = r * 0.72f,
+        ),
+        center = c, radius = r * 0.72f * reveal,
+    )
+    drawCircle(
+        color = accent.copy(alpha = 0.40f * reveal),
+        radius = r * 0.72f * reveal,
+        center = c,
+        style = Stroke(width = 1.6f.dp.toPx()),
+    )
+    // 下坠碎片：从环内向深渊落去的碎块与拖尾
+    for (i in 0 until 12) {
+        val phase = (cycle * 0.7f + i * 0.083f) % 1f
+        val ang = Math.toRadians((i * 31f + spin * 0.1f).toDouble())
+        val spread = r * (0.18f + (i % 4) * 0.13f)
+        val x = c.x + cos(ang).toFloat() * spread
+        val y = c.y - r * 0.10f + phase * r * 2.1f
+        val sizePx = (1.6f + (i % 3) * 1.1f).dp.toPx()
+        drawLine(
+            color = accent.copy(alpha = (1f - phase) * 0.30f * reveal),
+            start = Offset(x, y - r * 0.22f),
+            end = Offset(x, y),
+            strokeWidth = 1.2f,
+        )
+        drawCircle(
+            color = (if (i % 4 == 0) DespairRed else DespairAsh).copy(alpha = (1f - phase) * 0.72f * reveal),
+            radius = sizePx,
+            center = Offset(x, y),
+        )
+    }
+    // 顶端细光：仅剩的一点"还没熄灭"
+    val glimmer = (0.35f + 0.25f * sin(cycle * 6.2831853f)) * reveal * (1f - progress * 0.45f)
+    drawLine(
+        brush = Brush.verticalGradient(listOf(Color.Transparent, DespairIce.copy(alpha = glimmer))),
+        start = Offset(c.x, c.y - r * 2.3f),
+        end = Offset(c.x, c.y - r * 1.05f),
+        strokeWidth = 1.4f,
+    )
+}
+
+/** 绝望标语：底部渐变逐字浮现「到底都绝望才会打开KSUYU」。 */
+@Composable
+private fun DespairSplashText(replayToken: Int, accent: Color) {
+    var shown by remember { mutableStateOf(false) }
+    val perf = AuroraBackgroundPrefs.perfMode
+    LaunchedEffect(replayToken) {
+        shown = false
+        delay(if (perf) 220L else 560L)
+        shown = true
+    }
+    val chars = "到底都绝望才会打开KSUYU".toCharArray()
+    val glow = Brush.linearGradient(
+        listOf(DespairRed, DespairViolet, DespairIce, DespairAsh, DespairRed)
+    )
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.offset(y = (-128).dp),
+        ) {
+            Row {
+                chars.forEachIndexed { idx, ch ->
+                    val t by animateFloatAsState(
+                        targetValue = if (shown) 1f else 0f,
+                        animationSpec = tween(
+                            if (perf) 300 else 480,
+                            delayMillis = (if (perf) 20 else 46) * idx,
+                            easing = FastOutSlowInEasing,
+                        ),
+                        label = "despair-char-$idx",
+                    )
+                    BasicText(
+                        text = ch.toString(),
+                        modifier = Modifier.graphicsLayer {
+                            alpha = t
+                            translationY = (1f - t) * 22f
+                            scaleX = 0.84f + 0.16f * t
+                            scaleY = scaleX
+                        },
+                        style = TextStyle(
+                            brush = glow,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            shadow = Shadow(
+                                color = accent.copy(alpha = 0.55f),
+                                offset = Offset.Zero,
+                                blurRadius = 22f,
+                            ),
+                        ),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            val sub by animateFloatAsState(
+                targetValue = if (shown) 1f else 0f,
+                animationSpec = tween(700, delayMillis = if (perf) 380 else 980, easing = FastOutSlowInEasing),
+                label = "despair-sub",
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.graphicsLayer { alpha = sub },
+            ) {
+                Box(
+                    Modifier
+                        .width(40.dp)
+                        .height(1.dp)
+                        .background(Brush.horizontalGradient(listOf(Color.Transparent, DespairEmber)))
+                )
+                Spacer(Modifier.width(10.dp))
+                BasicText(
+                    text = "HOW DESPERATE MUST ONE BE",
+                    style = TextStyle(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 2.4.sp,
+                        color = DespairAsh.copy(alpha = 0.72f),
+                    ),
+                )
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    Modifier
+                        .width(40.dp)
+                        .height(1.dp)
+                        .background(Brush.horizontalGradient(listOf(DespairEmber, Color.Transparent)))
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Box(
+                Modifier
+                    .width(150.dp)
+                    .height(2.dp)
+                    .graphicsLayer { alpha = sub * 0.9f }
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, DespairEmber, DespairRed, DespairViolet, Color.Transparent)
+                        )
+                    )
+            )
+        }
     }
 }
