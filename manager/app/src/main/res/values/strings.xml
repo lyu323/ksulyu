@@ -549,4 +549,14 @@
     <string name="aurora_translucent_title">Translucent glass everywhere</string>
     <string name="aurora_translucent_summary">All UI styles share the same thin tinted glass; no solid white card frames</string>
     <string name="aurora_splash_despair">Despair abyss · how desperate</string>
+    <string name="aurora_hw_title">Live hardware</string>
+    <string name="aurora_hw_interval">2s</string>
+    <string name="aurora_hw_cpu_freq">CPU freq</string>
+    <string name="aurora_hw_cpu_temp">CPU temp</string>
+    <string name="aurora_hw_gpu_freq">GPU freq</string>
+    <string name="aurora_hw_gpu_temp">GPU temp</string>
+    <string name="aurora_hw_batt_temp">Batt temp</string>
+    <string name="aurora_hw_batt_power">Batt power</string>
+    <string name="aurora_hw_device_temp">Device temp</string>
+    <string name="aurora_hw_live">Sampling</string>
 </resources>
