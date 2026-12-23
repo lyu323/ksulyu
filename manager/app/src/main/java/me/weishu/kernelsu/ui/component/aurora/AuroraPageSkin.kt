@@ -46,6 +46,7 @@ object AuroraBackgroundPrefs {
     private const val KEY_BACKDROP = "aurora_backdrop"
     private const val KEY_GLASS_EFFECT = "aurora_glass_effect"
     private const val KEY_PERF = "aurora_perf_mode"
+    private const val KEY_TRANSLUCENT = "aurora_translucent_glass"
 
     const val STYLE_AURORA = 0
     const val STYLE_MINT = 1
@@ -100,6 +101,8 @@ object AuroraBackgroundPrefs {
     private val glassEffectState = mutableIntStateOf(prefs.getInt(KEY_GLASS_EFFECT, 0))
     /** 性能模式：跳过背景漂移与真实高斯模糊，低配机优先流畅。 */
     private val perfModeState = mutableStateOf(prefs.getBoolean(KEY_PERF, false))
+    /** 全局通透玻璃：所有 UI 风格共用低不透明染色玻璃，去掉实白卡片框。 */
+    private val translucentState = mutableStateOf(prefs.getBoolean(KEY_TRANSLUCENT, true))
 
     private fun int(key: String, state: androidx.compose.runtime.MutableIntState, value: Int) {
         state.intValue = value
@@ -148,6 +151,14 @@ object AuroraBackgroundPrefs {
         get() = glassEffectState.intValue
         set(value) = int(KEY_GLASS_EFFECT, glassEffectState, value)
 
+    /** 全局通透玻璃：所有界面风格都像自定义壁纸页一样透出背景，无实白卡片框。 */
+    var translucentGlass: Boolean
+        get() = translucentState.value
+        set(value) {
+            translucentState.value = value
+            prefs.edit().putBoolean(KEY_TRANSLUCENT, value).apply()
+        }
+
     /** 性能模式：关掉背景漂移、薄雾模糊与玻璃高光，换取稳定帧率。 */
     var perfMode: Boolean
         get() = perfModeState.value
@@ -158,9 +169,9 @@ object AuroraBackgroundPrefs {
 
     /** 框架外壳 / 内容框遮盖系数：越小越能看清自定义背景。 */
     fun frameAlphaFactor(): Float = when (backdrop) {
-        0 -> 1.0f
+        0 -> if (translucentGlass) 0.72f else 1.0f
         2 -> 0.42f
-        else -> 0.64f
+        else -> if (translucentGlass) 0.52f else 0.64f
     }
 
     /** 玻璃卡底色系数。 */
@@ -234,19 +245,33 @@ object AuroraBackgroundPrefs {
         motion = p.motion
     }
 
-    /** Miuix 卡片底色透明度：通透档更透，柔和档更实，再乘背景可见度系数。 */
-    fun surfaceAlpha(dark: Boolean): Float = (when (glass) {
-        1 -> if (dark) 0.10f else 0.70f
-        2 -> if (dark) 0.15f else 0.84f
-        else -> if (dark) 0.075f else 0.52f
-    } * themeAlphaFactor()).coerceAtMost(0.92f)
+    /** Miuix 卡片底色透明度：通透玻璃下所有档位都压到薄薄一层染色玻璃。 */
+    fun surfaceAlpha(dark: Boolean): Float {
+        if (!translucentGlass) return (when (glass) {
+            1 -> if (dark) 0.10f else 0.70f
+            2 -> if (dark) 0.15f else 0.84f
+            else -> if (dark) 0.075f else 0.52f
+        } * themeAlphaFactor()).coerceAtMost(0.92f)
+        return (when (glass) {
+            1 -> if (dark) 0.09f else 0.26f
+            2 -> if (dark) 0.13f else 0.34f
+            else -> if (dark) 0.06f else 0.20f
+        } * themeAlphaFactor()).coerceAtMost(0.72f)
+    }
 
-    /** Material surfaceContainer 透明度。 */
-    fun containerAlpha(): Float = (when (glass) {
-        1 -> 0.74f
-        2 -> 0.88f
-        else -> 0.56f
-    } * themeAlphaFactor()).coerceAtMost(0.92f)
+    /** Material surfaceContainer 透明度：与 Miuix 卡片同档，避免两套风格一边白一边透。 */
+    fun containerAlpha(): Float {
+        if (!translucentGlass) return (when (glass) {
+            1 -> 0.74f
+            2 -> 0.88f
+            else -> 0.56f
+        } * themeAlphaFactor()).coerceAtMost(0.92f)
+        return (when (glass) {
+            1 -> 0.34f
+            2 -> 0.44f
+            else -> 0.26f
+        } * themeAlphaFactor()).coerceAtMost(0.72f)
+    }
 }
 
 private data class AuroraPalette(
