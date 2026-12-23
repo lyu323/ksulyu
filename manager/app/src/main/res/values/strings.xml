@@ -558,7 +558,6 @@
     <string name="aurora_hw_batt_power">Batt power</string>
     <string name="aurora_hw_device_temp">Device temp</string>
     <string name="aurora_hw_live">Sampling</string>
-    <string name="aurora_hw_interval">1s</string>
     <string name="aurora_hw_expand">Tap to show device load</string>
     <string name="aurora_hw_collapse">Tap to collapse</string>
     <string name="aurora_hw_copy">Copy hardware snapshot</string>
@@ -571,4 +570,28 @@
         <item>Available / total RAM</item><item>Load avg (1m)</item><item>Battery level</item>
         <item>Charging</item><item>Uptime</item>
     </string-array>
+    <string name="aurora_hw_interval">1s</string>
+    <string name="aurora_hide_title">One-tap hide environment</string>
+    <string name="aurora_hide_subtitle">Layered root-hiding check and guided setup</string>
+    <string name="aurora_hide_scan">Scan environment</string>
+    <string name="aurora_hide_apply">Apply one-tap hiding</string>
+    <string name="aurora_hide_script">Copy setup script</string>
+    <string name="aurora_hide_modules">Module library</string>
+    <string name="aurora_hide_guide">Community guide</string>
+    <string name="aurora_hide_ready">ready</string>
+    <string name="aurora_hide_score">Score</string>
+    <string name="aurora_hide_expand">Details</string>
+    <string name="aurora_hide_collapse">Collapse</string>
+    <string name="aurora_hide_applying">Applying safe kernel features…</string>
+    <string name="aurora_hide_applied">Applied: %1$s</string>
+    <string name="aurora_hide_noroot">Kernel not active: only local checks available, hiding needs a working KSU kernel and modules.</string>
+    <string name="aurora_hide_copied">Setup script copied</string>
+    <string name="aurora_hide_layer_kernel">Kernel layer</string>
+    <string name="aurora_hide_layer_zygisk">Zygisk layer</string>
+    <string name="aurora_hide_layer_attest">Attestation layer</string>
+    <string name="aurora_hide_layer_app">App-trace layer</string>
+    <string name="aurora_hide_layer_system">System state</string>
+    <string name="aurora_hide_ok">Ready</string>
+    <string name="aurora_hide_missing">Missing</string>
+    <string name="aurora_hide_na">Optional</string>
 </resources>
