@@ -512,7 +512,9 @@ fun MainScreen(
                         )
                         .then(if (!AuroraUiStyle.isNewFrame && enableFloatingBottomBar && isRuntimeShaderSupported()) Modifier.layerBackdrop(backdrop) else Modifier),
                     state = mainPagerState.pagerState,
-                    beyondViewportPageCount = if (contentReady) 3 else 0,
+                    // 4 页常驻会让每页的背景层/模糊副本/列表同时处于组合中，
+                    // 滚动与切页争抢主线程；保留前后各 1 页预组合即可顺滑切换。
+                    beyondViewportPageCount = if (contentReady) 1 else 0,
                     overscrollEffect = null,
                     userScrollEnabled = userScrollEnabled && !interceptPagerGestures && !AuroraUiStyle.isNewFrame,
                     pageNestedScrollConnection = if (interceptPagerGestures) {
