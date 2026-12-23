@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.State
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -852,7 +853,7 @@ private fun DrawScope.drawButterfly(
         drawButterflyArt(br, accent, reveal, flap)
     }
     // 鳞粉撒落
-    for (i in 0 until 14) {
+    for (i in 0 until (if (perf) 6 else 14)) {
         val q = u - (i + 1) * 0.035f
         if (q <= 0f) continue
         val p = bezier(q)
@@ -1134,6 +1135,7 @@ private fun DrawScope.drawDespairBackdrop(cycle: Float, spin: Float, reveal: Flo
     val w = s.width
     val h = s.height
     val beat = despairBeat((cycle * 2f) % 1f)
+    val perf = AuroraBackgroundPrefs.perfMode
     drawRect(
         Brush.verticalGradient(
             listOf(
@@ -1191,7 +1193,7 @@ private fun DrawScope.drawDespairBackdrop(cycle: Float, spin: Float, reveal: Flo
         )
     }
     // 三层景深灰烬雨：近景粗而快、远景细而慢，各自相位循环
-    for (i in 0 until 36) {
+    for (i in 0 until (if (perf) 14 else 36)) {
         val layer = i % 3
         val phase = (cycle * (0.42f + layer * 0.20f + (i % 5) * 0.035f) + i * 0.137f) % 1f
         val x = w * ((i * 0.197f + 0.06f) % 1f) + phase * w * (0.05f + layer * 0.035f)
@@ -1241,7 +1243,7 @@ private fun DrawScope.drawDespairBackdrop(cycle: Float, spin: Float, reveal: Flo
     drawPath(crack, DespairRed.copy(alpha = 0.92f * reveal), style = Stroke(width = 1.6f))
     drawPath(crack, DespairViolet.copy(alpha = 0.28f * (1f - beat * 0.4f) * reveal), style = Stroke(width = 3.2f))
     // 噪点颗粒：确定性伪随机，不分配对象
-    for (i in 0 until 52) {
+    for (i in 0 until (if (perf) 18 else 52)) {
         val px = w * ((i * 0.6180339f + 0.13f) % 1f)
         val py = h * ((i * 0.3819660f + 0.29f) % 1f)
         val flick = 0.5f + 0.5f * sin(cycle * 6.2831853f + i * 1.7f)
@@ -1301,6 +1303,17 @@ private fun DrawScope.drawDespair(
     reveal: Float, accent: Color, progress: Float,
 ) {
     val beat = despairBeat((cycle * 2f) % 1f)
+    val perf = AuroraBackgroundPrefs.perfMode
+    // 开场冲击波：reveal 从 0→1 的 720ms 内，两圈光环由中心一次性扩散淡出
+    val shock = reveal * r * 2.9f
+    drawCircle(
+        color = DespairRed.copy(alpha = (1f - reveal) * 0.34f),
+        radius = shock, center = c, style = Stroke(width = 2.4f),
+    )
+    drawCircle(
+        color = DespairViolet.copy(alpha = (1f - reveal) * 0.22f),
+        radius = shock * 0.72f, center = c, style = Stroke(width = 5f),
+    )
     // 日冕外发光：四层低 alpha 叠加出柔光，随心跳胀缩
     for (i in 4 downTo 1) {
         drawCircle(
@@ -1389,7 +1402,7 @@ private fun DrawScope.drawDespair(
         )
     }
     // 环绕星尘：沿倾斜椭圆轨道缓慢公转的微粒，与吸积盘共用 -17° 倾角
-    for (i in 0 until 20) {
+    for (i in 0 until (if (perf) 8 else 20)) {
         val ang = (i * 18f + spin * 0.30f + cycle * 30f) * kotlin.math.PI.toFloat() / 180f
         val rx = r * (1.70f + (i % 3) * 0.10f)
         val ry = r * (0.46f + (i % 3) * 0.035f)
@@ -1422,6 +1435,18 @@ private fun DrawScope.drawDespair(
             radius = r * 0.72f * reveal + i * 1.6f.dp.toPx(),
             center = c,
             style = Stroke(width = 1.2f),
+        )
+    }
+    // 事件视界亮弧：两段随旋转的极亮细弧，像黑洞边缘最后的高光
+    for (i in 0 until 2) {
+        drawArc(
+            color = DespairIce.copy(alpha = 0.38f * reveal),
+            startAngle = spin * 0.38f + i * 180f,
+            sweepAngle = 34f,
+            useCenter = false,
+            topLeft = Offset(c.x - r * 0.76f, c.y - r * 0.76f),
+            size = Size(r * 1.52f, r * 1.52f),
+            style = Stroke(width = 1.8f),
         )
     }
     // 破碎镜面裂纹：从空洞向外的细线网，带一行青色色散
@@ -1528,31 +1553,22 @@ private fun DrawScope.drawDespairProgressBar(progress: Float, reveal: Float) {
     )
 }
 
-/** 逐字渐变标语行：可复用于倒影。 */
+/** 逐字渐变标语行：单一动画时钟 + 绘制阶段插值，13 字零重组。 */
 @Composable
-private fun DespairLine(shown: Boolean, glow: Brush, accent: Color, perf: Boolean) {
+private fun DespairLine(master: State<Float>, glow: Brush, accent: Color, count: Int) {
     val chars = "到底都绝望才会打开KSUYU".toCharArray()
+    val n = chars.size.toFloat()
     Row {
         chars.forEachIndexed { idx, ch ->
-            // 关键：把 State 本身传进 graphicsLayer，在绘制阶段读取。
-            // 旧写法用 by 在组合阶段解包 Float，13 字 × 主行/倒影 = 26 次每帧重组，
-            // 启动动画期间明显掉帧；现在只失效 layer，零重组、帧由合成器承载。
-            val t = animateFloatAsState(
-                targetValue = if (shown) 1f else 0f,
-                animationSpec = tween(
-                    if (perf) 300 else 420,
-                    delayMillis = (if (perf) 20 else 38) * idx,
-                    easing = FastOutSlowInEasing,
-                ),
-                label = "despair-char-$idx",
-            )
             BasicText(
                 text = ch.toString(),
                 modifier = Modifier.graphicsLayer {
-                    val v = t.value
-                    alpha = v
-                    translationY = (1f - v) * 14f
-                    scaleX = 0.90f + 0.10f * v
+                    // 只读取一个 State，按字序错峰展开；不再为每个字注册独立动画对象
+                    val v = ((master.value * (n + 5f) - idx) / 5f).coerceIn(0f, 1f)
+                    val e = FastOutSlowInEasing.transform(v)
+                    alpha = e
+                    translationY = (1f - e) * 14f
+                    scaleX = 0.90f + 0.10f * e
                     scaleY = scaleX
                 },
                 style = TextStyle(
@@ -1571,7 +1587,7 @@ private fun DespairLine(shown: Boolean, glow: Brush, accent: Color, perf: Boolea
     }
 }
 
-/** 绝望标语：逐字浮现 + 扫光 + 水面倒影 + 英文细线。 */
+/** 绝望标语：逐字浮现 + 扫光 + 辉光带 + 英文细线。 */
 @Composable
 private fun DespairSplashText(replayToken: Int, accent: Color) {
     var shown by remember { mutableStateOf(false) }
@@ -1581,6 +1597,12 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
         delay(if (perf) 220L else 560L)
         shown = true
     }
+    // 整行只用一个动画 State：旧实现 13 字 × 2 行 = 26 个动画时钟每帧回调
+    val master = animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(if (perf) 520 else 980, easing = LinearEasing),
+        label = "despair-master",
+    )
     val sub by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
         animationSpec = tween(700, delayMillis = if (perf) 380 else 980, easing = FastOutSlowInEasing),
@@ -1602,10 +1624,23 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
             modifier = Modifier.offset(y = (-128).dp),
         ) {
             Box(
-                modifier = Modifier.width(320.dp).height(34.dp),
+                modifier = Modifier.width(320.dp).height(38.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                DespairLine(shown, glow, accent, perf)
+                // 文字背后的呼吸辉光带，随副标题进度淡入
+                Box(
+                    Modifier
+                        .width(280.dp)
+                        .height(34.dp)
+                        .graphicsLayer { alpha = sub * 0.30f }
+                        .background(
+                            Brush.radialGradient(
+                                listOf(DespairViolet.copy(alpha = 0.55f), Color.Transparent),
+                                radius = 420f,
+                            )
+                        )
+                )
+                DespairLine(master, glow, accent, 13)
                 // 玻璃反光扫过文字，极淡、只在文字带内
                 Box(
                     Modifier
@@ -1618,11 +1653,31 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
                             )
                         )
                 )
+                // 横向扫描线，让「打开」的动作更有仪式感
+                Box(
+                    Modifier
+                        .width(230.dp)
+                        .height(1.dp)
+                        .graphicsLayer { translationX = shimmer * 260f; alpha = sub * 0.42f }
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, DespairIce, DespairRed, Color.Transparent)
+                            )
+                        )
+                )
             }
-            // 倒影：同一行翻转压扁，像沉进水里的字
-            Box(modifier = Modifier.graphicsLayer { scaleY = -0.34f; alpha = 0.10f }) {
-                DespairLine(shown, glow, accent, perf)
-            }
+            // 渐变镜面光带取代翻转文字倒影：不再出现「糊成一行的反字」
+            Box(
+                Modifier
+                    .width(220.dp)
+                    .height(16.dp)
+                    .graphicsLayer { alpha = sub * 0.34f }
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(DespairViolet.copy(alpha = 0.45f), Color.Transparent)
+                        )
+                    )
+            )
             Spacer(Modifier.height(10.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
