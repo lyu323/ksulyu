@@ -544,7 +544,6 @@
     <string name="aurora_translucent_summary">MIUI / Material / 原生等全部界面统一薄玻璃底，去掉实白卡片框</string>
     <string name="aurora_splash_despair">绝望深渊 · 到底都绝望才会打开KSUYU</string>
     <string name="aurora_hw_title">实时硬件监控</string>
-    <string name="aurora_hw_interval">2s 采样</string>
     <string name="aurora_hw_cpu_freq">CPU 频率</string>
     <string name="aurora_hw_cpu_temp">CPU 温度</string>
     <string name="aurora_hw_gpu_freq">GPU 频率</string>
@@ -553,4 +552,17 @@
     <string name="aurora_hw_batt_power">电池功率</string>
     <string name="aurora_hw_device_temp">整机温度</string>
     <string name="aurora_hw_live">采样状态</string>
+    <string name="aurora_hw_interval">1s 采样</string>
+    <string name="aurora_hw_expand">点击查看设备负载</string>
+    <string name="aurora_hw_collapse">点击收起</string>
+    <string name="aurora_hw_copy">复制硬件快照</string>
+    <string name="aurora_hw_copied">硬件快照已复制</string>
+    <string-array name="aurora_hw_labels">
+        <item>CPU 频率</item><item>CPU 温度</item><item>GPU 频率</item><item>GPU 温度</item>
+        <item>电池温度</item><item>电池功率</item><item>整机温度</item><item>采样状态</item>
+    </string-array>
+    <string-array name="aurora_hw_extra_labels">
+        <item>可用 / 总内存</item><item>负载均值 (1m)</item><item>电池电量</item>
+        <item>充电状态</item><item>已运行时长</item>
+    </string-array>
 </resources>
