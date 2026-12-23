@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import me.weishu.kernelsu.KernelVersion
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
+import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraHideEnvCard
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.WarningLevel
@@ -172,6 +173,7 @@ fun HomePagerMiuix(
                             WarningCard(stringResource(id = R.string.grant_root_failed))
                         }
                         AuroraHardwareMonitorCard(active = monitorActive)
+                        AuroraShizukuCard()
                         AuroraHideEnvCard()
                         AuroraStatusCard(
                             state = state,
