@@ -166,7 +166,7 @@ object AuroraDeviceMonitor {
     /**
      * 三级兜底：root shell -> Shizuku(uid 2000 / shell) -> 普通 sh。
      * 一次命令批量 cat 全部节点，避免每个节点各起一次进程；
-     * 无 root 但 Shizuku 已授权时，shell 身份可读 thermal_zone*/temp、
+     * 无 root 但 Shizuku 已授权时，shell 身份可读 thermal_zone 下的 temp、
      * GPU cur_freq 与 power_supply 等被 SELinux 挡住的节点。
      */
     private fun shellBatch(paths: List<String>): Map<String, String> {
