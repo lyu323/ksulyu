@@ -550,7 +550,6 @@
     <string name="aurora_translucent_summary">All UI styles share the same thin tinted glass; no solid white card frames</string>
     <string name="aurora_splash_despair">Despair abyss · how desperate</string>
     <string name="aurora_hw_title">Live hardware</string>
-    <string name="aurora_hw_interval">2s</string>
     <string name="aurora_hw_cpu_freq">CPU freq</string>
     <string name="aurora_hw_cpu_temp">CPU temp</string>
     <string name="aurora_hw_gpu_freq">GPU freq</string>
@@ -559,4 +558,17 @@
     <string name="aurora_hw_batt_power">Batt power</string>
     <string name="aurora_hw_device_temp">Device temp</string>
     <string name="aurora_hw_live">Sampling</string>
+    <string name="aurora_hw_interval">1s</string>
+    <string name="aurora_hw_expand">Tap to show device load</string>
+    <string name="aurora_hw_collapse">Tap to collapse</string>
+    <string name="aurora_hw_copy">Copy hardware snapshot</string>
+    <string name="aurora_hw_copied">Hardware snapshot copied</string>
+    <string-array name="aurora_hw_labels">
+        <item>CPU freq</item><item>CPU temp</item><item>GPU freq</item><item>GPU temp</item>
+        <item>Batt temp</item><item>Batt power</item><item>Device temp</item><item>Sampling</item>
+    </string-array>
+    <string-array name="aurora_hw_extra_labels">
+        <item>Available / total RAM</item><item>Load avg (1m)</item><item>Battery level</item>
+        <item>Charging</item><item>Uptime</item>
+    </string-array>
 </resources>
