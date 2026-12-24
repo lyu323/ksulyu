@@ -142,6 +142,23 @@ object AuroraHideEnv {
         val gkiKmi = runCatching {
             System.getProperty("os.version") ?: ""
         }.getOrDefault("")
+        // 本轮新增：只读、可由 shell / 系统 API 验证的环境检测点
+        val suBinary = runCatching {
+            listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/debug_ramdisk/su")
+                .any { File(it).exists() }
+        }.getOrDefault(false)
+        val magiskTrace = runCatching {
+            File("/data/adb/magisk").isDirectory || File("/proc/self/mountinfo").readText()
+                .contains("magisk", true)
+        }.getOrDefault(false)
+        val ksudVersion = runCatching { shell("ksud -V 2>/dev/null | head -n 1") }.getOrDefault("")
+        val moduleCount = runCatching {
+            File("/data/adb/modules").listFiles()?.count { it.isDirectory } ?: 0
+        }.getOrDefault(0)
+        val superuserCount = runCatching { Natives.getSuperuserCount() }.getOrDefault(0)
+        val selinux = runCatching { shell("getenforce") }.getOrDefault("")
+        val debuggable = runCatching { shell("getprop ro.debuggable") }.getOrDefault("")
+        val shizukuVer = if (shizukuGranted) AuroraShizuku.serviceVersion().toString() else "-"
 
         HideEnvReport(
             kernelActive = ksu,
@@ -211,6 +228,23 @@ object AuroraHideEnv {
                         "$shellChan · 共读到 $shellNodes 个节点", optional = true),
                     HideEnvItem("内核 KMI", gkiKmi.isNotBlank(),
                         "os.version=$gkiKmi；刷 LKM 必须与实际内核 KMI 一致", optional = true),
+                    HideEnvItem("SELinux 状态", selinux.equals("Enforcing", true),
+                        "getenforce=${selinux.ifBlank { "unknown" }}", optional = true),
+                    HideEnvItem("ro.debuggable", debuggable != "1",
+                        "ro.debuggable=${debuggable.ifBlank { "0/unknown" }}", optional = true),
+                    HideEnvItem("ksud 版本", ksudVersion.isNotBlank(),
+                        ksudVersion.ifBlank { "未取到 ksud -V" }, optional = true),
+                    HideEnvItem("Shizuku 服务版本", shizukuGranted,
+                        if (shizukuGranted) "serviceVersion=$shizukuVer" else "未授权", optional = true),
+                    HideEnvItem("模块目录", moduleCount >= 0,
+                        "/data/adb/modules 下 $moduleCount 个模块目录", optional = true),
+                    HideEnvItem("超级用户数量", superuserCount >= 0,
+                        "内核返回 getSuperuserCount=$superuserCount", optional = true),
+                    HideEnvItem("su 二进制痕迹", !suBinary,
+                        if (suBinary) "检测到常见路径下的 su 文件" else "未见 /system/bin/su 等常见路径", optional = true),
+                    HideEnvItem("Magisk 痕迹", !magiskTrace,
+                        if (magiskTrace) "/data/adb/magisk 或 mountinfo 存在 Magisk 痕迹" else "未见 Magisk 痕迹",
+                        optional = true),
                 )),
             ),
         )
@@ -253,6 +287,7 @@ object AuroraHideEnv {
         appendLine("模块库 $HIDE_MODULE_LIBRARY")
         appendLine("社区教程 $HIDE_COMMUNITY_GUIDE")
         appendLine("提示：隐藏是分层生态，不是单个模块；刷前备份 boot/init_boot 与数据。")
+        appendLine("本轮新增只读项：SELinux / ro.debuggable / ksud 版本 / 模块数 / 超级用户数 / su 与 Magisk 痕迹")
     }
 
     /** 生成可复制的配置脚本（只输出文本，不执行）；危险项全部注释掉由用户自己决定。 */
