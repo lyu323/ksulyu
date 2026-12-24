@@ -860,3 +860,19 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
 - **无线调试配对助手**：常驻通知显示调试端口与三个操作（打开设置 / 复制授权命令 /
   重新采样），并如实说明配对码由系统弹窗生成，普通应用不能生成或静默激活。
   `service.adb.tls.port` 明确标注为 connect 端口而非配对端口。
+
+## v3.3.2-aurora.31 · 按设备能力收敛调试入口 + GPU 频率 + 全量 LKM + 图标三通道
+
+- 新增 `AuroraRootState`：IO 线程探测 KSU 内核 / su(uid 0) / Shizuku 授权，缓存为 StateFlow。
+  root 设备隐藏 Shizuku 与内置无线调试；无 root 且 Shizuku 已授权时只隐藏内置无线调试。
+- `adbConnectPort()` 改 root shell → Shizuku → 本地 sh 三级读 `service.adb.tls.port`；
+  通知读不到端口时用 `<调试端口>` 占位，不再把「未读到」写进 adb connect 命令。
+- Shizuku exec 增加 `/system/bin/sh` 绝对路径形式兜底，保留错误流诊断。
+- `gpuFreq()` 宽扫描 shell 发现的全部频率类节点（排除 CPU policy / max/min），
+  按 Hz/kHz/MHz 归一取最大，兼容 kgsl / GED / devfreq 自定义路径。
+- 隐藏环境新增「设备能力 · 只读」层、调试端口暴露、已配对设备清单；一键隐藏
+  可通过 adb 直写 / Shizuku / root shell 收敛无线调试；新增复制体检报告。
+- App 内 LKM 资产卡列出 9 KMI × 2 架构 = 18 份直链并可一键复制全部；直链更新到本版 tag。
+- 自定义图标改 root / Shizuku / adb 三通道：优先 pm enable/disable，回退本地 API；
+  相册图片用 setDynamicShortcuts 承载，桌面支持时再尝试固定快捷方式。
+- 12 套启动动画共用层新增双色呼吸光晕、三圈色散残影与两段旋转细光弧。
