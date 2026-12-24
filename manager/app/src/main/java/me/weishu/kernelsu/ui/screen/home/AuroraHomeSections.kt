@@ -42,6 +42,7 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraIconTile
 import me.weishu.kernelsu.ui.component.aurora.AuroraSectionTitle
 import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
 import me.weishu.kernelsu.ui.component.aurora.AuroraTextPrefs
+import me.weishu.kernelsu.ui.component.aurora.auroraReadablePanel
 import me.weishu.kernelsu.ui.navigation3.Route
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
