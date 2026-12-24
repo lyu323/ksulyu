@@ -1122,7 +1122,13 @@ fun AuroraUpstreamCard(actions: HomeActions) {
         "安装 / 刷入" to Route.Install,
     )
     AuroraGlassCard(cornerRadius = 20.dp, contentPadding = 10.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(auroraReadablePanel())
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "官方功能直达",
