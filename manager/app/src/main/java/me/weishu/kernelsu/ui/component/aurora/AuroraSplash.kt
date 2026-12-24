@@ -166,7 +166,7 @@ fun AuroraSplashOverlay() {
                 } else {
                     drawProgressBar(pg, rv, stageAccent, dark)
                 }
-                // 12 套样式共用的电影感精修：暗角 + 颗粒 + 斜向扫光 + 上下柔化带
+                // 12 套样式共用的电影感精修：光晕 + 色散弧 + 暗角 + 颗粒 + 扫光
                 if (!AuroraBackgroundPrefs.perfMode) {
                     drawSplashPolish(s, cy, rv, stageAccent)
                 }
@@ -1917,6 +1917,41 @@ private fun DrawScope.drawSplashPolish(
 ) {
     val s = size
     val c = Offset(s.width / 2, s.height / 2)
+    val breath = 0.82f + 0.18f * sin(cycle * 6.2831853f)
+    // 双色径向光晕：强调色 + 冷青，缓慢呼吸，给所有样式垫一层统一的柔光
+    val haloR = s.minDimension * 0.52f * breath
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(accent.copy(alpha = 0.10f * reveal), Color(0xFF58CDE4).copy(alpha = 0.045f * reveal), Color.Transparent),
+            center = c, radius = haloR,
+        ),
+        radius = haloR, center = c,
+    )
+    // 三圈色散残影：半径错开、颜色冷暖偏移，旋转时产生轻微 RGB 分离感
+    val wave = spin * 0.017453292f
+    for (i in 0 until 3) {
+        val rr = s.minDimension * (0.29f + i * 0.085f) * breath
+        val col = when (i) {
+            0 -> accent.copy(alpha = 0.13f * reveal)
+            1 -> Color(0xFF58CDE4).copy(alpha = 0.09f * reveal)
+            else -> Color(0xFF8E9CFF).copy(alpha = 0.07f * reveal)
+        }
+        drawCircle(color = col, radius = rr, center = c, style = Stroke(width = 1.4f))
+    }
+    // 两段细光弧：随 spin 缓慢公转，像镜头前的光晕反射
+    for (i in 0 until 2) {
+        val a = wave * (0.6f + i * 0.25f) + i * 3.1415926f
+        val rr = s.minDimension * 0.36f
+        drawArc(
+            color = (if (i == 0) accent else Color(0xFFFFD9A0)).copy(alpha = 0.16f * reveal),
+            startAngle = a * 57.29578f,
+            sweepAngle = 46f,
+            useCenter = false,
+            topLeft = Offset(c.x - rr, c.y - rr),
+            size = Size(rr * 2, rr * 2),
+            style = Stroke(width = 2.2f),
+        )
+    }
     // 暗角：四周压暗，视线收拢到中心图形
     drawRect(
         brush = Brush.radialGradient(
