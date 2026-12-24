@@ -2,9 +2,19 @@ package me.weishu.kernelsu.ui.component.aurora
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.pm.PackageManager
 import android.provider.Settings
 import android.widget.Toast
+import android.app.Notification
+import android.graphics.drawable.Icon
+import me.weishu.kernelsu.R
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,8 +99,79 @@ object AuroraWirelessAdb {
         ?: AuroraShizuku.exec("getprop service.adb.tls.port"))
         ?.trim()?.takeIf { it.isNotBlank() && it != "0" }
 
-    fun pairingPort(): String? = shell("getprop service.adb.tls.port")
+    /**
+     * `service.adb.tls.port` 是 connect 端口，不是配对端口。
+     * 配对端口只在系统「使用配对码配对设备」弹窗里临时生成，普通 App 读不到也造不出来。
+     */
+    fun adbConnectPort(): String? = shell("getprop service.adb.tls.port")
         ?.trim()?.takeIf { it.isNotBlank() && it != "0" }
+
+    private const val CHANNEL = "ksuyu_wireless_pairing"
+    private const val NOTI_ID = 0x5A32
+
+    /** 通知栏配对助手：把状态、端口与三个操作放进常驻通知，不伪造配对码。 */
+    fun showPairingNotification(context: Context): Boolean {
+        if (context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) return false
+        return try {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (nm.getNotificationChannel(CHANNEL) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(CHANNEL, "无线调试配对助手", NotificationManager.IMPORTANCE_LOW)
+                )
+            }
+            val port = adbConnectPort() ?: "未读到"
+            val b = Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle("KSUYU · 无线调试配对助手")
+                .setContentText("调试端口 $port · 配对码由系统弹窗生成，本 App 不会伪造")
+                .setStyle(Notification.BigTextStyle().bigText(
+                    "调试端口 $port\n" +
+                        "① 开发者选项 → 无线调试 → 使用配对码配对设备（系统弹窗给出 6 位码与配对端口）\n" +
+                        "② 电脑执行 adb pair <IP>:<配对端口> 输入配对码，再 adb connect <IP>:$port\n" +
+                        "③ 执行卡片里的『复制授权命令』，之后 App 可自行开关与读取温度\n" +
+                        "配对码由 Android 系统生成并显示，普通应用无法在通知栏自行激活或生成。"
+                ))
+                .setOngoing(true)
+                .setAutoCancel(false)
+            b.addAction(Notification.Action.Builder(
+                Icon.createWithResource(context, R.drawable.ic_launcher_monochrome),
+                "打开无线调试设置", pi(context, 1)
+            ).build())
+            b.addAction(Notification.Action.Builder(
+                Icon.createWithResource(context, R.drawable.ic_launcher_monochrome),
+                "复制授权命令", pi(context, 2)
+            ).build())
+            b.addAction(Notification.Action.Builder(
+                Icon.createWithResource(context, R.drawable.ic_launcher_monochrome),
+                "重新采样", pi(context, 3)
+            ).build())
+            nm.notify(NOTI_ID, b.build())
+            true
+        } catch (_: Throwable) { false }
+    }
+
+    private fun pi(context: Context, code: Int): PendingIntent {
+        val action = when (code) {
+            1 -> "ksuyu.openadbwifi"
+            3 -> "ksuyu.reshample"
+            else -> "ksuyu.copygrant"
+        }
+        val i = Intent(action).setPackage(context.packageName)
+        return PendingIntent.getBroadcast(
+            context, code, i,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    fun notificationReceiverAction(intent: Intent?, context: Context) {
+        when (intent?.action) {
+            "ksuyu.copygrant" -> copy(context, grantCommand(context), "授权命令")
+            "ksuyu.reshample" -> AuroraDeviceMonitor.refreshNow()
+            "ksuyu.openadbwifi" -> AuroraShizuku.openAdbWifiPage(context)
+        }
+    }
+
 
     /** 用电脑或另一台设备执行这条命令一次，之后 App 可自行开关无线调试。 */
     fun grantCommand(context: Context): String =
@@ -139,6 +220,11 @@ fun AuroraWirelessAdbCard() {
     var refresh by remember { mutableIntStateOf(0) }
     var expanded by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf("") }
+    val notiPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        result = if (ok && AuroraWirelessAdb.showPairingNotification(context))
+            "配对助手已放到通知栏" else "通知权限未授予，可用卡片内按钮继续操作"
+        refresh++
+    }
     val fg = Color(0xFFEAF2FA)
     val mint = Color(0xFF43D9A3)
     val cyan = Color(0xFF58CDE4)
@@ -220,6 +306,20 @@ fun AuroraWirelessAdbCard() {
                 }
                 WChip(if (expanded) "收起步骤" else "配对步骤", false) { expanded = !expanded }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WChip("通知栏配对助手", true) {
+                    result = if (AuroraWirelessAdb.showPairingNotification(context)) "配对助手已放到通知栏"
+                        else "需要通知权限，正在申请"
+                    if (result.contains("需要")) notiPerm.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    refresh++
+                }
+                WChip("配对入口", false) { AuroraShizuku.openAdbWifiPage(context) }
+            }
+            Text(
+                text = "配对码由 Android 系统『使用配对码配对设备』弹窗生成，普通应用不能自己生成、" +
+                    "不能替你输入，也不会凭空出现在通知栏；本助手只把状态、端口与操作放进通知栏。",
+                fontSize = 10.sp, color = Color(0xFFFFB454),
+            )
             if (expanded) {
                 for (s in listOf(
                     "1 开发者选项 → 开启「无线调试」（本卡片可一键跳转）",
