@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import me.weishu.kernelsu.ui.component.aurora.AuroraHideEnvCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard
+import me.weishu.kernelsu.ui.component.aurora.AuroraHubCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraWirelessAdbCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraPersonalizeCard
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -135,10 +136,7 @@ fun HomePagerMaterial(
                 WarningCard(stringResource(id = R.string.grant_root_failed))
             }
             AuroraHardwareMonitorCard(active = monitorActive)
-            AuroraShizukuCard()
-            AuroraWirelessAdbCard()
-            AuroraPersonalizeCard()
-            AuroraHideEnvCard()
+            AuroraHubCard()
             StatusCard(
                 state = state,
                 actions = actions,
