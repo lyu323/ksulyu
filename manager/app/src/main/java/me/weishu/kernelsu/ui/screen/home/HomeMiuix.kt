@@ -47,6 +47,7 @@ import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
 import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraHubCard
+import me.weishu.kernelsu.ui.screen.home.AuroraUpstreamCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraWirelessAdbCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraPersonalizeCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraHideEnvCard
@@ -177,6 +178,7 @@ fun HomePagerMiuix(
                         }
                         AuroraHardwareMonitorCard(active = monitorActive)
                         AuroraHubCard()
+                        AuroraUpstreamCard(actions = actions)
                         AuroraStatusCard(
                             state = state,
                             actions = actions,
