@@ -876,3 +876,17 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
 - 自定义图标改 root / Shizuku / adb 三通道：优先 pm enable/disable，回退本地 API；
   相册图片用 setDynamicShortcuts 承载，桌面支持时再尝试固定快捷方式。
 - 12 套启动动画共用层新增双色呼吸光晕、三圈色散残影与两段旋转细光弧。
+
+## v3.3.2-aurora.32 · 玻璃雾感背景 + root 收敛外观 + 图标原地替换 + 环境检测补齐
+
+- 新增「玻璃雾感」偏好（轻 / 标准 / 强）：自定义图片先画高斯模糊底（8/16/26dp），
+  再低不透明度叠回清晰层，最后铺中性深蓝竖向渐变玻璃蒙层；`AuroraFrostVeil`
+  模糊副本同步增强，新框架根层也补薄雾层，性能模式降级为纯蒙层。
+- `AuroraHubCard` 按 root 状态收敛：root 设备首页移除「外观」分页，
+  显示「设置 → 外观与体验」引导；设置页外观功能全部保留。
+- 自定义图标改为**原地替换**：停止 `requestPinShortcut`（不再产生桌面第二个图标），
+  进入图标页即 `removeAllDynamicShortcuts` 清理旧痕迹；新增 4 套 activity-alias
+  共 8 套内置图标，root / Shizuku / adb 走 `pm enable/disable`，失败回退本地 API。
+- 隐藏环境新增只读检测点：SELinux 状态、ro.debuggable、ksud 版本、
+  Shizuku 服务版本、模块目录数、超级用户数、su 二进制与 Magisk 痕迹；报告同步补充。
+- 硬件监控展开区新增 CPU 各核频率、GPU 频率命中节点与采样通道诊断。
