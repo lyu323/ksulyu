@@ -38,8 +38,8 @@
 
 | 项目 | 状态与原因 |
 | --- | --- |
-| 与 Aurora 证书匹配的 GKI LKM / 内核 | **已产出**：`v3.3.2-aurora.30` Release 提供内置 Aurora 证书哈希的各 KMI LKM（本机为 `lkm-aarch64-android12-5.10_kernelsu.ko`）；需在设备上替换「越狱模式」当前加载的 `dfroot.ko`，见 `AURORA_CERT.md` |
-| 三 ABI 完整 `ksud` + 正式签名发行版 | **已产出**：`v3.3.2-aurora.30`，三 ABI `ksud`、versionCode 30593、Aurora 极光玻璃 UI + 全新图标，完整上游 v3.3.2 管理器代码 |
+| 与 Aurora 证书匹配的 GKI LKM / 内核 | **已产出**：`v3.3.2-aurora.31` Release 提供内置 Aurora 证书哈希的各 KMI LKM（本机为 `lkm-aarch64-android12-5.10_kernelsu.ko`）；需在设备上替换「越狱模式」当前加载的 `dfroot.ko`，见 `AURORA_CERT.md` |
+| 三 ABI 完整 `ksud` + 正式签名发行版 | **已产出**：`v3.3.2-aurora.31`，三 ABI `ksud`、versionCode 30612、Aurora 极光玻璃 UI + 全新图标，完整上游 v3.3.2 管理器代码 |
 | 固定发布证书 | **已配置**：`manager-cert.der` + 4 个 Actions Secrets，后续版本同证书可覆盖升级 |
 | 真机 root / 模块 / 授权验证 | 未完成。只做了本地编译、AXML/dex/ZIP 校验、v1/v2/v3 签名与 zipalign 校验 |
 | 上游版本号的跨仓库升级 | 已主动移除：Aurora 与官方签名体系不同，官方 APK 不能作为本管理器升级包 |
