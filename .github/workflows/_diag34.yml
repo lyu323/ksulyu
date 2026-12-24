@@ -1,0 +1,66 @@
+name: Gradle Diag 34
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        run: |
+          set -euo pipefail
+          SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SM" || SM="$(command -v sdkmanager || true)"
+          if [ -n "$SM" ] && [ -x "$SM" ]; then
+            yes | "$SM" --licenses >/dev/null 2>&1 || true
+            "$SM" "platforms;android-37.2" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.22.1" || true
+          fi
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Configure signing
+        env:
+          PROD_KEYSTORE: ${{ secrets.KEYSTORE }}
+          PROD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          PROD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          PROD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          printf '%s' "$PROD_KEYSTORE" | base64 --decode > manager/aurora.jks
+          {
+            echo "KEYSTORE_FILE=aurora.jks"
+            echo "KEYSTORE_PASSWORD=$PROD_KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=$PROD_KEY_ALIAS"
+            echo "KEY_PASSWORD=$PROD_KEY_PASSWORD"
+          } >> manager/gradle.properties
+      - name: Compile and capture log
+        run: |
+          set +e
+          cd manager
+          ./gradlew assembleRelease --no-daemon > ../gradle-full.log 2>&1
+          echo "EXIT=$?" >> ../gradle-full.log
+      - name: Prepare report
+        run: |
+          grep -nE "^e: |error:|FAILURE:|What went wrong|Unresolved|Compilation error|Caused by|Execution failed|warning:" gradle-full.log | tail -n 120 > errors.txt || true
+          tail -n 160 gradle-full.log > gradle-tail.txt
+          wc -c gradle-full.log errors.txt gradle-tail.txt
+      - name: Publish log to branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/diag
+          cp gradle-full.log errors.txt gradle-tail.txt /tmp/diag/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ci-log-34
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/diag/* .
+          git add -f gradle-full.log errors.txt gradle-tail.txt
+          git commit -m "diag 28"
+          git push -f origin ci-log-34
