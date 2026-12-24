@@ -80,7 +80,7 @@ object AuroraTextPrefs {
 
     @Composable
     fun sub(alpha: Float): Color {
-        val boost = when (strengthState.intValue) { 1 -> 1.18f; 2 -> 1.36f; else -> 1f }
+        val boost = when (strengthState.intValue) { 1 -> 1.25f; 2 -> 1.42f; else -> 1.10f }
         return fg().copy(alpha = (alpha * boost).coerceAtMost(1f))
     }
 
