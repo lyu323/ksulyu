@@ -19,6 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,17 +31,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Text
 
-private val hubTabs = listOf("调试", "外观", "隐藏", "Shizuku")
 
 /**
- * 首页工具中心：把原来 4 张纵向堆叠的卡片收进一个分页卡，
- * 一次只渲染一页内容，首页不再需要长距离上下滑动。
+ * 首页工具中心：按设备能力显隐分页，一次只渲染一页，首页不再需要长距离上下滑动。
+ * root 设备不展示 Shizuku / 内置无线调试；无 root 但 Shizuku 已授权时只展示 Shizuku。
  */
 @Composable
 fun AuroraHubCard() {
     var tab by remember { mutableIntStateOf(0) }
+    val cap by AuroraRootState.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { AuroraRootState.refresh(); AuroraRootState.watchAuthorization() }
+
+    val tabs = buildList {
+        if (!cap.root && !cap.shizuku) add("调试")
+        add("外观")
+        add("隐藏")
+        if (!cap.root) add("Shizuku")
+    }
+    val current = if (tab in tabs.indices) tabs[tab] else tabs.firstOrNull() ?: "外观"
     val fg = Color(0xFFEAF2FA)
-    val accent = Color(0xFF58CDE4)
 
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         AuroraGlassCard(cornerRadius = 20.dp, contentPadding = 10.dp) {
@@ -47,24 +57,32 @@ fun AuroraHubCard() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(text = "工具中心", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = fg)
                     Spacer(Modifier.width(8.dp))
-                    Text(text = "单页切换 · 不撑长首页", fontSize = 10.sp, color = fg.copy(alpha = 0.55f))
+                    Text(
+                        text = when {
+                            !cap.probed -> "检测设备能力…"
+                            cap.root -> "root 设备 · 已收敛调试入口"
+                            cap.shizuku -> "Shizuku 授权 · 已收敛调试入口"
+                            else -> "无 root · 显示完整引导"
+                        },
+                        fontSize = 10.sp, color = fg.copy(alpha = 0.55f),
+                    )
                 }
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     contentPadding = PaddingValues(horizontal = 1.dp),
                 ) {
-                    itemsIndexed(hubTabs) { i, name ->
-                        HubChip(name, i == tab) { tab = i }
+                    itemsIndexed(tabs) { _, name ->
+                        HubChip(name, name == current) { tab = tabs.indexOf(name).coerceAtLeast(0) }
                     }
                 }
             }
         }
-        when (tab) {
-            0 -> AuroraWirelessAdbCard()
-            1 -> AuroraPersonalizeCard()
-            2 -> AuroraHideEnvCard()
-            else -> AuroraShizukuCard()
+        when (current) {
+            "调试" -> AuroraWirelessAdbCard()
+            "外观" -> AuroraPersonalizeCard()
+            "隐藏" -> AuroraHideEnvCard()
+            "Shizuku" -> AuroraShizukuCard()
         }
     }
 }
