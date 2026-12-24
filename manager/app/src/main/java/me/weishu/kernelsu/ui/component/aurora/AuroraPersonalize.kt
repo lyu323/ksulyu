@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,10 @@ object AuroraIconPrefs {
         "me.weishu.kernelsu.ui.AliasAbyss" to "深渊裂隙",
         "me.weishu.kernelsu.ui.AliasMint" to "薄荷薄雾",
         "me.weishu.kernelsu.ui.AliasSilver" to "银翼",
+        "me.weishu.kernelsu.ui.AliasPrism" to "棱镜彩玻",
+        "me.weishu.kernelsu.ui.AliasSakura" to "樱粉薄暮",
+        "me.weishu.kernelsu.ui.AliasGlacier" to "冰川蓝光",
+        "me.weishu.kernelsu.ui.AliasNight" to "极夜深蓝",
     )
 
     private val prefs by lazy {
@@ -92,6 +97,19 @@ object AuroraIconPrefs {
         prefs.edit().putInt(KEY, i).apply()
         true
     } catch (_: Throwable) { false }
+
+    /**
+     * 清理由旧版创建的动态快捷方式；固定快捷方式由桌面持有，App 无法直接删除，
+     * 界面会提示用户长按桌面多余图标移除。本版起不再调用 requestPinShortcut。
+     */
+    fun cleanupShortcuts(context: Context) {
+        runCatching {
+            val sm = context.getSystemService(Context.SHORTCUT_SERVICE) as ShortcutManager
+            sm.removeAllDynamicShortcuts()
+            sm.disableShortcuts(listOf("ksuyu_custom_icon"), "已改为原地替换应用图标")
+            prefs.edit().remove(KEY_CUSTOM).apply()
+        }
+    }
 
     /** 当前能用的授权通道，界面如实展示。 */
     fun shellChannel(): String = when {
@@ -240,13 +258,11 @@ fun AuroraPersonalizeCard() {
         if (uri != null) {
             try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             catch (_: Throwable) { }
+            // 只更新长按快捷方式的图标素材，绝不再往桌面创建第二个图标
             val dyn = AuroraIconPrefs.publishDynamicShortcut(context, uri)
-            val pin = AuroraIconPrefs.pinCustomIcon(context, uri)
-            hint = when {
-                dyn && pin -> "自定义图标已发布，桌面确认后即可使用"
-                dyn -> "自定义图标已放到长按快捷方式，桌面不支持固定快捷方式"
-                else -> "图片处理失败，请换一张正方形 PNG 再试"
-            }
+            hint = if (dyn)
+                "图片已作为长按图标素材；若要替换桌面图标，请用下方 8 套内置图标原地切换"
+            else "图片处理失败，请换一张正方形 PNG 再试"
             Toast.makeText(context, hint, Toast.LENGTH_LONG).show()
             tick++
         }
@@ -314,19 +330,20 @@ fun AuroraPersonalizeCard() {
                     }
                 }
                 3 -> {
+                    LaunchedEffect(Unit) { AuroraIconPrefs.cleanupShortcuts(context) }
                     val chan = AuroraIconPrefs.shellChannel()
                     Text(
-                        text = "当前通道：$chan · root / Shizuku 走 pm enable，adb 可复制命令",
+                        text = "原地替换桌面图标位 · 当前通道 $chan（root / Shizuku 走 pm enable，adb 可复制命令）",
                         fontSize = 10.sp, color = if (chan == "adb") Color(0xFFFFB454) else mint,
                     )
-                    PGroup("内置应用图标", AuroraIconPrefs.ALIASES.map { it.second }, AuroraIconPrefs.current()) { i ->
+                    PGroup("替换应用图标（8 套 · 不新增桌面图标）", AuroraIconPrefs.ALIASES.map { it.second }, AuroraIconPrefs.current()) { i ->
                         val (ok, via) = AuroraIconPrefs.applyViaShell(context, i)
                         tick++
                         hint = if (ok) "已通过 $via 切换图标，桌面可能需要几秒刷新" else "图标切换失败"
                         Toast.makeText(context, hint, Toast.LENGTH_SHORT).show()
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PChip("从相册自定义图标", true) {
+                        PChip("相册图片作图标素材", true) {
                             try { pickIcon.launch(arrayOf("image/*")) }
                             catch (_: Throwable) { hint = "无法打开图片选择器" }
                         }
@@ -339,9 +356,11 @@ fun AuroraPersonalizeCard() {
                         }
                     }
                     Text(
-                        text = "相册图片做成动态快捷方式：不需要桌面特殊支持，长按 App 图标即可看到；" +
-                            "若桌面支持固定快捷方式，还会弹一次确认把它放到桌面。" +
-                            "普通应用不能静默替换系统启动器图标，这是 Android 的标准限制。",
+                        text = "「替换应用图标」用 pm enable/disable 切换 8 套 activity-alias：桌面图标位原地变化，" +
+                            "不会多出一个图标。本版已停止创建固定快捷方式并清理动态快捷方式；" +
+                            "若桌面还留着旧版多出的那个图标，请长按它拖到「移除」。" +
+                            "Android 不允许普通应用运行时改写已安装 APK 的图标资源，所以任意图片只能作为" +
+                            "长按快捷方式素材，真正的桌面图标替换请用上方 8 套或 adb 命令。",
                         fontSize = 10.sp, color = fg.copy(alpha = 0.55f),
                     )
                 }
@@ -351,6 +370,10 @@ fun AuroraPersonalizeCard() {
                     }
                     PGroup("玻璃材质", materialNames, AuroraBackgroundPrefs.glassEffect) { i ->
                         AuroraBackgroundPrefs.glassEffect = i; tick++
+                    }
+                    PGroup("玻璃雾感", listOf("轻", "标准", "强"), AuroraBackgroundPrefs.frost) { i ->
+                        AuroraBackgroundPrefs.frost = i; tick++
+                        hint = "壁纸已加上玻璃磨砂层"
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PChip(
