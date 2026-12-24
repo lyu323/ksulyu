@@ -55,14 +55,20 @@ fun AuroraHubCard() {
         adb -> "adb 已授权"
         else -> "Shizuku / adb 未授权"
     }
-    val tabs = listOf("调试", "外观", "隐藏", "Shizuku")
+    val tabs = listOf("调试", "外观", "检查", "Shizuku")
     var tab by remember { mutableIntStateOf(0) }
     val current = tabs[tab.coerceIn(0, tabs.lastIndex)]
     val fg = AuroraTextPrefs.fg()
 
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         AuroraGlassCard(cornerRadius = 20.dp, contentPadding = 10.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(auroraReadablePanel())
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(text = "工具中心", fontSize = AuroraTextPrefs.fs(13f), fontWeight = FontWeight.Bold, color = fg)
                     Spacer(Modifier.width(8.dp))
@@ -86,7 +92,7 @@ fun AuroraHubCard() {
         when (current) {
             "调试" -> AuroraWirelessAdbCard()
             "外观" -> AuroraPersonalizeCard()
-            "隐藏" -> AuroraHideEnvCard()
+            "检查" -> AuroraHideEnvCard()
             else -> AuroraShizukuCard()
         }
     }
