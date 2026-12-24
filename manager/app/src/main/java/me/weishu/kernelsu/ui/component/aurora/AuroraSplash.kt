@@ -87,10 +87,10 @@ fun AuroraSplashOverlay() {
         visible = true
         // 绝望深渊画面层次更多，给足一次完整心跳与文字飞入的时间
         delay(
-            if (AuroraBackgroundPrefs.perfMode) 1200L
-            else if (style == AuroraBackgroundPrefs.SPLASH_DESPAIR) 3400L
-            else if (style == AuroraBackgroundPrefs.SPLASH_NOVA) 3100L
-            else 2900L
+            if (AuroraBackgroundPrefs.perfMode) 1100L
+            else if (style == AuroraBackgroundPrefs.SPLASH_DESPAIR) 3000L
+            else if (style == AuroraBackgroundPrefs.SPLASH_NOVA) 2700L
+            else 2500L
         )
         visible = false
         AuroraSplashController.clearOnce()
@@ -165,6 +165,10 @@ fun AuroraSplashOverlay() {
                     drawDespairProgressBar(pg, rv)
                 } else {
                     drawProgressBar(pg, rv, stageAccent, dark)
+                }
+                // 12 套样式共用的电影感精修：暗角 + 颗粒 + 斜向扫光 + 上下柔化带
+                if (!AuroraBackgroundPrefs.perfMode) {
+                    drawSplashPolish(s, cy, rv, stageAccent)
                 }
             }
             if (style == AuroraBackgroundPrefs.SPLASH_BUTTERFLY) {
@@ -1901,4 +1905,63 @@ private fun DrawScope.drawNova(
             strokeWidth = (3.2f - g * 0.6f),
         )
     }
+}
+
+/**
+ * 全局动画精修层：所有 12 套启动动画共用。
+ * 一次径向渐变暗角 + 一组固定颗粒 drawPoints + 一条随周期移动的斜向扫光，
+ * 每帧绘制调用数为常数，性能模式下完全跳过，不会拖慢冷启动。
+ */
+private fun DrawScope.drawSplashPolish(
+    spin: Float, cycle: Float, reveal: Float, accent: Color,
+) {
+    val s = size
+    val c = Offset(s.width / 2, s.height / 2)
+    // 暗角：四周压暗，视线收拢到中心图形
+    drawRect(
+        brush = Brush.radialGradient(
+            listOf(Color.Transparent, Color(0xFF02060C).copy(alpha = 0.42f * reveal)),
+            center = c, radius = s.minDimension * 0.78f,
+        ),
+    )
+    // 上下柔化带，避免顶部状态栏与底部导航条区域过亮
+    drawRect(
+        brush = Brush.verticalGradient(
+            listOf(Color(0xFF02060C).copy(alpha = 0.26f * reveal), Color.Transparent),
+            startY = 0f, endY = s.height * 0.16f,
+        ),
+    )
+    drawRect(
+        brush = Brush.verticalGradient(
+            listOf(Color.Transparent, Color(0xFF02060C).copy(alpha = 0.30f * reveal)),
+            startY = s.height * 0.84f, endY = s.height,
+        ),
+    )
+    // 斜向扫光：一条很淡的渐变光带缓慢掠过，给静态帧一点呼吸
+    val sweep = (cycle * 1.6f - 0.3f) * s.width
+    val band = Path().apply {
+        moveTo(sweep - s.width * 0.22f, s.height)
+        lineTo(sweep + s.width * 0.10f, s.height)
+        lineTo(sweep + s.width * 0.55f, 0f)
+        lineTo(sweep + s.width * 0.23f, 0f)
+        close()
+    }
+    drawPath(
+        band,
+        Brush.linearGradient(
+            listOf(Color.Transparent, accent.copy(alpha = 0.055f * reveal), Color.Transparent),
+            start = Offset(sweep, s.height), end = Offset(sweep + s.width * 0.4f, 0f),
+        ),
+    )
+    // 固定颗粒：48 个点一组 drawPoints，位置确定不随帧变化
+    val pts = mutableListOf<Offset>()
+    for (i in 0 until 48) {
+        val a = i * 2.399963f
+        val rr = s.minDimension * (0.10f + (i % 11) * 0.082f)
+        pts += Offset(c.x + cos(a + spin * 0.0006f) * rr, c.y + sin(a) * rr)
+    }
+    drawPoints(
+        points = pts, pointMode = PointMode.Points,
+        color = Color.White.copy(alpha = 0.16f * reveal), strokeWidth = 1.4f,
+    )
 }
