@@ -95,16 +95,27 @@ object AuroraWirelessAdb {
     }
 
     /** 无线调试端口；getprop 普通进程可读，不再只走 Shizuku。 */
-    fun adbWifiPort(): String? = (shell("getprop service.adb.tls.port")
-        ?: AuroraShizuku.exec("getprop service.adb.tls.port"))
-        ?.trim()?.takeIf { it.isNotBlank() && it != "0" }
+    fun adbWifiPort(): String? = adbConnectPort()
 
     /**
      * `service.adb.tls.port` 是 connect 端口，不是配对端口。
      * 配对端口只在系统「使用配对码配对设备」弹窗里临时生成，普通 App 读不到也造不出来。
      */
-    fun adbConnectPort(): String? = shell("getprop service.adb.tls.port")
-        ?.trim()?.takeIf { it.isNotBlank() && it != "0" }
+    fun adbConnectPort(): String? {
+        val cmd = "getprop service.adb.tls.port"
+        // 普通进程往往读不到该属性；root shell → Shizuku → 本地 sh 三级兜底
+        val candidates = listOf(
+            { rootShell(cmd) },
+            { AuroraShizuku.exec(cmd) },
+            { shell(cmd) },
+        )
+        for (c in candidates) {
+            val v = runCatching { c() }.getOrNull()
+                ?.trim()?.takeIf { it.isNotBlank() && it != "0" }
+            if (v != null) return v
+        }
+        return null
+    }
 
     private const val CHANNEL = "ksuyu_wireless_pairing"
     private const val NOTI_ID = 0x5A32
@@ -120,7 +131,8 @@ object AuroraWirelessAdb {
                     NotificationChannel(CHANNEL, "无线调试配对助手", NotificationManager.IMPORTANCE_LOW)
                 )
             }
-            val port = adbConnectPort() ?: "未读到"
+            // 读不到时用占位符，绝不把「未读到」写进 adb connect 命令里
+            val port = adbConnectPort() ?: "<调试端口>"
             val b = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle("KSUYU · 无线调试配对助手")
@@ -280,6 +292,11 @@ fun AuroraWirelessAdbCard() {
                 text = "当前通道：$channel" +
                     (if (granted) " · 已获 adb 授权" else " · 未获 adb 授权"),
                 fontSize = 10.sp, color = if (granted) mint else Color(0xFFFFB454),
+            )
+            Text(
+                text = "调试端口由 getprop service.adb.tls.port 经 root / Shizuku / 本地 sh 读取；" +
+                    "这是 adb connect 端口，配对端口只在系统弹窗里临时生成。",
+                fontSize = 10.sp, color = fg.copy(alpha = 0.58f),
             )
             if (stamp > 0 && result.isNotBlank()) {
                 Text(text = result, fontSize = 10.sp, color = mint)
