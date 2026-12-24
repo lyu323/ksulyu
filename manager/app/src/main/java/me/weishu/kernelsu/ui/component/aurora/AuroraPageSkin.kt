@@ -27,13 +27,81 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 import me.weishu.kernelsu.ksuApp
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
+
+/**
+ * 文字显示参数：颜色模式 / 字号 / 强度。用 Compose 可观察状态驱动，
+ * Aurora 自研卡片即时重绘；框架原生页面（Miuix / Material）仍跟随系统主题。
+ */
+object AuroraTextPrefs {
+    private const val PREFS = "settings"
+    private const val KEY_MODE = "aurora_text_mode"
+    private const val KEY_SCALE = "aurora_text_scale"
+    private const val KEY_STRENGTH = "aurora_text_strength"
+    private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    private val modeState = mutableIntStateOf(prefs.getInt(KEY_MODE, 0))
+    private val scaleState = mutableIntStateOf(prefs.getInt(KEY_SCALE, 1))
+    private val strengthState = mutableIntStateOf(prefs.getInt(KEY_STRENGTH, 0))
+
+    /** 0 自动 / 1 亮字 / 2 暗字 / 3 高对比。 */
+    var mode: Int
+        get() = modeState.intValue
+        set(v) { modeState.intValue = v.coerceIn(0, 3); prefs.edit().putInt(KEY_MODE, mode).apply() }
+    /** 0 小 / 1 标准 / 2 大。 */
+    var scale: Int
+        get() = scaleState.intValue
+        set(v) { scaleState.intValue = v.coerceIn(0, 2); prefs.edit().putInt(KEY_SCALE, scale).apply() }
+    /** 0 标准 / 1 增强 / 2 极强：提高次级文字不透明度。 */
+    var strength: Int
+        get() = strengthState.intValue
+        set(v) { strengthState.intValue = v.coerceIn(0, 2); prefs.edit().putInt(KEY_STRENGTH, strength).apply() }
+
+    val LIGHT = Color(0xFFF4F9FF)
+    val DARK = Color(0xFF14222E)
+
+    @Composable
+    fun fg(): Color {
+        val auto = isInDarkTheme()
+        return when (modeState.intValue) {
+            1 -> LIGHT
+            2 -> DARK
+            3 -> if (auto) Color.White else Color(0xFF08121A)
+            else -> if (auto) LIGHT else DARK
+        }
+    }
+
+    @Composable
+    fun sub(alpha: Float): Color {
+        val boost = when (strengthState.intValue) { 1 -> 1.18f; 2 -> 1.36f; else -> 1f }
+        return fg().copy(alpha = (alpha * boost).coerceAtMost(1f))
+    }
+
+    fun factor(): Float = when (scaleState.intValue) { 0 -> 0.92f; 2 -> 1.12f; else -> 1f }
+
+    @Composable
+    fun fs(base: Float): TextUnit = (base * factor()).sp
+}
+
+/** 给 Aurora 自研卡片的次级文字蒙一层可读底色板，避免自定义壁纸把字吃掉。 */
+@Composable
+fun auroraReadablePanel(): Brush {
+    val dark = isInDarkTheme()
+    val f = AuroraBackgroundPrefs.glassAlphaFactor()
+    return Brush.verticalGradient(
+        listOf(
+            (if (dark) Color(0xFF0A1420) else Color(0xFFF2F7FC)).copy(alpha = (0.46f * f).coerceIn(0.30f, 0.62f)),
+            (if (dark) Color(0xFF0A1420) else Color(0xFFF2F7FC)).copy(alpha = (0.58f * f).coerceIn(0.38f, 0.72f)),
+        )
+    )
+}
 
 /** 外观偏好：写入与主设置同一份 SharedPreferences，全 App 页面即时共享。 */
 object AuroraBackgroundPrefs {
@@ -51,6 +119,9 @@ object AuroraBackgroundPrefs {
     private const val KEY_TRANSLUCENT = "aurora_translucent_glass"
     /** 玻璃雾感：0 轻 / 1 标准（默认）/ 2 强，控制自定义背景的模糊与柔和遮盖。 */
     private const val KEY_FROST = "aurora_frost"
+    private const val KEY_TEXT_MODE = "aurora_text_mode"
+    private const val KEY_TEXT_SCALE = "aurora_text_scale"
+    private const val KEY_TEXT_STRENGTH = "aurora_text_strength"
 
     const val STYLE_AURORA = 0
     const val STYLE_MINT = 1
@@ -112,6 +183,9 @@ object AuroraBackgroundPrefs {
     /** 全局通透玻璃：所有 UI 风格共用低不透明染色玻璃，去掉实白卡片框。 */
     private val translucentState = mutableStateOf(prefs.getBoolean(KEY_TRANSLUCENT, true))
     private val frostState = mutableIntStateOf(prefs.getInt(KEY_FROST, 1))
+    private val textModeState = mutableIntStateOf(prefs.getInt(KEY_TEXT_MODE, 0))
+    private val textScaleState = mutableIntStateOf(prefs.getInt(KEY_TEXT_SCALE, 1))
+    private val textStrengthState = mutableIntStateOf(prefs.getInt(KEY_TEXT_STRENGTH, 0))
 
     private fun int(key: String, state: androidx.compose.runtime.MutableIntState, value: Int) {
         state.intValue = value
