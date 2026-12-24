@@ -35,19 +35,22 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ksuApp
-import me.weishu.kernelsu.ui.theme.isInDarkTheme
 import me.weishu.kernelsu.ui.util.execKsud
 import me.weishu.kernelsu.ui.util.getFeatureStatus
 import me.weishu.kernelsu.ui.util.getRootShell
 import top.yukonga.miuix.kmp.basic.Text
 import java.io.File
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 const val HIDE_MODULE_LIBRARY = "https://modules.kernelsu.org/"
 const val HIDE_COMMUNITY_GUIDE = "https://www.coolapk.com/feed/72370144"
@@ -333,7 +336,7 @@ object AuroraHideEnv {
 
 private fun str(context: Context, id: Int): String = context.getString(id)
 
-/** 首页「一键隐藏环境」卡片：体检 / 一键应用 / 配置脚本 / 分层清单 / 社区入口。 */
+/** 首页「隐藏环境」紧凑卡：体检 / 分层清单 / GitHub 一键刷入，默认不撑长首页。 */
 @Composable
 fun AuroraHideEnvCard() {
     val context = LocalContext.current
@@ -341,15 +344,21 @@ fun AuroraHideEnvCard() {
     val scope = rememberCoroutineScope()
     var report by remember { mutableStateOf<HideEnvReport?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var expanded by remember { mutableStateOf(false) }
-    val dark = isInDarkTheme()
-    val fg = if (dark) Color(0xFFEAF2FA) else Color(0xFF16232E)
+    var panel by remember { mutableIntStateOf(0) }   // 0 收起 / 1 分层 / 2 一键刷入
+    var layer by remember { mutableIntStateOf(0) }
+    var selected by remember { mutableStateOf(AuroraHideInstall.DEFAULT_KEYS) }
+    val cap by AuroraRootState.state.collectAsStateWithLifecycle()
+    val installBusy by AuroraHideInstall.busy.collectAsStateWithLifecycle()
+    val installStatus by AuroraHideInstall.status.collectAsStateWithLifecycle()
+    val fg = AuroraTextPrefs.fg()
     val accent = Color(0xFF43D9A3)
+    val amber = Color(0xFFFFB454)
 
-    LaunchedEffect(Unit) { report = AuroraHideEnv.scan(context) }
+    LaunchedEffect(Unit) { AuroraRootState.refresh(); report = AuroraHideEnv.scan(context) }
 
     AuroraGlassCard(cornerRadius = 24.dp, contentPadding = 14.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            // 标题行：图标 + 标题 + 环境分胶囊
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
@@ -360,140 +369,239 @@ fun AuroraHideEnvCard() {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.aurora_hide_title),
-                    fontSize = 14.sp,
+                    fontSize = AuroraTextPrefs.fs(14f),
                     fontWeight = FontWeight.Bold,
                     color = fg,
                 )
                 Spacer(Modifier.weight(1f))
-                val r = report
-                Text(
-                    text = if (r == null) "…" else "${stringResource(R.string.aurora_hide_score)} ${r.score} · ${r.ready}${stringResource(R.string.aurora_hide_ready)}",
-                    fontSize = 11.sp,
-                    color = accent,
-                )
+                val score = report?.score
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(accent.copy(alpha = 0.16f))
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (score == null) "…" else "${stringResource(R.string.aurora_hide_score)} $score",
+                        fontSize = AuroraTextPrefs.fs(10f),
+                        fontWeight = FontWeight.Medium,
+                        color = accent,
+                    )
+                }
             }
             Text(
                 text = stringResource(R.string.aurora_hide_subtitle),
-                fontSize = 11.sp,
-                color = fg.copy(alpha = 0.62f),
+                fontSize = AuroraTextPrefs.fs(11f),
+                color = AuroraTextPrefs.sub(0.66f),
             )
+
+            // 主操作：一键隐藏（GitHub 拉取）、体检、分层清单
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                contentPadding = PaddingValues(horizontal = 1.dp),
+            ) {
+                item {
+                    HideChip("一键隐藏环境", true) {
+                        panel = if (panel == 2) 0 else 2
+                    }
+                }
+                item {
+                    HideChip(stringResource(R.string.aurora_hide_scan), false) {
+                        scope.launch { busy = true; report = AuroraHideEnv.scan(context); busy = false }
+                    }
+                }
+                item {
+                    HideChip(if (panel == 1) "收起清单" else "分层清单", panel == 1) {
+                        panel = if (panel == 1) 0 else 1
+                    }
+                }
+                item {
+                    HideChip("复制报告", false) {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("KSUYU report", AuroraHideEnv.buildReport(report ?: HideEnvReport(emptyList(), false))))
+                        Toast.makeText(context, "体检报告已复制", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                item {
+                    HideChip(stringResource(R.string.aurora_hide_script), false) {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("KSUYU hide", AuroraHideEnv.buildScript(report ?: HideEnvReport(emptyList(), false))))
+                        Toast.makeText(context, R.string.aurora_hide_copied, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                item {
+                    HideChip(stringResource(R.string.aurora_hide_modules), false) { uriHandler.openUri(HIDE_MODULE_LIBRARY) }
+                }
+                item {
+                    HideChip(stringResource(R.string.aurora_hide_guide), false) { uriHandler.openUri(HIDE_COMMUNITY_GUIDE) }
+                }
+            }
+
             val r = report
-            if (r != null && !r.kernelActive) {
-                Text(
-                    text = stringResource(R.string.aurora_hide_noroot),
-                    fontSize = 11.sp,
-                    color = Color(0xFFFFB454),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HideChip(stringResource(R.string.aurora_hide_scan), false) {
-                    scope.launch { busy = true; report = AuroraHideEnv.scan(context); busy = false }
-                }
-                HideChip(stringResource(R.string.aurora_hide_apply), true) {
-                    scope.launch {
-                        busy = true
-                        Toast.makeText(context, R.string.aurora_hide_applying, Toast.LENGTH_SHORT).show()
-                        val done = AuroraHideEnv.applySafe()
-                        Toast.makeText(
-                            context,
-                            if (done.isEmpty()) context.getString(R.string.aurora_hide_noroot)
-                            else context.getString(R.string.aurora_hide_applied, done.joinToString(", ")),
-                            Toast.LENGTH_LONG,
-                        ).show()
-                        report = AuroraHideEnv.scan(context)
-                        busy = false
-                    }
-                }
-                HideChip(stringResource(R.string.aurora_hide_script), false) {
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("KSUYU hide", AuroraHideEnv.buildScript(report ?: HideEnvReport(emptyList(), false))))
-                    Toast.makeText(context, R.string.aurora_hide_copied, Toast.LENGTH_SHORT).show()
-                }
-                HideChip("复制报告", false) {
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("KSUYU report", AuroraHideEnv.buildReport(report ?: HideEnvReport(emptyList(), false))))
-                    Toast.makeText(context, "体检报告已复制", Toast.LENGTH_SHORT).show()
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HideChip("收敛调试痕迹", false) {
-                    scope.launch {
-                        busy = true
-                        val done = AuroraHideEnv.applySafe()
-                        Toast.makeText(
-                            context,
-                            if (done.isEmpty()) "当前无可自动收敛项：需先 adb 授权或刷入内核"
-                            else "已收敛：" + done.joinToString(", "),
-                            Toast.LENGTH_LONG,
-                        ).show()
-                        report = AuroraHideEnv.scan(context)
-                        busy = false
-                    }
-                }
-                HideChip(stringResource(R.string.aurora_hide_modules), false) { uriHandler.openUri(HIDE_MODULE_LIBRARY) }
-                HideChip(stringResource(R.string.aurora_hide_guide), false) { uriHandler.openUri(HIDE_COMMUNITY_GUIDE) }
-                HideChip(if (expanded) stringResource(R.string.aurora_hide_collapse) else stringResource(R.string.aurora_hide_expand), false) {
-                    expanded = !expanded
-                }
-            }
-            if (expanded && r != null) {
-                Spacer(Modifier.height(2.dp))
-                for (layer in r.layers) {
-                    Text(text = layer.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
-                    Spacer(Modifier.height(4.dp))
-                    for (item in layer.items) {
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                Text(text = item.name, fontSize = 11.sp, color = fg)
+            // 分层清单：内部分页，一次只显示一层，并垫一层可读玻璃底板
+            if (panel == 1 && r != null) {
+                HidePanel {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "环境分 ${r.score}/100 · 就绪 ${r.ready}/${r.total} · 共 ${r.layers.size} 层",
+                            fontSize = AuroraTextPrefs.fs(11f),
+                            fontWeight = FontWeight.Medium,
+                            color = accent,
+                        )
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            contentPadding = PaddingValues(horizontal = 1.dp),
+                        ) {
+                            itemsIndexed(r.layers) { i, l ->
+                                HideChip(l.name, i == layer) { layer = i }
                             }
-                            Text(
-                                text = when {
-                                    item.ready -> stringResource(R.string.aurora_hide_ok)
-                                    item.optional -> stringResource(R.string.aurora_hide_na)
-                                    else -> stringResource(R.string.aurora_hide_missing)
-                                },
-                                fontSize = 10.sp,
-                                color = when {
-                                    item.ready -> accent
-                                    item.optional -> fg.copy(alpha = 0.55f)
-                                    else -> Color(0xFFFF8FB1)
-                                },
-                            )
                         }
-                        Text(text = item.detail, fontSize = 10.sp, color = fg.copy(alpha = 0.50f))
-                        Spacer(Modifier.height(3.dp))
+                        val cur = r.layers.getOrNull(layer)
+                        if (cur != null) {
+                            for (item in cur.items) {
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = item.name,
+                                        fontSize = AuroraTextPrefs.fs(11f),
+                                        fontWeight = FontWeight.Medium,
+                                        color = fg,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = when {
+                                            item.ready -> stringResource(R.string.aurora_hide_ok)
+                                            item.optional -> stringResource(R.string.aurora_hide_na)
+                                            else -> stringResource(R.string.aurora_hide_missing)
+                                        },
+                                        fontSize = AuroraTextPrefs.fs(10f),
+                                        color = when {
+                                            item.ready -> accent
+                                            item.optional -> AuroraTextPrefs.sub(0.55f)
+                                            else -> Color(0xFFFF8FB1)
+                                        },
+                                    )
+                                }
+                                Text(
+                                    text = item.detail,
+                                    fontSize = AuroraTextPrefs.fs(10f),
+                                    color = AuroraTextPrefs.sub(0.62f),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "$HIDE_MODULE_LIBRARY · $HIDE_UPSTREAM_REPO · $HIDE_PIF_REPO",
+                            fontSize = AuroraTextPrefs.fs(9f),
+                            color = AuroraTextPrefs.sub(0.45f),
+                        )
                     }
-                    Spacer(Modifier.height(6.dp))
                 }
-                Text(
-                    text = "$HIDE_MODULE_LIBRARY · $HIDE_UPSTREAM_REPO · $HIDE_PIF_REPO",
-                    fontSize = 9.sp,
-                    color = fg.copy(alpha = 0.40f),
-                )
             }
-            if (busy) {
-                Text(text = "…", fontSize = 11.sp, color = accent)
+
+            // 一键隐藏：从 GitHub 官方 Release 拉 zip 并交给 ksud 刷入
+            if (panel == 2) {
+                HidePanel {
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(
+                            text = "从 GitHub 拉取模块并一键刷入",
+                            fontSize = AuroraTextPrefs.fs(12f),
+                            fontWeight = FontWeight.Bold,
+                            color = fg,
+                        )
+                        Text(
+                            text = "点击模块可勾选；顺序按社区教程：Zygisk → 应用痕迹 → 完整性",
+                            fontSize = AuroraTextPrefs.fs(10f),
+                            color = AuroraTextPrefs.sub(0.66f),
+                        )
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            contentPadding = PaddingValues(horizontal = 1.dp),
+                        ) {
+                            itemsIndexed(AuroraHideInstall.CATALOG) { _, m ->
+                                HideChip(m.name, m.key in selected) {
+                                    selected = if (m.key in selected) selected - m.key else selected + m.key
+                                }
+                            }
+                        }
+                        val note = AuroraHideInstall.CATALOG.lastOrNull { it.key in selected }?.note ?: ""
+                        if (note.isNotBlank()) {
+                            Text(text = note, fontSize = AuroraTextPrefs.fs(10f), color = AuroraTextPrefs.sub(0.62f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            HideChip(if (installBusy) "执行中…" else "一键拉取并刷入", !installBusy) {
+                                if (!installBusy) {
+                                    scope.launch {
+                                        if (!cap.root) {
+                                            Toast.makeText(context, "需要 root：ksud module install 依赖内核授权", Toast.LENGTH_LONG).show()
+                                        } else {
+                                            AuroraHideInstall.run(context, selected)
+                                            report = AuroraHideEnv.scan(context)
+                                        }
+                                    }
+                                }
+                            }
+                            HideChip("教程", false) { uriHandler.openUri(AuroraHideInstall.KNJW_GUIDE) }
+                            HideChip("GitHub", false) {
+                                val m = AuroraHideInstall.CATALOG.firstOrNull { it.key in selected }
+                                if (m != null) uriHandler.openUri(AuroraHideInstall.pageUrl(m))
+                            }
+                            HideChip("清除结果", false) { AuroraHideInstall.clear() }
+                        }
+                        if (installStatus.isNotBlank()) {
+                            Text(text = installStatus, fontSize = AuroraTextPrefs.fs(10f), color = accent)
+                        }
+                        Text(
+                            text = "需重启生效；keybox.xml / HMA 模板 / 排除列表仍需手动配置。" +
+                                "Shamiko 与 knjw_hide 未在 GitHub 开源，只给教程直达；" +
+                                "App 不内置任何闭源模块、keybox 或指纹，也不改系统属性。",
+                            fontSize = AuroraTextPrefs.fs(10f),
+                            color = amber,
+                        )
+                    }
+                }
             }
+
+            if (busy) Text(text = "…", fontSize = AuroraTextPrefs.fs(11f), color = accent)
         }
     }
 }
 
+/** 可读玻璃底板：把清单与文字从自定义壁纸里托起来，提升对比度。 */
+@Composable
+private fun HidePanel(content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(auroraReadablePanel())
+            .padding(horizontal = 11.dp, vertical = 10.dp),
+    ) { content() }
+}
+
 @Composable
 private fun HideChip(text: String, primary: Boolean, onClick: () -> Unit) {
-    val dark = isInDarkTheme()
-    val fg = if (dark) Color(0xFFEAF2FA) else Color(0xFF16232E)
+    val fg = AuroraTextPrefs.fg()
     val accent = Color(0xFF43D9A3)
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(11.dp))
             .background(
                 if (primary) Brush.horizontalGradient(listOf(accent.copy(alpha = 0.30f), Color(0xFF58CDE4).copy(alpha = 0.22f)))
-                else Brush.horizontalGradient(listOf(fg.copy(alpha = 0.09f), fg.copy(alpha = 0.06f)))
+                else Brush.horizontalGradient(listOf(fg.copy(alpha = 0.10f), fg.copy(alpha = 0.07f)))
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = text, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = if (primary) accent else fg.copy(alpha = 0.85f))
+        Text(
+            text = text,
+            fontSize = AuroraTextPrefs.fs(11f),
+            fontWeight = FontWeight.Medium,
+            color = if (primary) accent else AuroraTextPrefs.sub(0.88f),
+        )
     }
 }
