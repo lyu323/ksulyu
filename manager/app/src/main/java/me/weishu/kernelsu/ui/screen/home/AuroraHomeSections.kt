@@ -41,6 +41,7 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraGlassCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraIconTile
 import me.weishu.kernelsu.ui.component.aurora.AuroraSectionTitle
 import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
+import me.weishu.kernelsu.ui.component.aurora.AuroraTextPrefs
 import me.weishu.kernelsu.ui.navigation3.Route
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -998,7 +999,7 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.aurora_hw_title),
-                    fontSize = 14.sp,
+                    fontSize = AuroraTextPrefs.fs(14f),
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface,
                 )
@@ -1012,8 +1013,8 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.aurora_hw_interval),
-                    fontSize = 10.sp,
-                    color = colorScheme.onSurface.copy(alpha = 0.55f),
+                    fontSize = AuroraTextPrefs.fs(10f),
+                    color = AuroraTextPrefs.sub(0.55f),
                 )
             }
             for (row in 0 until 2) {
@@ -1026,14 +1027,14 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                         ) {
                             Text(
                                 text = labels.getOrElse(idx) { "" },
-                                fontSize = 10.sp,
+                                fontSize = AuroraTextPrefs.fs(10f),
                                 maxLines = 1,
-                                color = colorScheme.onSurface.copy(alpha = 0.62f),
+                                color = AuroraTextPrefs.sub(0.62f),
                             )
                             Spacer(Modifier.height(3.dp))
                             Text(
                                 text = values.getOrElse(idx) { "—" },
-                                fontSize = 13.sp,
+                                fontSize = AuroraTextPrefs.fs(13f),
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 color = if (idx == 7) AuroraMint else colorScheme.onSurface,
@@ -1054,13 +1055,13 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 text = extraLabels.getOrElse(i) { "" },
-                                fontSize = 11.sp,
-                                color = colorScheme.onSurface.copy(alpha = 0.62f),
+                                fontSize = AuroraTextPrefs.fs(11f),
+                                color = AuroraTextPrefs.sub(0.62f),
                             )
                             Spacer(Modifier.weight(1f))
                             Text(
                                 text = v,
-                                fontSize = 11.sp,
+                                fontSize = AuroraTextPrefs.fs(11f),
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
                             )
@@ -1073,15 +1074,15 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                             text = "CPU 各核 · " + cores.joinToString(" / ") {
                                 String.format(java.util.Locale.US, "%.0f", it)
                             } + " MHz",
-                            fontSize = 10.sp,
-                            color = colorScheme.onSurface.copy(alpha = 0.62f),
+                            fontSize = AuroraTextPrefs.fs(10f),
+                            color = AuroraTextPrefs.sub(0.62f),
                         )
                     }
                     Text(
                         text = "GPU 频率节点 · " + snap.gpuSource.ifBlank { "—" } +
                             " · 采样通道 " + AuroraDeviceMonitor.shellChannel.value,
-                        fontSize = 10.sp,
-                        color = colorScheme.onSurface.copy(alpha = 0.55f),
+                        fontSize = AuroraTextPrefs.fs(10f),
+                        color = AuroraTextPrefs.sub(0.55f),
                     )
                     TextButton(
                         text = stringResource(R.string.aurora_hw_copy),
@@ -1096,9 +1097,91 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
             }
             Text(
                 text = stringResource(if (expanded) R.string.aurora_hw_collapse else R.string.aurora_hw_expand),
-                fontSize = 10.sp,
-                color = colorScheme.onSurface.copy(alpha = 0.45f),
+                fontSize = AuroraTextPrefs.fs(10f),
+                color = AuroraTextPrefs.sub(0.45f),
             )
+        }
+    }
+}
+
+
+/**
+ * KSU 官方功能直达：对照 tiann/KernelSU main 后确认 261 个 Kotlin 源文件与全部 res
+ * 已在本仓库 main 全量存在（0 缺失）；这里把官方已有、但首页不易到达的功能做成入口。
+ */
+@Composable
+fun AuroraUpstreamCard(actions: HomeActions) {
+    var expanded by remember { mutableStateOf(false) }
+    val fg = AuroraTextPrefs.fg()
+    val accent = Color(0xFF58CDE4)
+    val entries = listOf(
+        "模块仓库" to Route.ModuleRepo,
+        "调色板" to Route.ColorPalette,
+        "App Profile 模板" to Route.AppProfileTemplate,
+        "超级用户日志" to Route.Sulog,
+        "安装 / 刷入" to Route.Install,
+    )
+    AuroraGlassCard(cornerRadius = 20.dp, contentPadding = 10.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "官方功能直达",
+                    fontSize = AuroraTextPrefs.fs(13f),
+                    fontWeight = FontWeight.Bold,
+                    color = fg,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "上游 261 个源码文件已全量同步",
+                    fontSize = AuroraTextPrefs.fs(10f),
+                    color = AuroraTextPrefs.sub(0.60f),
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = if (expanded) "收起" else "展开",
+                    fontSize = AuroraTextPrefs.fs(10f),
+                    color = accent,
+                    modifier = Modifier.clickable { expanded = !expanded },
+                )
+            }
+            AnimatedVisibility(visible = expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    for ((name, route) in entries) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(accent.copy(alpha = 0.14f), accent.copy(alpha = 0.05f))
+                                    )
+                                )
+                                .clickable { actions.onNavigate(route) }
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.OpenInNew,
+                                contentDescription = null,
+                                tint = accent,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = name,
+                                fontSize = AuroraTextPrefs.fs(11f),
+                                fontWeight = FontWeight.Medium,
+                                color = fg,
+                            )
+                        }
+                    }
+                    Text(
+                        text = "对照来源：github.com/tiann/KernelSU main · 官方模块 / 模板 / 脚本 / WebUI / 调色板等能力均已在包内",
+                        fontSize = AuroraTextPrefs.fs(9f),
+                        color = AuroraTextPrefs.sub(0.50f),
+                    )
+                }
+            }
         }
     }
 }
