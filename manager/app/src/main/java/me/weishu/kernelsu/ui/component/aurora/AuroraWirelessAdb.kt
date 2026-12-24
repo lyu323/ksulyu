@@ -250,7 +250,13 @@ fun AuroraWirelessAdbCard() {
     val channel = AuroraWirelessAdb.channel(context)
 
     AuroraGlassCard(cornerRadius = 24.dp, contentPadding = 14.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(auroraReadablePanel())
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
