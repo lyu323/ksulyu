@@ -56,6 +56,37 @@ const val HIDE_MODULE_LIBRARY = "https://modules.kernelsu.org/"
 const val HIDE_COMMUNITY_GUIDE = "https://www.coolapk.com/feed/72370144"
 const val HIDE_UPSTREAM_REPO = "https://github.com/tiann/KernelSU"
 const val HIDE_PIF_REPO = "https://github.com/KOWX712/PlayIntegrityFix"
+const val HIDE_DETECTOR_GUIDE = "https://www.coolapk.com/feed/72370144"
+const val HIDE_ADPDEDT_REPO = "https://github.com/comehere64/ADPDEDT"
+const val HIDE_KNJW_GUIDE = "https://www.coolapk.com/feed/75499978"
+
+/**
+ * 常见环境检测 / 反检测审计工具包名清单。
+ * 来源：GitHub ADPDEDT 自动删除检测器私有目录名单（20 项）与 2026 玩机社区教程。
+ * 仅用于本地只读比对，不联网、不上传、不删除任何目录。
+ */
+val DETECTOR_PACKAGES = listOf(
+    "io.github.vvb2060.mahoshojo",      // Momo
+    "com.byxiaorun.detector",           // Ruru
+    "com.zhenxi.hunter",                // Hunter
+    "icu.nullptr.nativetest",           // Native Test
+    "com.android.nativetest",           // Native Test 共存
+    "io.github.huskydg.memorydetector", // MemoryDetector
+    "icu.nullptr.applistdetector",      // Applist Detector
+    "luna.safe.luna",                   // Luna
+    "com.tsng.applistdetector",         // 应用列表检测器
+    "io.github.vvb2060.keyattestation", // 密钥认证
+    "com.godevelopers.OprekCek",        // Oprek Detector
+    "gr.nikolasspyr.integritycheck",    // Play Integrity API Checker
+    "com.fantasytat.propdetector",      // prop detector
+    "rikka.safetynetchecker",           // YASNAC
+    "com.reveny.nativecheck",           // Native Detector
+    "me.garfieldhan.holmes",            // Holmes
+    "com.youhu.laifu",                  // APT 检测
+    "com.chunqiu.detector",             // 春秋检测
+    "com.lingqing.detector",            // LingQingDetector
+    "wu.root.detector",                 // ROOT 检测
+)
 
 /** 分层体检里的一个检测点。optional=true 表示"可选/建议"，不计入未就绪告警。 */
 data class HideEnvItem(
@@ -145,6 +176,35 @@ object AuroraHideEnv {
         val gkiKmi = runCatching {
             System.getProperty("os.version") ?: ""
         }.getOrDefault("")
+        // v34 新增：对标 Hunter / Momo / Native Detector / Applist Detector 的检测面自查
+        val detectors = DETECTOR_PACKAGES.filter { pkg ->
+            runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+        }
+        val osRelease = runCatching {
+            File("/proc/sys/kernel/osrelease").readText().trim()
+        }.getOrDefault(gkiKmi)
+        val buildHostTrace = osRelease.contains("localhost", true) ||
+            osRelease.contains("Toybox", true) || shell("uname -a").contains("localhost", true)
+        val fingerprint = shell("getprop ro.build.fingerprint")
+        val secPatch = shell("getprop ro.build.version.security_patch")
+        val patchConsistent = fingerprint.isNotBlank() && secPatch.isNotBlank()
+        val roSecure = shell("getprop ro.secure")
+        val bootLocked = shell("getprop ro.boot.flash.locked")
+        val vbmetaState = shell("getprop ro.boot.vbmeta.device_state")
+        val mapsSuspicious = runCatching {
+            val m = File("/proc/self/maps").readText().lowercase()
+            listOf("memfd:", "zygisk", "lsposed", "shamiko", "magisk", "riru").any { m.contains(it) }
+        }.getOrDefault(false)
+        val mt2Dir = runCatching {
+            File("/sdcard/MT2").isDirectory || File("/storage/emulated/0/MT2").isDirectory
+        }.getOrDefault(false)
+        val zygiskCompanion = runCatching {
+            val ps = shell("ps -A 2>/dev/null")
+            listOf("zygiskd", "rezygiskd", "vectord", "ksud-waitsys").any { ps.contains(it) }
+        }.getOrDefault(false)
+        val detectorDirs = runCatching {
+            detectors.count { pkg -> File("/sdcard/Android/data/$pkg").isDirectory }
+        }.getOrDefault(0)
         // 本轮新增：只读、可由 shell / 系统 API 验证的环境检测点
         val suBinary = runCatching {
             listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/debug_ramdisk/su")
@@ -216,6 +276,33 @@ object AuroraHideEnv {
                         optional = true),
                     HideEnvItem("已配对设备清单", !paired.contains("adb_keys"),
                         "adb_keys 存在说明曾有设备配对；收敛请在系统无线调试页操作", optional = true),
+                )),
+                HideEnvLayer("检测面 · 反检测", listOf(
+                    HideEnvItem("检测器应用清单", detectors.isEmpty(),
+                        if (detectors.isEmpty()) "未安装 ${DETECTOR_PACKAGES.size} 个常见检测器" else
+                            "已安装 ${detectors.size} 个：${detectors.take(4).joinToString("、")}${if (detectors.size > 4) "…" else ""}",
+                        optional = true),
+                    HideEnvItem("检测器私有目录", detectorDirs == 0,
+                        if (detectorDirs == 0) "未见 /sdcard/Android/data 下检测器目录（App 无存储权限时可能读不到）"
+                        else "发现 $detectorDirs 个检测器私有目录；ADPDEDT 可在开机自动清理", optional = true),
+                    HideEnvItem("MT2 目录痕迹", !mt2Dir,
+                        if (mt2Dir) "/sdcard/MT2 存在，春秋等检测器会告警；可在 MT 管理器设置里改自定义目录" else "未见 MT2 目录",
+                        optional = true),
+                    HideEnvItem("内核编译主机痕迹", !buildHostTrace,
+                        "osrelease=$osRelease；localhost / Toybox 等编译主机痕迹会进指纹报告", optional = true),
+                    HideEnvItem("fingerprint / 补丁一致", patchConsistent,
+                        "fingerprint=${fingerprint.ifBlank { "—" }}；security_patch=${secPatch.ifBlank { "—" }}", optional = true),
+                    HideEnvItem("maps 注入痕迹", !mapsSuspicious,
+                        if (mapsSuspicious) "/proc/self/maps 存在 memfd / Zygisk / LSPosed 等可疑映射" else "当前进程 maps 未见明显注入段",
+                        optional = true),
+                    HideEnvItem("Zygisk 守护进程", !zygiskCompanion,
+                        "ps -A 中 ${if (zygiskCompanion) "检出" else "未检出"} zygiskd / rezygiskd / vectord 等常驻进程",
+                        optional = true),
+                    HideEnvItem("ro.secure", roSecure == "1",
+                        "ro.secure=${roSecure.ifBlank { "unknown" }}", optional = true),
+                    HideEnvItem("BL 锁状态属性", bootLocked == "1",
+                        "ro.boot.flash.locked=${bootLocked.ifBlank { "unknown" }}；vbmeta=${vbmetaState.ifBlank { "unknown" }}",
+                        optional = true),
                 )),
                 HideEnvLayer("设备能力 · 只读", listOf(
                     HideEnvItem("root 状态", !cap.root,
@@ -291,6 +378,58 @@ object AuroraHideEnv {
         appendLine("社区教程 $HIDE_COMMUNITY_GUIDE")
         appendLine("提示：隐藏是分层生态，不是单个模块；刷前备份 boot/init_boot 与数据。")
         appendLine("本轮新增只读项：SELinux / ro.debuggable / ksud 版本 / 模块数 / 超级用户数 / su 与 Magisk 痕迹")
+        appendLine("v34 检测面：检测器应用清单 / 私有目录 / MT2 / 内核编译主机 / fingerprint 一致性 / maps 注入 / Zygisk 守护进程 / ro.secure / BL 锁属性")
+        appendLine("社区来源：$HIDE_DETECTOR_GUIDE · $HIDE_ADPDEDT_REPO · $HIDE_KNJW_GUIDE")
+    }
+
+    /** 体检修复建议：按未就绪项给出具体动作 + 对应模块/链接，可直接复制。 */
+    fun buildAdvice(report: HideEnvReport): String = buildString {
+        appendLine("KSUYU · 体检修复建议")
+        appendLine("环境分 ${report.score}/100 · 就绪 ${report.ready}/${report.total} · ${report.layers.size} 层")
+        appendLine("生成时间 ${report.generatedAt}")
+        appendLine()
+        val missing = report.layers.flatMap { l -> l.items.filter { !it.ready && !it.optional }.map { l.name to it } }
+        if (missing.isEmpty()) {
+            appendLine("必选项全部就绪，可继续用检测器自行验证（Momo / Hunter / Applist Detector）。")
+        } else {
+            appendLine("待处理 ${missing.size} 项（按层）：")
+            for ((layer, item) in missing) {
+                appendLine("· [$layer] ${item.name} — ${item.detail}")
+                appendLine("  建议：${adviceFor(item.name)}")
+            }
+        }
+        appendLine()
+        appendLine("通用顺序（每层刷完都做【完整重启】，软重启无效）：")
+        appendLine("1 内核层：SuSFS / susfs4ksu-lkm（KMI 必须匹配）")
+        appendLine("2 Zygisk 层：ZygiskNext / ReZygisk / NyaZygisk 三选一")
+        appendLine("3 隐藏层：Shamiko / Zygisk Assistant / TreatWheel / NoHello")
+        appendLine("4 完整性：TrickyStoreOSS + keybox.xml + target.txt，PlayIntegrityFork / TEESimulator 二选一")
+        appendLine("5 痕迹层：HMA-OSS 黑名单模板；Vector(LSPosed) 按需；PathMask / NoMount 需内核匹配")
+        appendLine("6 检测面：ADPDEDT 清理检测器私有目录，MT 管理器改 MT2 目录名")
+        appendLine("7 验证：Momo / Hunter / Native Detector / Applist Detector / SPIC")
+        appendLine()
+        appendLine("模块库 $HIDE_MODULE_LIBRARY")
+        appendLine("酷安教程 $HIDE_DETECTOR_GUIDE · 一键隐藏教程 $HIDE_KNJW_GUIDE")
+        appendLine("ADPDEDT $HIDE_ADPDEDT_REPO")
+        appendLine("注意：刷前备份 boot/init_boot 与数据；软重启不会重跑模块挂载阶段。")
+    }
+
+    private fun adviceFor(name: String): String = when {
+        name.contains("Zygisk 运行环境") -> "刷入 ZygiskNext / ReZygisk / NyaZygisk 任一，然后完整重启"
+        name.contains("隐藏 Zygisk/root") -> "刷 Shamiko / Zygisk Assistant / TreatWheel / NoHello 任一并配置排除列表"
+        name.contains("TrickyStore") -> "刷 TrickyStoreOSS 或 TrickyStore，放置有效 keybox.xml 与 target.txt"
+        name.contains("keybox") -> "把有效 keybox.xml 放到 /data/adb/tricky_store/（不随本 App 分发）"
+        name.contains("target.txt") -> "每行写一个需拦截证明的包名，如 com.google.android.gms"
+        name.contains("PlayIntegrity") -> "刷 PlayIntegrityFork / PIF 并触发 action 拉取指纹"
+        name.contains("HMA-OSS") -> "刷 HMA-OSS Zygisk 版，创建黑名单模板并对目标应用启用隐藏"
+        name.contains("USB 调试") || name.contains("开发者选项") -> "到系统设置关闭 USB 调试 / 开发者选项"
+        name.contains("挂载痕迹") -> "开启内核 umount / SuSFS，检查是否有 overlay 或 tmpfs 挂载"
+        name.contains("无线调试") -> "关闭无线调试；App 内可用「收敛调试痕迹」"
+        name.contains("Shizuku 未暴露") -> "撤销 Shizuku 对本 App 的授权（仅当不需要时）"
+        name.contains("KSU 内核接口") -> "刷入匹配证书与 KMI 的 LKM / 内核；App 内已内置 18 份官方 LKM 可自动适配"
+        name.contains("kernel_umount") -> "用 ksud feature set kernel_umount 1 后 feature save"
+        name.contains("selinux_hide") -> "用 ksud feature set selinux_hide 1 后 feature save"
+        else -> "按分层栈补对应模块，完整重启后用检测器复验"
     }
 
     /** 生成可复制的配置脚本（只输出文本，不执行）；危险项全部注释掉由用户自己决定。 */
@@ -330,6 +469,9 @@ object AuroraHideEnv {
         appendLine("# 7 验证：Momo / Duck Detector / Applist Detector / SPIC")
         appendLine("# 模块库：$HIDE_MODULE_LIBRARY")
         appendLine("# 社区教程：$HIDE_COMMUNITY_GUIDE")
+        appendLine("# 6.5 检测面：ADPDEDT 清理检测器私有目录，MT 管理器改 MT2 目录名")
+        appendLine("#     来源：$HIDE_DETECTOR_GUIDE · $HIDE_ADPDEDT_REPO · $HIDE_KNJW_GUIDE")
+        appendLine("# 注意：每层刷完做【完整重启】，软重启不重跑模块挂载阶段（上游 issue #1778）")
         appendLine("# 注意：隐藏是分层生态，不是单个模块；刷前备份 boot/init_boot 与数据")
     }
 }
@@ -350,6 +492,8 @@ fun AuroraHideEnvCard() {
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
     val installBusy by AuroraHideInstall.busy.collectAsStateWithLifecycle()
     val installStatus by AuroraHideInstall.status.collectAsStateWithLifecycle()
+    val failedKeys by AuroraHideInstall.failedKeys.collectAsStateWithLifecycle()
+    val needFullReboot by AuroraHideInstall.needFullReboot.collectAsStateWithLifecycle()
     val fg = AuroraTextPrefs.fg()
     val accent = Color(0xFF43D9A3)
     val amber = Color(0xFFFFB454)
@@ -429,6 +573,13 @@ fun AuroraHideEnvCard() {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cm.setPrimaryClip(ClipData.newPlainText("KSUYU hide", AuroraHideEnv.buildScript(report ?: HideEnvReport(emptyList(), false))))
                         Toast.makeText(context, R.string.aurora_hide_copied, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                item {
+                    HideChip("修复建议", false) {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("KSUYU advice", AuroraHideEnv.buildAdvice(report ?: HideEnvReport(emptyList(), false))))
+                        Toast.makeText(context, "体检修复建议已复制", Toast.LENGTH_SHORT).show()
                     }
                 }
                 item {
@@ -544,6 +695,20 @@ fun AuroraHideEnvCard() {
                                     }
                                 }
                             }
+                            if (failedKeys.isNotEmpty()) {
+                                HideChip("仅重试失败项", false) {
+                                    if (!installBusy) scope.launch {
+                                        AuroraHideInstall.run(context, failedKeys)
+                                        report = AuroraHideEnv.scan(context)
+                                    }
+                                }
+                            }
+                            if (needFullReboot) {
+                                HideChip("完整重启设备", true) {
+                                    val ok = AuroraHideInstall.fullReboot()
+                                    if (!ok) Toast.makeText(context, "重启失败，请在系统电源菜单手动完整重启", Toast.LENGTH_LONG).show()
+                                }
+                            }
                             HideChip("教程", false) { uriHandler.openUri(AuroraHideInstall.KNJW_GUIDE) }
                             HideChip("GitHub", false) {
                                 val m = AuroraHideInstall.CATALOG.firstOrNull { it.key in selected }
@@ -555,9 +720,15 @@ fun AuroraHideEnvCard() {
                             Text(text = installStatus, fontSize = AuroraTextPrefs.fs(10f), color = accent)
                         }
                         Text(
-                            text = "需重启生效；keybox.xml / HMA 模板 / 排除列表仍需手动配置。" +
+                            text = AuroraHideInstall.REBOOT_NOTE,
+                            fontSize = AuroraTextPrefs.fs(10f),
+                            color = accent,
+                        )
+                        Text(
+                            text = "需【完整重启】生效；keybox.xml / HMA 模板 / 排除列表仍需手动配置。" +
                                 "Shamiko 与 knjw_hide 未在 GitHub 开源，只给教程直达；" +
-                                "App 不内置任何闭源模块、keybox 或指纹，也不改系统属性。",
+                                "App 不内置任何闭源模块、keybox 或指纹，也不改系统属性。" +
+                                "社区来源：酷安隐藏环境篇 / knjw_hide 教程 / ADPDEDT / KernelSU 模块库。",
                             fontSize = AuroraTextPrefs.fs(10f),
                             color = amber,
                         )
