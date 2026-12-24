@@ -125,11 +125,11 @@ object AuroraHideInstall {
             modules.forEachIndexed { i, m ->
                 val step = "[${i + 1}/${modules.size}] "
                 try {
-                    _status.value = "$step解析 ${m.name} 最新 Release…"
+                    _status.value = "${step}解析 ${m.name} 最新 Release…"
                     val (name, url) = resolve(m)
-                    _status.value = "$step下载 $name…"
+                    _status.value = "${step}下载 $name…"
                     val f = download(url, name, dir)
-                    _status.value = "$step刷入 ${m.name}…"
+                    _status.value = "${step}刷入 ${m.name}…"
                     val r = flashModule(Uri.fromFile(f), { }, { })
                     if (r.code == 0) ok += m.name else fail += "${m.name}(ksud ${r.code})"
                     f.delete()
