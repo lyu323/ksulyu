@@ -1066,6 +1066,23 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                             )
                         }
                     }
+                    // 诊断：CPU 各核频率与 GPU 频率命中的节点，帮助定位「—」项
+                    val cores = snap.coreFreqsMhz
+                    if (cores.isNotEmpty()) {
+                        Text(
+                            text = "CPU 各核 · " + cores.joinToString(" / ") {
+                                String.format(java.util.Locale.US, "%.0f", it)
+                            } + " MHz",
+                            fontSize = 10.sp,
+                            color = colorScheme.onSurface.copy(alpha = 0.62f),
+                        )
+                    }
+                    Text(
+                        text = "GPU 频率节点 · " + snap.gpuSource.ifBlank { "—" } +
+                            " · 采样通道 " + AuroraDeviceMonitor.shellChannel.value,
+                        fontSize = 10.sp,
+                        color = colorScheme.onSurface.copy(alpha = 0.55f),
+                    )
                     TextButton(
                         text = stringResource(R.string.aurora_hw_copy),
                         onClick = {
