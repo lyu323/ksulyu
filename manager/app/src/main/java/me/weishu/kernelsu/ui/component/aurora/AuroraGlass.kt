@@ -44,8 +44,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
  */
 @Composable
 fun AuroraBackdrop(modifier: Modifier = Modifier) {
-    // 原生 / 经典框架已在根层铺满整屏壁纸，页面内不再画，避免出现"中间一条壁纸"。
-    if (AuroraUiStyle.isNewFrame) return
+    // 新框架根层已铺满整屏壁纸，这里只补一层薄雾玻璃，不再重复画壁纸。
+    if (AuroraUiStyle.isNewFrame) {
+        AuroraFrostVeil(modifier)
+        return
+    }
     Box(modifier = modifier) {
         AuroraPageBackdrop(Modifier.matchParentSize())
         AuroraFrostVeil(Modifier.matchParentSize())
@@ -63,12 +66,13 @@ fun AuroraFrostVeil(modifier: Modifier = Modifier) {
     val f = AuroraBackgroundPrefs.glassAlphaFactor()
     Box(modifier = modifier) {
         if (!AuroraBackgroundPrefs.perfMode) {
-        AuroraStaticBackdrop(
-            Modifier
-                .matchParentSize()
-                .blur(18.dp)
-                .graphicsLayer { alpha = (0.24f * f).coerceIn(0.14f, 0.30f) }
-        )
+            val boost = when (AuroraBackgroundPrefs.frost) { 0 -> 1.0f; 2 -> 1.75f; else -> 1.35f }
+            AuroraStaticBackdrop(
+                Modifier
+                    .matchParentSize()
+                    .blur(18.dp)
+                    .graphicsLayer { alpha = (0.24f * f * boost).coerceIn(0.14f, 0.46f) }
+            )
         }
         // 柔化用中性深色而非纯白：浅色模式不再整体泛白
         val veil = Color(0xFF0B1420)
