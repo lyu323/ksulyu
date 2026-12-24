@@ -137,17 +137,23 @@ object AuroraDeviceMonitor {
     private fun shellGlobs(): List<String> = listOf(
         "/sys/class/thermal/thermal_zone*/type",
         "/sys/class/thermal/thermal_zone*/temp",
+        "/sys/devices/virtual/thermal/thermal_zone*/type",
+        "/sys/devices/virtual/thermal/thermal_zone*/temp",
+        "/sys/devices/platform/*/thermal_zone*/temp",
+        "/sys/class/hwmon/hwmon*/temp*_input",
         "/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq",
         "/sys/devices/system/cpu/cpufreq/policy*/scaling_cur_freq",
         "/sys/class/devfreq/*/cur_freq",
+        "/sys/class/devfreq/*/target_freq",
         "/sys/class/kgsl/kgsl-*/gpuclk",
         "/sys/class/kgsl/kgsl-*/devfreq/cur_freq",
+        "/sys/kernel/ged/hal/current_frequency",
+        "/sys/kernel/ged/hal/cur_gpu_freq",
+        "/sys/kernel/ged/hal/custom_boost_gpu_freq",
         "/sys/class/power_supply/*/current_now",
         "/sys/class/power_supply/*/voltage_now",
         "/sys/class/power_supply/*/power_now",
         "/sys/class/power_supply/*/temp",
-        "/sys/kernel/ged/hal/current_frequency",
-        "/sys/kernel/ged/hal/cur_gpu_freq",
         "/proc/gpufreq/gpufreq_opp_freq",
     )
 
@@ -163,12 +169,6 @@ object AuroraDeviceMonitor {
     }
 
     /**
-     * 三级兜底：root shell -> Shizuku(uid 2000 / shell) -> 普通 sh。
-     * 一次命令批量 cat 全部节点，避免每个节点各起一次进程；
-     * 无 root 但 Shizuku 已授权时，shell 身份可读 thermal_zone 下的 temp、
-     * GPU cur_freq 与 power_supply 等被 SELinux 挡住的节点。
-     */
-    /**
      * 四级兜底：root shell → Shizuku(uid 2000) → 本地 sh → App 直读。
      * glob 由 shell 展开，因此即使 App 进程无法 listFiles() /sys/class/thermal，
      * 也能拿到 thermal_zone 下的 temp、type 与 GPU 频率节点，把 CPU/GPU 温度补全。
@@ -182,7 +182,7 @@ object AuroraDeviceMonitor {
         runCatching {
             val out = getRootShell().newJob().add(cmd).to(ArrayList<String>(), null).exec().out
             val m = parseBatch(out)
-            if (m.isNotEmpty()) { merged.putAll(m); channels += "root" }
+            if (m.isNotEmpty()) { merged.putAll(m); channels += "root/本地 sh" }
         }
         if (AuroraShizuku.permissionGranted()) {
             val out = AuroraShizuku.exec(cmd)
@@ -232,7 +232,7 @@ object AuroraDeviceMonitor {
         val seen = mutableSetOf<String>()
         runCatching {
             cache.keys
-                .filter { it.startsWith("/sys/class/thermal/thermal_zone") && it.endsWith("/temp") }
+                .filter { it.contains("thermal_zone") && it.endsWith("/temp") }
                 .sorted()
                 .forEach { p ->
                     val type = (cache[p.removeSuffix("/temp") + "/type"]
@@ -309,7 +309,8 @@ object AuroraDeviceMonitor {
         // shell 通配符发现的节点：App 进程常常列不出 devfreq / kgsl / GED 目录
         shellCache.keys.filter { q ->
             (q.contains("/devfreq/") || q.contains("/kgsl/") || q.contains("/ged/") ||
-                q.contains("gpufreq") || q.endsWith("/gpuclk")) && !q.endsWith("/max_freq")
+                q.contains("gpu") || q.contains("gpufreq") || q.endsWith("/gpuclk")) &&
+                (q.contains("freq") || q.endsWith("/gpuclk")) && !q.endsWith("/max_freq")
         }.forEach { paths += it }
         for (p in paths) {
             val v = num(p) ?: continue
@@ -393,22 +394,24 @@ object AuroraDeviceMonitor {
             "cpu", "tsens", "mtkts", "soc_therm", "ap", "big", "little",
             "cpuss", "cluster", "ddr", "lpddr", "vpu", "npu", "modem",
         )
+        // 先算全部 thermal zone 峰值：很多 ROM 连 type 都不给普通进程读，
+        // 分类失败时用峰值兜底，而不是直接显示「—」。
+        var allMax: Float? = null
+        for ((_, path) in thermalZones) {
+            val v = tempC(num(path)) ?: continue
+            if (allMax == null || v > allMax) allMax = v
+        }
         val cpuTemp = zoneTemp { t -> cpuTypes.any { t.contains(it) } }
-            ?: zoneTemp { t -> t.contains("soc") }
+            ?: zoneTemp { t -> t.contains("soc") } ?: allMax
         val gpuTemp = zoneTemp { t ->
             listOf("gpu", "gpuss", "mali", "adreno", "kgsl", "g3d").any { t.contains(it) }
-        }
+        } ?: allMax
         val batt = battery()
         val batteryTemp = tempC(num("/sys/class/power_supply/battery/temp"))
             ?: batt.tempC
             ?: zoneTemp { t -> listOf("battery", "batt", "bms", "charger").any { t.contains(it) } }
         val skinTemp = zoneTemp { t ->
             listOf("skin", "shell", "board", "case", "chg", "usb", "pa_therm", "back").any { t.contains(it) }
-        }
-        var allMax: Float? = null
-        for ((_, path) in thermalZones) {
-            val v = tempC(num(path)) ?: continue
-            if (allMax == null || v > allMax) allMax = v
         }
         val deviceTemp = skinTemp ?: allMax ?: batteryTemp
 
