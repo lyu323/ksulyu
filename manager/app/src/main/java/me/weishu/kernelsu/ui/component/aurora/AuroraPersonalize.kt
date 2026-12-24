@@ -240,7 +240,7 @@ fun AuroraPersonalizeCard() {
     var tab by remember { mutableIntStateOf(0) }
     var tick by remember { mutableIntStateOf(0) }
     var hint by remember { mutableStateOf("") }
-    val fg = Color(0xFFEAF2FA)
+    val fg = AuroraTextPrefs.fg()
     val violet = Color(0xFF8E9CFF)
     val mint = Color(0xFF43D9A3)
 
@@ -278,13 +278,13 @@ fun AuroraPersonalizeCard() {
                         .background(Brush.linearGradient(listOf(violet, Color(0xFFFF8FB1))))
                 )
                 Spacer(Modifier.width(8.dp))
-                Text(text = "外观与个性化", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = fg)
+                Text(text = "外观与个性化", fontSize = AuroraTextPrefs.fs(14f), fontWeight = FontWeight.Bold, color = fg)
                 Spacer(Modifier.weight(1f))
-                Text(text = "无需 root", fontSize = 11.sp, color = mint)
+                Text(text = "无需 root", fontSize = AuroraTextPrefs.fs(11f), color = mint)
             }
             Text(
                 text = "风格 / 背景 / 启动动画 / 图标 / 流畅度，分页切换不撑长首页",
-                fontSize = 11.sp, color = fg.copy(alpha = 0.62f),
+                fontSize = AuroraTextPrefs.fs(11f), color = AuroraTextPrefs.sub(0.62f),
             )
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -334,7 +334,7 @@ fun AuroraPersonalizeCard() {
                     val chan = AuroraIconPrefs.shellChannel()
                     Text(
                         text = "原地替换桌面图标位 · 当前通道 $chan（root / Shizuku 走 pm enable，adb 可复制命令）",
-                        fontSize = 10.sp, color = if (chan == "adb") Color(0xFFFFB454) else mint,
+                        fontSize = AuroraTextPrefs.fs(10f), color = if (chan == "adb") Color(0xFFFFB454) else mint,
                     )
                     PGroup("替换应用图标（8 套 · 不新增桌面图标）", AuroraIconPrefs.ALIASES.map { it.second }, AuroraIconPrefs.current()) { i ->
                         val (ok, via) = AuroraIconPrefs.applyViaShell(context, i)
@@ -361,7 +361,7 @@ fun AuroraPersonalizeCard() {
                             "若桌面还留着旧版多出的那个图标，请长按它拖到「移除」。" +
                             "Android 不允许普通应用运行时改写已安装 APK 的图标资源，所以任意图片只能作为" +
                             "长按快捷方式素材，真正的桌面图标替换请用上方 8 套或 adb 命令。",
-                        fontSize = 10.sp, color = fg.copy(alpha = 0.55f),
+                        fontSize = AuroraTextPrefs.fs(10f), color = AuroraTextPrefs.sub(0.55f),
                     )
                 }
                 else -> {
@@ -374,6 +374,16 @@ fun AuroraPersonalizeCard() {
                     PGroup("玻璃雾感", listOf("轻", "标准", "强"), AuroraBackgroundPrefs.frost) { i ->
                         AuroraBackgroundPrefs.frost = i; tick++
                         hint = "壁纸已加上玻璃磨砂层"
+                    }
+                    PGroup("文字颜色", listOf("自动", "亮字", "暗字", "高对比"), AuroraTextPrefs.mode) { i ->
+                        AuroraTextPrefs.mode = i; tick++
+                        hint = "文字颜色已调整"
+                    }
+                    PGroup("文字大小", listOf("小", "标准", "大"), AuroraTextPrefs.scale) { i ->
+                        AuroraTextPrefs.scale = i; tick++
+                    }
+                    PGroup("文字强度", listOf("标准", "增强", "极强"), AuroraTextPrefs.strength) { i ->
+                        AuroraTextPrefs.strength = i; tick++
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PChip(
@@ -401,7 +411,7 @@ fun AuroraPersonalizeCard() {
                     }
                 }
             }
-            if (hint.isNotBlank()) Text(text = hint, fontSize = 10.sp, color = mint)
+            if (hint.isNotBlank()) Text(text = hint, fontSize = AuroraTextPrefs.fs(10f), color = mint)
         }
     }
 }
@@ -411,7 +421,7 @@ fun AuroraPersonalizeCard() {
 private fun PGroup(title: String, names: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val fg = Color(0xFFEAF2FA)
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(text = title, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = fg.copy(alpha = 0.78f))
+        Text(text = title, fontSize = AuroraTextPrefs.fs(11f), fontWeight = FontWeight.Medium, color = AuroraTextPrefs.sub(0.78f))
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -424,7 +434,7 @@ private fun PGroup(title: String, names: List<String>, selected: Int, onSelect: 
 
 @Composable
 private fun PChip(text: String, primary: Boolean, onClick: () -> Unit) {
-    val fg = Color(0xFFEAF2FA)
+    val fg = AuroraTextPrefs.fg()
     val accent = Color(0xFF8E9CFF)
     Box(
         modifier = Modifier
@@ -441,8 +451,8 @@ private fun PChip(text: String, primary: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = text, fontSize = 11.sp, fontWeight = FontWeight.Medium,
-            color = if (primary) Color(0xFFB9C4FF) else fg.copy(alpha = 0.85f),
+            text = text, fontSize = AuroraTextPrefs.fs(11f), fontWeight = FontWeight.Medium,
+            color = if (primary) Color(0xFFB9C4FF) else AuroraTextPrefs.sub(0.85f),
         )
     }
 }
