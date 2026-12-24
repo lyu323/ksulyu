@@ -909,3 +909,21 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
   与全部 res 在本仓库 main 已 0 缺失（另有 15 个 Aurora 自研文件），
   把模块仓库 / 调色板 / App Profile 模板 / 超级用户日志 / 安装刷入接出首页入口。
 - 首页不再长滑：工具中心收敛、各面板默认折叠、清单按层显示。
+
+## v3.3.2-aurora.34 · 内置 18 份官方 LKM + 完整重启 + 检测面体检
+
+- 把 9 KMI × aarch64/x86_64 = 18 份匹配证书的 `kernelsu.ko` 内置进 `assets/lkm/`（约 7.4 MB）。
+  新增 `AuroraLkmLocal`：只读探测 uname -r / ABI / Android 版本，按官方 KMI 矩阵推断并高亮
+  命中资产；首页新卡可导出命中 LKM 到私有缓存、复制路径、展开 18 份清单。
+  不自动加载 KO、不刷 boot、不改系统分区。
+- 一键隐藏补「完整重启设备」：模块挂载在 post-fs-data / init 阶段建立，软重启只重启
+  zygote/system_server，不重走内核与 init；上游 issue #1778 记录 soft-reboot 重复拉起守护
+  进程导致黑屏。新增「仅重试失败项」，超时收敛到 15s/30s，失败不阻断后续模块。
+- 新增「检测面 · 反检测」层：20 个检测器包名（ADPDEDT 名单）、检测器私有目录、MT2、
+  内核编译主机痕迹、fingerprint/security_patch 一致性、maps 注入与 memfd、Zygisk 守护进程、
+  ro.secure、BL 锁属性；原有 6 层与全部只读项保留。
+- 体检新增「修复建议」：按未就绪必选项给出层 / 检测点 / 具体动作 + 分层顺序 +
+  检测器复验 + 社区来源，可一键复制；配置脚本同步补检测面与完整重启提醒。
+- 继续查酷安隐藏环境篇 / knjw_hide v1.7.2 / KernelSU 官方文档 / ADPDEDT /
+  issue #1778 / HMA-OSS 上 KSU 顺序教程与各模块 Releases；一键隐藏目录 8 → 12 个模块，
+  新增 ADPDEDT、ZN-AuditPatch、NoMount-Suite、NyaZygisk。
