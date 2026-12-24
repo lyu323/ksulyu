@@ -131,6 +131,10 @@ object AuroraHideInstall {
      */
     suspend fun run(context: Context, keys: Set<String>): String = withContext(Dispatchers.IO) {
         if (_busy.value) return@withContext "正在执行中"
+        // 硬门槛：无 root 只允许只读环境检查，禁止任何刷入 / 隐藏 / 重启动作
+        if (!AuroraRootState.state.value.root) {
+            return@withContext "未获得 root：禁止隐藏环境，仅提供只读环境检查"
+        }
         val modules = CATALOG.filter { it.key in keys }
         if (modules.isEmpty()) return@withContext "未选择模块"
         _busy.value = true
