@@ -9,6 +9,7 @@ import android.graphics.drawable.Icon
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.widget.Toast
+import me.weishu.kernelsu.ui.util.getRootShell
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -92,6 +93,77 @@ object AuroraIconPrefs {
         true
     } catch (_: Throwable) { false }
 
+    /** 当前能用的授权通道，界面如实展示。 */
+    fun shellChannel(): String = when {
+        AuroraRootState.state.value.root -> "root"
+        AuroraShizuku.permissionGranted() -> "Shizuku"
+        else -> "adb"
+    }
+
+    private fun aliasCommand(index: Int): String {
+        val i = index.coerceIn(0, ALIASES.lastIndex)
+        return buildString {
+            append("pm enable me.weishu.kernelsu/").append(ALIASES[i].first.removePrefix("me.weishu.kernelsu"))
+            ALIASES.forEachIndexed { j, (name, _) ->
+                if (j != i) {
+                    append("; pm disable me.weishu.kernelsu/")
+                    append(name.removePrefix("me.weishu.kernelsu"))
+                }
+            }
+        }
+    }
+
+    fun adbCommand(index: Int): String = "adb shell " + aliasCommand(index)
+
+    /**
+     * 三通道切换：root shell → Shizuku shell → 本地 PackageManager API。
+     * shell 通道执行的是标准 pm enable/disable，比单纯 setComponentEnabledSetting
+     * 更容易让桌面立刻刷新别名图标。
+     */
+    fun applyViaShell(context: Context, index: Int): Pair<Boolean, String> {
+        val cmd = aliasCommand(index)
+        val root = runCatching {
+            getRootShell().newJob().add(cmd).to(ArrayList<String>(), null).exec()
+            "root"
+        }.getOrNull()
+        if (root != null) {
+            apply(context, index)
+            return true to root
+        }
+        val sh = AuroraShizuku.exec(cmd)
+        if (sh != null) {
+            apply(context, index)
+            return true to "Shizuku"
+        }
+        return apply(context, index) to "本地 API"
+    }
+
+    /** 用动态快捷方式承载相册图片：不需要桌面特殊支持，长按 App 图标即可看到。 */
+    fun publishDynamicShortcut(context: Context, uri: android.net.Uri): Boolean = try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        var w = bounds.outWidth
+        var h = bounds.outHeight
+        while (w / 2 >= 432 && h / 2 >= 432) { sample *= 2; w /= 2; h /= 2 }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1) }
+        val bitmap = context.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, opts)
+        } ?: return false
+        val sm = context.getSystemService(Context.SHORTCUT_SERVICE) as ShortcutManager
+        val intent = Intent(Intent.ACTION_MAIN)
+            .setComponent(ComponentName(context, "me.weishu.kernelsu.ui.MainActivity"))
+        val info = ShortcutInfo.Builder(context, "ksuyu_custom_icon")
+            .setShortLabel("KSUYU")
+            .setLongLabel("KSUYU 自定义图标")
+            .setIcon(Icon.createWithAdaptiveBitmap(bitmap))
+            .setIntent(intent)
+            .build()
+        sm.setDynamicShortcuts(listOf(info))
+        prefs.edit().putString(KEY_CUSTOM, uri.toString()).apply()
+        true
+    } catch (_: Throwable) { false }
+
     /**
      * 从相册选的图做成真正的桌面图标：ShortcutManager.requestPinShortcut。
      * Android 8+ 标准能力；桌面会弹一次确认，用户同意后即以该图片作为快捷图标。
@@ -168,8 +240,13 @@ fun AuroraPersonalizeCard() {
         if (uri != null) {
             try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             catch (_: Throwable) { }
-            val ok = AuroraIconPrefs.pinCustomIcon(context, uri)
-            hint = if (ok) "请在桌面确认添加自定义图标" else "当前桌面不支持固定快捷方式，已保留内置图标切换"
+            val dyn = AuroraIconPrefs.publishDynamicShortcut(context, uri)
+            val pin = AuroraIconPrefs.pinCustomIcon(context, uri)
+            hint = when {
+                dyn && pin -> "自定义图标已发布，桌面确认后即可使用"
+                dyn -> "自定义图标已放到长按快捷方式，桌面不支持固定快捷方式"
+                else -> "图片处理失败，请换一张正方形 PNG 再试"
+            }
             Toast.makeText(context, hint, Toast.LENGTH_LONG).show()
             tick++
         }
@@ -237,10 +314,15 @@ fun AuroraPersonalizeCard() {
                     }
                 }
                 3 -> {
+                    val chan = AuroraIconPrefs.shellChannel()
+                    Text(
+                        text = "当前通道：$chan · root / Shizuku 走 pm enable，adb 可复制命令",
+                        fontSize = 10.sp, color = if (chan == "adb") Color(0xFFFFB454) else mint,
+                    )
                     PGroup("内置应用图标", AuroraIconPrefs.ALIASES.map { it.second }, AuroraIconPrefs.current()) { i ->
-                        val ok = AuroraIconPrefs.apply(context, i)
+                        val (ok, via) = AuroraIconPrefs.applyViaShell(context, i)
                         tick++
-                        hint = if (ok) "图标已切换，桌面可能需要几秒刷新" else "图标切换失败"
+                        hint = if (ok) "已通过 $via 切换图标，桌面可能需要几秒刷新" else "图标切换失败"
                         Toast.makeText(context, hint, Toast.LENGTH_SHORT).show()
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -248,10 +330,18 @@ fun AuroraPersonalizeCard() {
                             try { pickIcon.launch(arrayOf("image/*")) }
                             catch (_: Throwable) { hint = "无法打开图片选择器" }
                         }
+                        PChip("复制 adb 命令", false) {
+                            AuroraWirelessAdb.copy(
+                                context,
+                                AuroraIconPrefs.adbCommand(AuroraIconPrefs.current()),
+                                "adb 换图标命令",
+                            )
+                        }
                     }
                     Text(
-                        text = "自定义图标用系统固定快捷方式实现：选图 → 桌面确认添加 → 以该图作为入口。" +
-                            "普通应用不能静默替换系统启动器图标，这是 Android 的标准做法。",
+                        text = "相册图片做成动态快捷方式：不需要桌面特殊支持，长按 App 图标即可看到；" +
+                            "若桌面支持固定快捷方式，还会弹一次确认把它放到桌面。" +
+                            "普通应用不能静默替换系统启动器图标，这是 Android 的标准限制。",
                         fontSize = 10.sp, color = fg.copy(alpha = 0.55f),
                     )
                 }
