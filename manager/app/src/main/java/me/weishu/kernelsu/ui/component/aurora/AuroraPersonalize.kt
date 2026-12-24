@@ -4,6 +4,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.graphics.drawable.Icon
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,10 +27,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,14 +44,15 @@ import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
- * 应用图标切换：用 activity-alias 让用户在桌面长按之外也能自定义图标。
- * 全部走 PackageManager 标准 API，不需要 root、不需要 Shizuku、不需要重启设备。
+ * 应用图标切换：4 套内置 adaptive icon 走 activity-alias；
+ * 「自定义图标」用系统标准固定快捷方式（pinned shortcut）把相册图片放到桌面，
+ * 不需要 root / Shizuku / 重启，也不伪造系统级换图标能力。
  */
 object AuroraIconPrefs {
     private const val KEY = "aurora_icon_index"
+    private const val KEY_CUSTOM = "aurora_icon_custom_uri"
     private const val PREFS = "settings"
 
-    /** 与 AndroidManifest.xml 中 activity-alias 的 name 一致。 */
     val ALIASES = listOf(
         "me.weishu.kernelsu.ui.AliasAurora" to "极光晶核",
         "me.weishu.kernelsu.ui.AliasAbyss" to "深渊裂隙",
@@ -62,6 +67,8 @@ object AuroraIconPrefs {
     fun current(): Int = try {
         prefs.getInt(KEY, 0).coerceIn(0, ALIASES.lastIndex)
     } catch (_: Throwable) { 0 }
+
+    fun customUri(): String = try { prefs.getString(KEY_CUSTOM, "") ?: "" } catch (_: Throwable) { "" }
 
     /** 先启用目标再禁用其他，避免桌面图标出现短暂空窗。 */
     fun apply(context: Context, index: Int): Boolean = try {
@@ -84,6 +91,35 @@ object AuroraIconPrefs {
         prefs.edit().putInt(KEY, i).apply()
         true
     } catch (_: Throwable) { false }
+
+    /**
+     * 从相册选的图做成真正的桌面图标：ShortcutManager.requestPinShortcut。
+     * Android 8+ 标准能力；桌面会弹一次确认，用户同意后即以该图片作为快捷图标。
+     */
+    fun pinCustomIcon(context: Context, uri: android.net.Uri): Boolean = try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        var w = bounds.outWidth
+        var h = bounds.outHeight
+        while (w / 2 >= 432 && h / 2 >= 432) { sample *= 2; w /= 2; h /= 2 }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1) }
+        val bitmap = context.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, opts)
+        } ?: return false
+        val sm = context.getSystemService(Context.SHORTCUT_SERVICE) as ShortcutManager
+        if (!sm.isRequestPinShortcutSupported) return false
+        val intent = Intent(Intent.ACTION_MAIN)
+            .setComponent(ComponentName(context, "me.weishu.kernelsu.ui.MainActivity"))
+        val info = ShortcutInfo.Builder(context, "ksuyu_custom_icon")
+            .setShortLabel("KSUYU")
+            .setIcon(Icon.createWithAdaptiveBitmap(bitmap))
+            .setIntent(intent)
+            .build()
+        val ok = sm.requestPinShortcut(info, null)
+        if (ok) prefs.edit().putString(KEY_CUSTOM, uri.toString()).apply()
+        ok
+    } catch (_: Throwable) { false }
 }
 
 private val bgNames = listOf(
@@ -102,37 +138,45 @@ private val accentNames = listOf("薄荷", "青蓝", "紫罗兰", "樱粉")
 private val glassNames = listOf("通透", "标准", "柔和")
 private val materialNames = listOf("水晶", "雾面", "液态", "彩玻")
 private val backdropNames = listOf("柔和", "清晰", "极致")
+private val tabs = listOf("风格", "背景", "动画", "图标", "细节")
 
 /**
- * 免 root 个性化中心：界面风格、背景、强调色、玻璃材质、启动动画、应用图标、
- * 流畅度开关全部集中在首页一处，改动写入与主设置同一份 SharedPreferences，即时生效。
+ * 免 root 个性化中心：5 个内部分页，一次只显示一屏内容，不再需要长距离上下滑动。
+ * 全部读写与主设置同一份 SharedPreferences，即时生效。
  */
 @Composable
 fun AuroraPersonalizeCard() {
     val context = LocalContext.current
-    var expanded by remember { mutableStateOf(false) }
+    var tab by remember { mutableIntStateOf(0) }
     var tick by remember { mutableIntStateOf(0) }
+    var hint by remember { mutableStateOf("") }
     val fg = Color(0xFFEAF2FA)
     val violet = Color(0xFF8E9CFF)
     val mint = Color(0xFF43D9A3)
 
-    // SAF 选图：拿到可持久读取的 URI，写入偏好后背景层自动换成自定义壁纸
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (_: Throwable) { }
+            try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            catch (_: Throwable) { }
             AuroraBackgroundPrefs.imageUri = uri.toString()
             AuroraBackgroundPrefs.style = AuroraBackgroundPrefs.STYLE_IMAGE
             tick++
-            Toast.makeText(context, "自定义背景已应用", Toast.LENGTH_SHORT).show()
+            hint = "自定义背景已应用"
+        }
+    }
+    val pickIcon = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            catch (_: Throwable) { }
+            val ok = AuroraIconPrefs.pinCustomIcon(context, uri)
+            hint = if (ok) "请在桌面确认添加自定义图标" else "当前桌面不支持固定快捷方式，已保留内置图标切换"
+            Toast.makeText(context, hint, Toast.LENGTH_LONG).show()
+            tick++
         }
     }
 
     AuroraGlassCard(cornerRadius = 24.dp, contentPadding = 14.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
@@ -141,95 +185,110 @@ fun AuroraPersonalizeCard() {
                         .background(Brush.linearGradient(listOf(violet, Color(0xFFFF8FB1))))
                 )
                 Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "外观与个性化",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = fg,
-                )
+                Text(text = "外观与个性化", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = fg)
                 Spacer(Modifier.weight(1f))
                 Text(text = "无需 root", fontSize = 11.sp, color = mint)
             }
             Text(
-                text = "风格 / 背景 / 启动动画 / 图标 / 流畅度，一处全调，改动立即生效",
+                text = "风格 / 背景 / 启动动画 / 图标 / 流畅度，分页切换不撑长首页",
                 fontSize = 11.sp, color = fg.copy(alpha = 0.62f),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PChip(if (expanded) "收起面板" else "展开全部", true) { expanded = !expanded }
-                PChip("试播动画", false) { AuroraSplashController.showOnce(AuroraBackgroundPrefs.splashStyle) }
-                PChip("选背景图", false) {
-                    try { pickImage.launch(arrayOf("image/*")) } catch (_: Throwable) {
-                        Toast.makeText(context, "无法打开图片选择器", Toast.LENGTH_SHORT).show()
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                contentPadding = PaddingValues(horizontal = 1.dp),
+            ) {
+                itemsIndexed(tabs) { i, name -> PChip(name, i == tab) { tab = i; hint = "" } }
+            }
+            when (tab) {
+                0 -> {
+                    PGroup("界面风格", styleNames, AuroraUiStyle.style) { i ->
+                        AuroraUiStyle.style = i; tick++
+                        hint = "界面风格已切换，若未立即变化请重进页面"
+                    }
+                    PGroup("强调色", accentNames, AuroraBackgroundPrefs.accent) { i ->
+                        AuroraBackgroundPrefs.accent = i; tick++
+                    }
+                }
+                1 -> {
+                    PGroup("背景方案", bgNames, AuroraBackgroundPrefs.style) { i ->
+                        AuroraBackgroundPrefs.style = i; tick++
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PChip("选背景图", true) {
+                            try { pickImage.launch(arrayOf("image/*")) }
+                            catch (_: Throwable) { hint = "无法打开图片选择器" }
+                        }
+                    }
+                    PGroup("背景可见度", backdropNames, AuroraBackgroundPrefs.backdrop) { i ->
+                        AuroraBackgroundPrefs.backdrop = i; tick++
+                    }
+                }
+                2 -> {
+                    PGroup("启动动画 · 点击即试播", splashNames, AuroraBackgroundPrefs.splashStyle) { i ->
+                        AuroraBackgroundPrefs.splashStyle = i
+                        AuroraSplashController.showOnce(i)
+                        tick++
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PChip("试播当前动画", false) {
+                            AuroraSplashController.showOnce(AuroraBackgroundPrefs.splashStyle)
+                        }
+                    }
+                }
+                3 -> {
+                    PGroup("内置应用图标", AuroraIconPrefs.ALIASES.map { it.second }, AuroraIconPrefs.current()) { i ->
+                        val ok = AuroraIconPrefs.apply(context, i)
+                        tick++
+                        hint = if (ok) "图标已切换，桌面可能需要几秒刷新" else "图标切换失败"
+                        Toast.makeText(context, hint, Toast.LENGTH_SHORT).show()
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PChip("从相册自定义图标", true) {
+                            try { pickIcon.launch(arrayOf("image/*")) }
+                            catch (_: Throwable) { hint = "无法打开图片选择器" }
+                        }
+                    }
+                    Text(
+                        text = "自定义图标用系统固定快捷方式实现：选图 → 桌面确认添加 → 以该图作为入口。" +
+                            "普通应用不能静默替换系统启动器图标，这是 Android 的标准做法。",
+                        fontSize = 10.sp, color = fg.copy(alpha = 0.55f),
+                    )
+                }
+                else -> {
+                    PGroup("玻璃质感", glassNames, AuroraBackgroundPrefs.glass) { i ->
+                        AuroraBackgroundPrefs.glass = i; tick++
+                    }
+                    PGroup("玻璃材质", materialNames, AuroraBackgroundPrefs.glassEffect) { i ->
+                        AuroraBackgroundPrefs.glassEffect = i; tick++
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PChip(
+                            if (AuroraBackgroundPrefs.perfMode) "性能模式：开" else "性能模式：关",
+                            AuroraBackgroundPrefs.perfMode,
+                        ) { AuroraBackgroundPrefs.perfMode = !AuroraBackgroundPrefs.perfMode; tick++ }
+                        PChip(
+                            if (AuroraBackgroundPrefs.motion) "背景动效：开" else "背景动效：关",
+                            AuroraBackgroundPrefs.motion,
+                        ) { AuroraBackgroundPrefs.motion = !AuroraBackgroundPrefs.motion; tick++ }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PChip(
+                            if (AuroraBackgroundPrefs.translucentGlass) "通透玻璃：开" else "通透玻璃：关",
+                            AuroraBackgroundPrefs.translucentGlass,
+                        ) {
+                            AuroraBackgroundPrefs.translucentGlass = !AuroraBackgroundPrefs.translucentGlass
+                            tick++
+                        }
+                        PChip("一键预设", false) {
+                            AuroraBackgroundPrefs.applyPreset(tick % 8)
+                            tick++
+                            hint = "已套用外观预设"
+                        }
                     }
                 }
             }
-            if (expanded) {
-                val now = tick
-                PGroup("界面风格", styleNames, AuroraUiStyle.style) { i ->
-                    AuroraUiStyle.style = i
-                    tick++
-                    Toast.makeText(context, "界面风格已切换，若未立即变化请重进页面", Toast.LENGTH_SHORT).show()
-                }
-                PGroup("背景方案", bgNames, AuroraBackgroundPrefs.style) { i ->
-                    AuroraBackgroundPrefs.style = i
-                    tick++
-                }
-                PGroup("启动动画 · 点击即试播", splashNames, AuroraBackgroundPrefs.splashStyle) { i ->
-                    AuroraBackgroundPrefs.splashStyle = i
-                    AuroraSplashController.showOnce(i)
-                    tick++
-                }
-                PGroup("应用图标", AuroraIconPrefs.ALIASES.map { it.second }, AuroraIconPrefs.current()) { i ->
-                    val ok = AuroraIconPrefs.apply(context, i)
-                    tick++
-                    Toast.makeText(
-                        context,
-                        if (ok) "图标已切换，桌面可能需要几秒刷新" else "图标切换失败",
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-                PGroup("强调色", accentNames, AuroraBackgroundPrefs.accent) { i ->
-                    AuroraBackgroundPrefs.accent = i; tick++
-                }
-                PGroup("玻璃质感", glassNames, AuroraBackgroundPrefs.glass) { i ->
-                    AuroraBackgroundPrefs.glass = i; tick++
-                }
-                PGroup("玻璃材质", materialNames, AuroraBackgroundPrefs.glassEffect) { i ->
-                    AuroraBackgroundPrefs.glassEffect = i; tick++
-                }
-                PGroup("背景可见度", backdropNames, AuroraBackgroundPrefs.backdrop) { i ->
-                    AuroraBackgroundPrefs.backdrop = i; tick++
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PChip(
-                        if (AuroraBackgroundPrefs.perfMode) "性能模式：开" else "性能模式：关",
-                        AuroraBackgroundPrefs.perfMode,
-                    ) { AuroraBackgroundPrefs.perfMode = !AuroraBackgroundPrefs.perfMode; tick++ }
-                    PChip(
-                        if (AuroraBackgroundPrefs.motion) "背景动效：开" else "背景动效：关",
-                        AuroraBackgroundPrefs.motion,
-                    ) { AuroraBackgroundPrefs.motion = !AuroraBackgroundPrefs.motion; tick++ }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PChip(
-                        if (AuroraBackgroundPrefs.translucentGlass) "通透玻璃：开" else "通透玻璃：关",
-                        AuroraBackgroundPrefs.translucentGlass,
-                    ) {
-                        AuroraBackgroundPrefs.translucentGlass = !AuroraBackgroundPrefs.translucentGlass
-                        tick++
-                    }
-                    PChip("一键预设", false) {
-                        AuroraBackgroundPrefs.applyPreset((now % 8))
-                        tick++
-                        Toast.makeText(context, "已套用外观预设", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                Text(
-                    text = "说明：背景图仅在本地读取，不上传；图标切换用系统标准 activity-alias，" +
-                        "个别桌面不会立刻刷新图标，重进桌面即可。性能模式会关闭背景漂移与模糊换取稳定帧率。",
-                    fontSize = 10.sp, color = fg.copy(alpha = 0.55f),
-                )
-            }
+            if (hint.isNotBlank()) Text(text = hint, fontSize = 10.sp, color = mint)
         }
     }
 }
@@ -245,9 +304,7 @@ private fun PGroup(title: String, names: List<String>, selected: Int, onSelect: 
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             contentPadding = PaddingValues(horizontal = 1.dp),
         ) {
-            itemsIndexed(names) { i, name ->
-                PChip(name, i == selected) { onSelect(i) }
-            }
+            itemsIndexed(names) { i, name -> PChip(name, i == selected) { onSelect(i) } }
         }
     }
 }
