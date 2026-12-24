@@ -30,6 +30,8 @@ data class HideModule(
  * 来源：KernelSU 模块库、酷安「新手小白保姆级 Root 隐藏环境搭建」(knjw_hide v1.7.2)、
  * XDA / 微信公众号 HMA-OSS 上 KSU 顺序教程、以及各模块 GitHub Releases。
  * 社区共识是分层栈：Zygisk 环境 → 隐藏应用列表 → 完整性/keybox → TEE 模拟 → 痕迹收敛。
+ * v34 补充查到 ADPDEDT（检测器私有目录清理）、ZN-AuditPatch（审计日志）、
+ * NoMount-Suite（无挂载隐藏）、NyaZygisk（Zygisk 三选一）。
  * 本实现只下载**公开 Release 的 zip**，再交给上游 `flashModule()` 走 ksud module install，
  * 不内置任何闭源模块、keybox 或指纹，也不擅自改系统属性。
  */
@@ -52,6 +54,15 @@ object AuroraHideInstall {
             "部分隐藏模块需要 Xposed 框架；HMA-OSS Zygisk 版通常不需要", "Release"),
         HideModule("susfs", "susfs4ksu 模块", "sidex15/susfs4ksu-module", "内核层",
             "需内核内置 SuSFS 且版本匹配，不适配会安装失败", ""),
+        // v34 新查：GitHub / 玩机社区 2026 隐藏栈补充项
+        HideModule("adpdedt", "ADPDEDT", "gunfub/ADPDEDT", "检测面",
+            "开机自动清理 20 种环境检测工具的私有目录，降低 Hunter / 春秋等应用列表扫描命中", ""),
+        HideModule("audipatch", "ZN-AuditPatch", "aviraxp/ZN-AuditPatch", "Zygisk 层",
+            "替换 audit log 里的敏感上下文，配合 ZygiskNext 收敛审计痕迹", "release"),
+        HideModule("nomount", "NoMount-Suite", "Bouteillepleine/NoMount-Suite", "内核层",
+            "无挂载 metamodule，隐藏 /proc 下的模块痕迹；社区教程要求排在最后刷入", "00_NoMount-Module-v"),
+        HideModule("nya", "NyaZygisk", "HSSkyBoy/NyaZygisk", "Zygisk 层",
+            "带 WebUI 的独立 Zygisk 实现，与 ZygiskNext / ReZygisk 三选一", "release"),
     )
 
     /** 默认只勾选社区教程里最通用、互不冲突的 4 层。 */
@@ -64,10 +75,15 @@ object AuroraHideInstall {
     val status: StateFlow<String> = _status.asStateFlow()
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
+    /** 上一轮失败的模块 key，供「仅重试失败项」使用。 */
+    private val _failedKeys = MutableStateFlow<Set<String>>(emptySet())
+    val failedKeys: StateFlow<Set<String>> = _failedKeys.asStateFlow()
+    private val _needFullReboot = MutableStateFlow(false)
+    val needFullReboot: StateFlow<Boolean> = _needFullReboot.asStateFlow()
 
     fun pageUrl(m: HideModule) = "https://github.com/${m.repo}/releases/latest"
 
-    private fun http(url: String, timeout: Int = 20000): HttpURLConnection {
+    private fun http(url: String, timeout: Int = 15000): HttpURLConnection {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = timeout
         c.readTimeout = timeout
@@ -98,7 +114,7 @@ object AuroraHideInstall {
     }
 
     private fun download(url: String, name: String, dir: File): File {
-        val c = http(url, 60000)
+        val c = http(url, 30000)
         try {
             val code = c.responseCode
             if (code != 200) throw IllegalStateException("下载 HTTP $code")
@@ -118,9 +134,11 @@ object AuroraHideInstall {
         val modules = CATALOG.filter { it.key in keys }
         if (modules.isEmpty()) return@withContext "未选择模块"
         _busy.value = true
+        _failedKeys.value = emptySet()
         val dir = File(context.cacheDir, "hide-modules").apply { mkdirs() }
         val ok = mutableListOf<String>()
         val fail = mutableListOf<String>()
+        val failedKeys = mutableSetOf<String>()
         try {
             modules.forEachIndexed { i, m ->
                 val step = "[${i + 1}/${modules.size}] "
@@ -131,18 +149,26 @@ object AuroraHideInstall {
                     val f = download(url, name, dir)
                     _status.value = "${step}刷入 ${m.name}…"
                     val r = flashModule(Uri.fromFile(f), { }, { })
-                    if (r.code == 0) ok += m.name else fail += "${m.name}(ksud ${r.code})"
+                    if (r.code == 0) ok += m.name else {
+                        fail += "${m.name}(ksud ${r.code})"
+                        failedKeys += m.key
+                    }
                     f.delete()
                 } catch (t: Throwable) {
                     fail += "${m.name}(${t.message ?: t.javaClass.simpleName})"
+                    failedKeys += m.key
                 }
             }
             // 可回退的内核特性，不刷模块、不改系统属性
             runCatching { AuroraHideEnv.applySafe() }
+            _failedKeys.value = failedKeys
+            _needFullReboot.value = ok.isNotEmpty()
             val msg = "完成 ${ok.size}/${modules.size}" +
                 (if (ok.isNotEmpty()) " · 已刷入 " + ok.joinToString("、") else "") +
                 (if (fail.isNotEmpty()) " · 跳过 " + fail.joinToString("、") else "") +
-                "\n需重启生效；keybox / HMA 模板 / 排除列表仍需手动配置。"
+                "\n必须【完整重启】才生效：软重启 / 重启 userspace 不会重跑模块挂载阶段；" +
+                "上游已知 soft-reboot 会重复拉起模块守护进程导致黑屏。" +
+                "\nkeybox / HMA 模板 / 排除列表仍需手动配置。"
             _status.value = msg
             msg
         } finally {
@@ -150,5 +176,25 @@ object AuroraHideInstall {
         }
     }
 
-    fun clear() { _status.value = "" }
+    /**
+     * 完整重启：走上游 KsuCli.reboot("")（svc power reboot / reboot），
+     * 而不是 soft_reboot 或 reboot userspace。模块挂载在 post-fs-data 阶段建立，
+     * 只有走完整 init 流程才会重新执行，软重启无效。
+     */
+    fun fullReboot(): Boolean = runCatching {
+        me.weishu.kernelsu.ui.util.reboot("")
+        true
+    }.getOrDefault(false)
+
+    /** 软重启为什么不行：给 UI 展示的如实说明。 */
+    const val REBOOT_NOTE = "模块挂载由 ksud 在 post-fs-data / init 阶段建立；" +
+        "软重启只重启 zygote/system_server，不重走内核与 init 阶段，" +
+        "旧模块会话还在、新模块没挂载，所以「软重启没有效果」。" +
+        "上游 issue #1778 也记录了 soft-reboot 重复拉起守护进程导致黑屏，只有完整重启能恢复。"
+
+    fun clear() {
+        _status.value = ""
+        _failedKeys.value = emptySet()
+        _needFullReboot.value = false
+    }
 }
