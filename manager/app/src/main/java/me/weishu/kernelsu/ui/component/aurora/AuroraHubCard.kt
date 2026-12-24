@@ -44,7 +44,8 @@ fun AuroraHubCard() {
 
     val tabs = buildList {
         if (!cap.root && !cap.shizuku) add("调试")
-        add("外观")
+        // root 设备首页不再堆「外观与个性化」；主题/图标设置仍在 设置 → 外观与体验。
+        if (!cap.root) add("外观")
         add("隐藏")
         if (!cap.root) add("Shizuku")
     }
@@ -60,7 +61,7 @@ fun AuroraHubCard() {
                     Text(
                         text = when {
                             !cap.probed -> "检测设备能力…"
-                            cap.root -> "root 设备 · 已收敛调试入口"
+                            cap.root -> "root 设备 · 已收敛调试与外观入口"
                             cap.shizuku -> "Shizuku 授权 · 已收敛调试入口"
                             else -> "无 root · 显示完整引导"
                         },
@@ -77,6 +78,12 @@ fun AuroraHubCard() {
                     }
                 }
             }
+        }
+        if (cap.root) {
+            Text(
+                text = "root 模式已收起外观面板；主题 / 背景 / 图标 / 启动动画在 设置 → 外观与体验 调整",
+                fontSize = 10.sp, color = fg.copy(alpha = 0.62f),
+            )
         }
         when (current) {
             "调试" -> AuroraWirelessAdbCard()
