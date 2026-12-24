@@ -279,7 +279,12 @@ object AuroraDeviceMonitor {
         return best
     }
 
-    /** GPU 频率：已知节点 + /sys/class/devfreq 全目录扫描，兼容高通 kgsl 与联发科 GED/Mali。 */
+    /**
+     * GPU 频率：已知节点 + shell 发现的全部频率节点。
+     * 很多 ROM（尤其 vivo / MTK）把 GPU devfreq 放在自定义路径，且 type 读不到，
+     * 所以这里不再按"路径里必须带 gpu"过滤，凡 cur_freq / gpuclk / current_frequency
+     * 一律尝试，按 Hz / kHz / MHz 三个量级归一后取最大值。
+     */
     private fun gpuFreq(): Float? {
         val paths = mutableListOf(
             "/sys/class/kgsl/kgsl-3d0/gpuclk",
@@ -292,13 +297,13 @@ object AuroraDeviceMonitor {
             "/sys/class/devfreq/mt_gpu/cur_freq",
             "/sys/devices/platform/13000000.mali/cur_freq",
             "/proc/gpufreq/gpufreq_opp_freq",
+            "/sys/module/ged/parameters/gpu_power",
+            "/sys/class/kgsl/kgsl-3d0/max_gpuclk",
         )
         runCatching {
             File("/sys/class/devfreq").listFiles()?.forEach { d ->
                 if (d.isDirectory) paths += File(d, "cur_freq").path
             }
-        }
-        runCatching {
             File("/sys/class/kgsl").listFiles()?.forEach { d ->
                 if (d.isDirectory) {
                     paths += File(d, "gpuclk").path
@@ -306,23 +311,29 @@ object AuroraDeviceMonitor {
                 }
             }
         }
-        // shell 通配符发现的节点：App 进程常常列不出 devfreq / kgsl / GED 目录
+        // shellCache 是全量节点发现结果；宽扫所有频率类节点
         shellCache.keys.filter { q ->
-            (q.contains("/devfreq/") || q.contains("/kgsl/") || q.contains("/ged/") ||
-                q.contains("gpu") || q.contains("gpufreq") || q.endsWith("/gpuclk")) &&
-                (q.contains("freq") || q.endsWith("/gpuclk")) && !q.endsWith("/max_freq")
+            (q.endsWith("cur_freq") || q.endsWith("gpuclk") ||
+                q.endsWith("current_frequency") || q.endsWith("cur_gpu_freq") ||
+                q.endsWith("target_freq")) &&
+                !q.contains("max_freq") && !q.contains("min_freq") &&
+                !q.contains("available_frequencies") &&
+                !q.contains("/cpufreq/") && !q.contains("/policy")
         }.forEach { paths += it }
-        for (p in paths) {
-            val v = num(p) ?: continue
-            if (v <= 0f) continue
-            // Hz / kHz / MHz 三种量级自动归一到 MHz
-            return when {
-                v > 1_000_000f -> v / 1_000_000f
-                v > 10_000f -> v / 1000f
-                else -> v
+
+        var best: Float? = null
+        for (p in paths.distinct()) {
+            val raw = num(p) ?: shellCache[p]?.trim()?.split(Regex("\\s+"))
+                ?.firstOrNull()?.toFloatOrNull() ?: continue
+            if (raw <= 0f || raw > 5_000_000_000f) continue
+            val mhz = when {
+                raw > 1_000_000f -> raw / 1_000_000f   // Hz
+                raw > 10_000f -> raw / 1000f            // kHz
+                else -> raw                             // MHz
             }
+            if (mhz in 1f..3000f && (best == null || mhz > best)) best = mhz
         }
-        return null
+        return best
     }
 
     /** 电池：优先 sysfs，再用官方 BatteryManager 兜底（绕过部分厂商的 SELinux 限制）。 */
