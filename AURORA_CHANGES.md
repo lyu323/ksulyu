@@ -927,3 +927,17 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
 - 继续查酷安隐藏环境篇 / knjw_hide v1.7.2 / KernelSU 官方文档 / ADPDEDT /
   issue #1778 / HMA-OSS 上 KSU 顺序教程与各模块 Releases；一键隐藏目录 8 → 12 个模块，
   新增 ADPDEDT、ZN-AuditPatch、NoMount-Suite、NyaZygisk。
+
+## v3.3.2-aurora.35 · 无 root 仅检查 / LKM 导出到手机存储 / UI 可读性
+
+- `AuroraHideEnvCard` 按 root 能力分流：无 root 标题「环境检查」，只保留
+  体检 / 分层清单 / 复制报告 / 修复建议四项只读操作；一键隐藏、配置脚本、
+  模块库、教程、整个 GitHub 刷入面板（含完整重启、重试失败项）全部不渲染。
+  工具中心对应分页「隐藏」→「检查」；`AuroraHideInstall.run()` 加 root 硬门槛。
+- LKM 导出从 `/data` 私有缓存改到**手机公共存储**：`MediaStore.Downloads` 写
+  `下载 / KSUYU / lkm`（`/sdcard/Download/KSUYU/lkm/`），无需存储权限、分区存储合规，
+  同名旧条目先删再写、写完清 IS_PENDING，复制可见路径 + content Uri 清单。
+  低于 Android 10 明确提示，不静默失败。
+- UI：工具中心 / 环境检查 / 无线调试 / 内置 LKM / 官方功能直达卡片内容区
+  统一垫可读玻璃底板；次级文字对比度整体提升（不改用户已存偏好）；
+  刷入面板操作行改横滑修掉「清除结果」竖排，chip 加最小宽度防截断。
