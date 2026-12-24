@@ -33,39 +33,43 @@ import top.yukonga.miuix.kmp.basic.Text
 
 
 /**
- * 首页工具中心：按设备能力显隐分页，一次只渲染一页，首页不再需要长距离上下滑动。
- * root 设备不展示 Shizuku / 内置无线调试；无 root 但 Shizuku 已授权时只展示 Shizuku。
+ * 工具中心：root 设备完全不渲染（无标题、无状态、无任何提示）；
+ * 非 root 显示 Shizuku / adb 授权状态与分页，一次只渲染一页。
  */
 @Composable
 fun AuroraHubCard() {
-    var tab by remember { mutableIntStateOf(0) }
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { AuroraRootState.refresh(); AuroraRootState.watchAuthorization() }
 
-    val tabs = buildList {
-        if (!cap.root && !cap.shizuku) add("调试")
-        // root 设备首页不再堆「外观与个性化」；主题/图标设置仍在 设置 → 外观与体验。
-        if (!cap.root) add("外观")
-        add("隐藏")
-        if (!cap.root) add("Shizuku")
+    // root 权限：整块工具中心隐藏，不留任何提示文字；隐藏环境功能独立走紧凑卡片。
+    if (cap.root) {
+        AuroraHideEnvCard()
+        return
     }
-    val current = if (tab in tabs.indices) tabs[tab] else tabs.firstOrNull() ?: "外观"
-    val fg = Color(0xFFEAF2FA)
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val adb = AuroraWirelessAdb.secureSettingsGranted(context)
+    val status = when {
+        cap.shizuku && adb -> "Shizuku / adb 已授权"
+        cap.shizuku -> "Shizuku 已授权"
+        adb -> "adb 已授权"
+        else -> "Shizuku / adb 未授权"
+    }
+    val tabs = listOf("调试", "外观", "隐藏", "Shizuku")
+    var tab by remember { mutableIntStateOf(0) }
+    val current = tabs[tab.coerceIn(0, tabs.lastIndex)]
+    val fg = AuroraTextPrefs.fg()
 
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         AuroraGlassCard(cornerRadius = 20.dp, contentPadding = 10.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = "工具中心", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = fg)
+                    Text(text = "工具中心", fontSize = AuroraTextPrefs.fs(13f), fontWeight = FontWeight.Bold, color = fg)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = when {
-                            !cap.probed -> "检测设备能力…"
-                            cap.root -> "root 设备 · 已收敛调试与外观入口"
-                            cap.shizuku -> "Shizuku 授权 · 已收敛调试入口"
-                            else -> "无 root · 显示完整引导"
-                        },
-                        fontSize = 10.sp, color = fg.copy(alpha = 0.55f),
+                        text = status,
+                        fontSize = AuroraTextPrefs.fs(10f),
+                        color = if (status.endsWith("未授权")) Color(0xFFFFB454) else Color(0xFF43D9A3),
                     )
                 }
                 LazyRow(
@@ -73,30 +77,24 @@ fun AuroraHubCard() {
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     contentPadding = PaddingValues(horizontal = 1.dp),
                 ) {
-                    itemsIndexed(tabs) { _, name ->
-                        HubChip(name, name == current) { tab = tabs.indexOf(name).coerceAtLeast(0) }
+                    itemsIndexed(tabs) { i, name ->
+                        HubChip(name, name == current) { tab = i }
                     }
                 }
             }
-        }
-        if (cap.root) {
-            Text(
-                text = "root 模式已收起外观面板；主题 / 背景 / 图标 / 启动动画在 设置 → 外观与体验 调整",
-                fontSize = 10.sp, color = fg.copy(alpha = 0.62f),
-            )
         }
         when (current) {
             "调试" -> AuroraWirelessAdbCard()
             "外观" -> AuroraPersonalizeCard()
             "隐藏" -> AuroraHideEnvCard()
-            "Shizuku" -> AuroraShizukuCard()
+            else -> AuroraShizukuCard()
         }
     }
 }
 
 @Composable
 private fun HubChip(text: String, primary: Boolean, onClick: () -> Unit) {
-    val fg = Color(0xFFEAF2FA)
+    val fg = AuroraTextPrefs.fg()
     val accent = Color(0xFF58CDE4)
     Box(
         modifier = Modifier
@@ -113,8 +111,8 @@ private fun HubChip(text: String, primary: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = text, fontSize = 11.sp, fontWeight = FontWeight.Medium,
-            color = if (primary) Color(0xFFB9F0FF) else fg.copy(alpha = 0.85f),
+            text = text, fontSize = AuroraTextPrefs.fs(11f), fontWeight = FontWeight.Medium,
+            color = if (primary) Color(0xFFB9F0FF) else AuroraTextPrefs.sub(0.85f),
         )
     }
 }
