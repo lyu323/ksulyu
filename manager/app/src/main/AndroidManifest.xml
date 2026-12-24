@@ -276,6 +276,16 @@
                 android:resource="@xml/filepaths" />
         </provider>
 
+        <receiver
+            android:name=".ui.component.aurora.AuroraNotiActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="ksuyu.copygrant" />
+                <action android:name="ksuyu.reshample" />
+                <action android:name="ksuyu.openadbwifi" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".magica.MagicaService"
             android:directBootAware="true"
