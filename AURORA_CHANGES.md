@@ -842,3 +842,21 @@ WRITE_SECURE_SETTINGS 授权状态），`applySafe()` 在已 adb 授权时可回
 Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗或电脑 adb 输入，
 普通 App 无法自行配对；WRITE_SECURE_SETTINGS 需 adb 授权一次才具备直写能力；
 图标切换依赖系统 activity-alias，个别桌面刷新有延迟；安装管理器不等于获得 root。
+
+## v3.3.2-aurora.30 · Shizuku 真修 + 相册自定义图标 + 首页分页 + 通知栏配对助手
+
+- **温度链路真因补齐**：Shizuku 13.1.5 的 `newProcess` 是 private static 隐藏 API，
+  R8 会把未直接调用的私有方法裁掉，导致「已授权 · 读到 11 个节点 · 未找到
+  Shizuku.newProcess」。proguard-rules.pro 增加 keepclassmembers 保活，
+  exec 改用精确签名 + 遍历兜底 + 错误流诊断，并新增「自测节点」。
+- shellGlobs 扩到 thermal_zone 双路径、hwmon、devfreq、kgsl、GED、电源节点；
+  CPU/GPU 温度在 type 分类失败时用全部 thermal zone 峰值兜底，不再直接显示「—」。
+- **相册自定义图标**：`ShortcutManager.requestPinShortcut` + `Icon.createWithAdaptiveBitmap`
+  把选中的图片做成桌面固定快捷方式；重绘极光晶核前景（双层星轨 / 渐变双晶体 / 星点）。
+- **首页不再长滑**：新增 `AuroraHubCard` 把调试 / 外观 / 隐藏 / Shizuku 四张卡收进分页；
+  外观面板改 5 个内部分页（风格 / 背景 / 动画 / 图标 / 细节），一次只渲染一屏。
+- **启动动画全局精修**：12 套共用暗角 + 颗粒 + 斜向扫光 + 上下柔化带，
+  每帧绘制调用数为常数；默认时长 2500ms，性能模式 1100ms。
+- **无线调试配对助手**：常驻通知显示调试端口与三个操作（打开设置 / 复制授权命令 /
+  重新采样），并如实说明配对码由系统弹窗生成，普通应用不能生成或静默激活。
+  `service.adb.tls.port` 明确标注为 connect 端口而非配对端口。
