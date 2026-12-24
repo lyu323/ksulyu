@@ -36,6 +36,9 @@ data class HardwareSnapshot(
     val batteryPct: Float? = null,
     val charging: Boolean = false,
     val uptimeH: Float = 0f,
+    /** 展开区诊断：CPU 各核频率（MHz）与 GPU 频率实际命中的节点。 */
+    val coreFreqsMhz: List<Float> = emptyList(),
+    val gpuSource: String = "",
     val updatedAt: Long = 0L,
 ) {
     /** 主卡 8 项，顺序与 R.array.aurora_hw_labels 一致。 */
@@ -279,6 +282,29 @@ object AuroraDeviceMonitor {
         return best
     }
 
+    /** CPU 各核频率（MHz）：用于展开区诊断，不参与 1s 主卡重组。 */
+    private fun cpuCoreFreqs(): List<Float> {
+        val out = mutableListOf<Float>()
+        val paths = mutableListOf<String>()
+        for (i in 0 until 12) paths += "/sys/devices/system/cpu/cpu$i/cpufreq/scaling_cur_freq"
+        shellCache.keys.filter { it.contains("/cpufreq/") && it.endsWith("cur_freq") }
+            .forEach { paths += it }
+        for (q in paths.distinct()) {
+            val raw = num(q) ?: shellCache[q]?.trim()?.split(Regex("\\s+"))
+                ?.firstOrNull()?.toFloatOrNull() ?: continue
+            if (raw <= 0f) continue
+            val mhz = if (raw > 100_000f) raw / 1000f else raw  // kHz -> MHz
+            if (mhz in 100f..6000f) out += mhz
+        }
+        return out.take(12)
+    }
+
+    /** GPU 频率来源节点：排查「GPU 频率显示 —」时一眼定位。 */
+    private fun gpuSource(): String = shellCache.keys.firstOrNull { q ->
+        (q.endsWith("cur_freq") || q.endsWith("gpuclk") || q.endsWith("current_frequency")) &&
+            !q.contains("/cpufreq/") && !q.contains("/policy")
+    } ?: "—"
+
     /**
      * GPU 频率：已知节点 + shell 发现的全部频率节点。
      * 很多 ROM（尤其 vivo / MTK）把 GPU devfreq 放在自定义路径，且 type 读不到，
@@ -451,6 +477,8 @@ object AuroraDeviceMonitor {
             batteryPct = batt.pct,
             charging = batt.charging,
             uptimeH = SystemClock.elapsedRealtime() / 3_600_000f,
+            coreFreqsMhz = cpuCoreFreqs(),
+            gpuSource = gpuSource(),
             updatedAt = System.currentTimeMillis(),
         )
     }
