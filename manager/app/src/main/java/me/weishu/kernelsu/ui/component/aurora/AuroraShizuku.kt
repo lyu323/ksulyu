@@ -85,9 +85,12 @@ object AuroraShizuku {
         private set
 
     /**
-     * 以 shell/root 身份执行一条命令，返回 stdout；不可用返回 null。
-     * 遍历 declaredMethods 找 newProcess，兼容 Shizuku 13.x 不同签名的 hide 入口，
-     * 并把失败原因留下来，避免「已授权却无数据」时无从排查。
+     * 以 shell(uid 2000) 身份执行一条命令，返回 stdout。
+     *
+     * 13.1.5 里 `newProcess(String[],String[],String)` 是 private static，
+     * 返回 `ShizukuRemoteProcess`（继承 java.lang.Process），因此反射后转 Process 即可。
+     * 它是隐藏 API，R8 会把未直接调用的 private 方法裁掉，所以 proguard-rules.pro
+     * 里加了 keepclassmembers；同时保留遍历兜底与错误流，避免「已授权却无数据」。
      */
     fun exec(cmd: String): String? = try {
         if (!permissionGranted()) {
@@ -95,25 +98,42 @@ object AuroraShizuku {
             null
         } else {
             val cls = Class.forName("rikka.shizuku.Shizuku")
-            val m = cls.declaredMethods.firstOrNull {
-                it.name == "newProcess" && java.lang.reflect.Modifier.isStatic(it.modifiers) &&
-                    it.parameterTypes.size == 3 && it.parameterTypes[0] == Array<String>::class.java
-            } ?: cls.declaredMethods.firstOrNull { it.name == "newProcess" }
+            val m = runCatching {
+                cls.getDeclaredMethod(
+                    "newProcess",
+                    Array<String>::class.java, Array<String>::class.java, String::class.java,
+                )
+            }.getOrNull() ?: cls.declaredMethods.firstOrNull { it.name == "newProcess" }
             if (m == null) {
-                lastError = "未找到 Shizuku.newProcess"
+                lastError = "未找到 Shizuku.newProcess（可能被 R8 裁剪）"
                 null
             } else {
                 m.isAccessible = true
                 val proc = m.invoke(null, arrayOf("sh", "-c", cmd), null, null) as? java.lang.Process
                 val out = proc?.inputStream?.bufferedReader()?.use { it.readText() }
-                try { proc?.destroy() } catch (_: Throwable) { }
-                lastError = if (out.isNullOrBlank()) "Shizuku shell 无输出" else ""
-                out
+                val err = proc?.errorStream?.bufferedReader()?.use { it.readText() }
+                runCatching { proc?.waitFor() }
+                runCatching { proc?.destroy() }
+                lastError = when {
+                    !out.isNullOrBlank() -> ""
+                    !err.isNullOrBlank() -> "Shizuku shell: " + err.trim().take(90)
+                    else -> "Shizuku shell 无输出"
+                }
+                out?.takeIf { it.isNotBlank() }
             }
         }
     } catch (t: Throwable) {
         lastError = t.javaClass.simpleName + ": " + (t.message ?: "反射失败")
         null
+    }
+
+    /** 手动自测：列出 shell 身份实际能看到的 thermal / GPU 节点，返回给卡片显示。 */
+    fun diagnose(): String {
+        val cmd = "echo UID=$(id -u); " +
+            "for p in /sys/class/thermal/thermal_zone*/temp /sys/devices/virtual/thermal/thermal_zone*/temp " +
+            "/sys/class/devfreq/*/cur_freq /sys/class/kgsl/kgsl-*/gpuclk; do " +
+            "[ -f \"\$p\" ] || continue; echo \"\$p=\$(cat \"\$p\" 2>/dev/null | head -n 1)\"; done"
+        return (exec(cmd) ?: "Shizuku 不可用：" + lastError).trim().take(900)
     }
 
     // ---- 内置无线调试状态与操作 ----
@@ -189,6 +209,7 @@ fun AuroraShizukuCard() {
     var refresh by remember { mutableIntStateOf(0) }
     var expanded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var diag by remember { mutableStateOf("") }
     val accent = Color(0xFF58CDE4)
     val mint = Color(0xFF43D9A3)
     val fg = Color(0xFFEAF2FA)
@@ -300,6 +321,12 @@ fun AuroraShizukuCard() {
                     if (expanded) stringResource(R.string.aurora_hide_collapse)
                     else stringResource(R.string.aurora_shizuku_steps), false
                 ) { expanded = !expanded }
+                ShizukuChip("自测节点", false) {
+                    scope.launch { busy = true; diag = AuroraShizuku.diagnose(); busy = false }
+                }
+            }
+            if (diag.isNotBlank()) {
+                Text(text = diag, fontSize = 9.sp, color = fg.copy(alpha = 0.62f))
             }
             if (expanded) {
                 Spacer(Modifier.height(2.dp))
