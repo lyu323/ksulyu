@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import me.weishu.kernelsu.ui.component.aurora.AuroraHideEnvCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraHubCard
+import me.weishu.kernelsu.ui.screen.home.AuroraUpstreamCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraWirelessAdbCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraPersonalizeCard
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -137,6 +138,7 @@ fun HomePagerMaterial(
             }
             AuroraHardwareMonitorCard(active = monitorActive)
             AuroraHubCard()
+            AuroraUpstreamCard(actions = actions)
             StatusCard(
                 state = state,
                 actions = actions,
