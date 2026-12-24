@@ -890,3 +890,22 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
 - 隐藏环境新增只读检测点：SELinux 状态、ro.debuggable、ksud 版本、
   Shizuku 服务版本、模块目录数、超级用户数、su 二进制与 Magisk 痕迹；报告同步补充。
 - 硬件监控展开区新增 CPU 各核频率、GPU 频率命中节点与采样通道诊断。
+
+## v3.3.2-aurora.33 · root 完全收敛 + GitHub 一键隐藏 + 文字参数 + 官方功能直达
+
+- `AuroraHubCard`：root 设备整块工具中心不渲染（无标题、无状态、无任何提示），
+  隐藏环境改为独立紧凑卡；非 root 显示「Shizuku / adb 已授权」或「未授权」。
+- 新增 `AuroraHideInstall`：查过酷安 knjw_hide 教程、KernelSU 模块库、
+  HMA-OSS 上 KSU 顺序教程与各模块 GitHub Releases，按分层栈提供 8 个可勾选模块
+  （默认 ZygiskNext / HMA-OSS / TrickyStoreOSS / PlayIntegrityFork），
+  解析 latest release 的 zip 资产并交给上游 `flashModule()` 顺序刷入，
+  之后应用可回退 ksud 特性。Shamiko / knjw_hide 未开源到 GitHub，只给教程直达。
+- 隐藏环境卡重绘：标题 + 环境分胶囊 + 单行横滑操作，分层清单与一键刷入面板默认收起；
+  清单按层分页、垫可读玻璃底板，红色未就绪项与详情文字不再被壁纸吃掉。
+- 新增 `AuroraTextPrefs`：文字颜色（自动 / 亮字 / 暗字 / 高对比）、
+  字号（小 / 标准 / 大）、强度（标准 / 增强 / 极强），在「外观 → 细节」调节，
+  Aurora 卡片即时重绘；框架原生页面跟随系统主题。
+- 新增「官方功能直达」卡：逐文件对照 `tiann/KernelSU` main，官方 261 个 Kotlin
+  与全部 res 在本仓库 main 已 0 缺失（另有 15 个 Aurora 自研文件），
+  把模块仓库 / 调色板 / App Profile 模板 / 超级用户日志 / 安装刷入接出首页入口。
+- 首页不再长滑：工具中心收敛、各面板默认折叠、清单按层显示。
