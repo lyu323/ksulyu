@@ -38,7 +38,7 @@ import java.io.File
  *
  * 18 份与发布证书匹配的 kernelsu.ko 已打进 APK assets/lkm；
  * 这里只读探测 uname -r / ABI / Android 版本并推断 KMI，高亮命中的资产，
- * 可导出到 App 私有缓存。不自动加载内核、不刷 boot、不写系统分区。
+ * 可导出到手机公共存储「下载 / KSUYU / lkm」。不自动加载内核、不刷 boot、不写系统分区。
  */
 @Composable
 fun AuroraLkmLocalCard() {
@@ -46,6 +46,7 @@ fun AuroraLkmLocalCard() {
     val scope = rememberCoroutineScope()
     var detect by remember { mutableStateOf<AuroraLkmLocal.Detect?>(null) }
     var expanded by remember { mutableStateOf(false) }
+    var lastExport by remember { mutableStateOf("") }
     val fg = AuroraTextPrefs.fg()
     val accent = Color(0xFF43D9A3)
     val cyan = Color(0xFF58CDE4)
@@ -55,7 +56,13 @@ fun AuroraLkmLocalCard() {
     val d = detect
 
     AuroraGlassCard(cornerRadius = 20.dp, contentPadding = 10.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(auroraReadablePanel())
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "内置官方 LKM · 自动适配",
@@ -99,23 +106,40 @@ fun AuroraLkmLocalCard() {
                 Text(
                     text = d.reason,
                     fontSize = AuroraTextPrefs.fs(9f),
+                    color = AuroraTextPrefs.sub(0.60f),
+                )
+                if (lastExport.isNotBlank()) {
+                    Text(
+                        text = lastExport,
+                        fontSize = AuroraTextPrefs.fs(10f),
+                        color = accent,
+                    )
+                }
+                Text(
+                    text = "导出位置：/sdcard/${AuroraLkmLocal.EXPORT_RELATIVE_PATH}/（文件管理 → 下载可见，非 /data 私有目录）",
+                    fontSize = AuroraTextPrefs.fs(9f),
                     color = AuroraTextPrefs.sub(0.55f),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     if (d.matches.isNotEmpty()) {
-                        LkmChip("导出命中 LKM", true) {
+                        LkmChip("导出到手机存储", true) {
                             scope.launch {
-                                val files = AuroraLkmLocal.export(context, d.matches)
-                                AuroraLkmLocal.copyPath(context, files)
-                                Toast.makeText(
-                                    context,
-                                    "已导出 ${files.size} 份到 App 私有缓存并复制路径",
-                                    Toast.LENGTH_LONG,
-                                ).show()
+                                val exports = AuroraLkmLocal.exportPublic(context, d.matches)
+                                if (exports.isEmpty()) {
+                                    Toast.makeText(
+                                        context,
+                                        "导出失败：系统版本过低或公共存储不可写，请用系统文件选择器",
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                } else {
+                                    AuroraLkmLocal.copyExports(context, exports)
+                                    lastExport = "已导出 ${exports.size} 份到「${AuroraLkmLocal.EXPORT_DISPLAY_DIR}」并复制路径"
+                                    Toast.makeText(context, lastExport, Toast.LENGTH_LONG).show()
+                                }
                             }
                         }
                     }
-                    LkmChip("复制 18 份资产名", false) {
+                    LkmChip("复制资产名", false) {
                         val all = AuroraLkmLocal.assets(context)
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         cm.setPrimaryClip(
@@ -150,7 +174,7 @@ fun AuroraLkmLocalCard() {
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = "KMI 以 uname -r 为准（SubLevel 不属于 KMI）；内核版本与 Android 版本不一定一致。" +
-                                "本页只做只读探测与私有缓存导出，不加载 KO、不刷 boot、不改系统分区。",
+                                "本页只做只读探测与公共存储导出，不加载 KO、不刷 boot、不改系统分区。",
                             fontSize = AuroraTextPrefs.fs(9f),
                             color = amber,
                         )
