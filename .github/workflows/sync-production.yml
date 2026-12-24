@@ -8,11 +8,11 @@ on:
       release_tag:
         description: '正式 Release 标签'
         required: true
-        default: 'v3.3.2-aurora.29'
+        default: 'v3.3.2-aurora.30'
       apk_name:
         description: 'APK 资产名'
         required: true
-        default: 'KSUYU_v3.3.2-aurora.29_30569-release.apk'
+        default: 'KSUYU_v3.3.2-aurora.30_30593-release.apk'
 
 permissions:
   contents: write
