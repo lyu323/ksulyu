@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -47,6 +48,8 @@ object AuroraBackgroundPrefs {
     private const val KEY_GLASS_EFFECT = "aurora_glass_effect"
     private const val KEY_PERF = "aurora_perf_mode"
     private const val KEY_TRANSLUCENT = "aurora_translucent_glass"
+    /** 玻璃雾感：0 轻 / 1 标准（默认）/ 2 强，控制自定义背景的模糊与柔和遮盖。 */
+    private const val KEY_FROST = "aurora_frost"
 
     const val STYLE_AURORA = 0
     const val STYLE_MINT = 1
@@ -107,6 +110,7 @@ object AuroraBackgroundPrefs {
     private val perfModeState = mutableStateOf(prefs.getBoolean(KEY_PERF, false))
     /** 全局通透玻璃：所有 UI 风格共用低不透明染色玻璃，去掉实白卡片框。 */
     private val translucentState = mutableStateOf(prefs.getBoolean(KEY_TRANSLUCENT, true))
+    private val frostState = mutableIntStateOf(prefs.getInt(KEY_FROST, 1))
 
     private fun int(key: String, state: androidx.compose.runtime.MutableIntState, value: Int) {
         state.intValue = value
@@ -170,6 +174,18 @@ object AuroraBackgroundPrefs {
             perfModeState.value = value
             prefs.edit().putBoolean(KEY_PERF, value).apply()
         }
+
+    /** 玻璃雾感：0 轻 / 1 标准 / 2 强。 */
+    var frost: Int
+        get() = frostState.intValue
+        set(value) = int(KEY_FROST, frostState, value.coerceIn(0, 2))
+
+    /** 自定义图片的高斯模糊半径；性能模式返回 0 交给纯蒙层。 */
+    fun frostBlurDp(): Float = if (perfMode) 0f else when (frost) { 0 -> 8f; 2 -> 26f; else -> 16f }
+    /** 模糊底之上保留多少清晰图，越低越像隔着一层磨砂玻璃。 */
+    fun frostClarity(): Float = when (frost) { 0 -> 0.78f; 2 -> 0.34f; else -> 0.56f }
+    /** 中性玻璃蒙层强度，抑制浅色壁纸刺眼高光。 */
+    fun frostVeil(): Float = when (frost) { 0 -> 0.10f; 2 -> 0.26f; else -> 0.17f }
 
     /** 框架外壳 / 内容框遮盖系数：越小越能看清自定义背景。 */
     fun frameAlphaFactor(): Float = when (backdrop) {
@@ -477,14 +493,44 @@ fun AuroraStaticBackdrop(modifier: Modifier = Modifier, phase: Float = 0.34f) {
         }
         val currentBitmap = bitmap
         if (style == AuroraBackgroundPrefs.STYLE_IMAGE && currentBitmap != null) {
-            Image(
-                bitmap = currentBitmap,
-                contentDescription = null,
-                modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
-            )
+            val blurDp = AuroraBackgroundPrefs.frostBlurDp()
+            if (blurDp > 0f) {
+                // 模糊底：把所有细节先化开，得到"隔着一层玻璃"的柔和质感，不再直刺眼睛
+                Image(
+                    bitmap = currentBitmap,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize().blur(blurDp.dp),
+                    contentScale = ContentScale.Crop,
+                )
+                // 清晰层：低不透明度叠回去，保留壁纸轮廓与主体，不会糊成一片
+                Image(
+                    bitmap = currentBitmap,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize().graphicsLayer {
+                        alpha = AuroraBackgroundPrefs.frostClarity()
+                    },
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Image(
+                    bitmap = currentBitmap,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+            val glassAlpha = (dim + AuroraBackgroundPrefs.frostVeil()).coerceAtMost(0.62f)
             Canvas(modifier = Modifier.matchParentSize()) {
-                drawRect(Color(if (dark) 0xFF000000 else 0xFFFFFFFF).copy(alpha = dim))
+                // 中性深蓝玻璃蒙层：竖向渐变，上浅下深，文字仍可读
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF0B1420).copy(alpha = glassAlpha * 0.72f),
+                            Color(0xFF0B1420).copy(alpha = glassAlpha),
+                            Color(0xFF0B1420).copy(alpha = glassAlpha * 0.86f),
+                        )
+                    )
+                )
             }
         }
     }
