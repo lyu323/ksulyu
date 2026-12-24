@@ -131,6 +131,17 @@ object AuroraHideEnv {
         }.getOrDefault(false)
         val shizukuGranted = AuroraShizuku.permissionGranted()
         val secureGrant = AuroraWirelessAdb.secureSettingsGranted(context)
+        val cap = AuroraRootState.state.value
+        val shellNodes = AuroraDeviceMonitor.shellReadCount.value
+        val shellChan = AuroraDeviceMonitor.shellChannel.value
+        val wifiPort = AuroraWirelessAdb.adbConnectPort()
+        val paired = runCatching {
+            shell("ls /data/misc/adb/adb_keys 2>/dev/null; " +
+                "settings get global adb_wifi_enabled")
+        }.getOrDefault("")
+        val gkiKmi = runCatching {
+            System.getProperty("os.version") ?: ""
+        }.getOrDefault("")
 
         HideEnvReport(
             kernelActive = ksu,
@@ -180,6 +191,26 @@ object AuroraHideEnv {
                     HideEnvItem("安全设置写权限未授予", !secureGrant,
                         if (secureGrant) "WRITE_SECURE_SETTINGS 已授予本 App" else "未授予 WRITE_SECURE_SETTINGS",
                         optional = true),
+                    HideEnvItem("调试端口未暴露", wifiPort == null,
+                        if (wifiPort == null) "读不到 service.adb.tls.port，或无线调试未开" else "adb connect 端口 $wifiPort",
+                        optional = true),
+                    HideEnvItem("已配对设备清单", !paired.contains("adb_keys"),
+                        "adb_keys 存在说明曾有设备配对；收敛请在系统无线调试页操作", optional = true),
+                )),
+                HideEnvLayer("设备能力 · 只读", listOf(
+                    HideEnvItem("root 状态", !cap.root,
+                        when {
+                            cap.kernelRoot -> "KSU 内核接口工作，root 可用"
+                            cap.suRoot -> "su(uid 0) 可用，非 KSU 内核"
+                            cap.probed -> "未检出 root，走免 root 通道"
+                            else -> "能力探测中"
+                        }, optional = true),
+                    HideEnvItem("Shizuku 通道", !cap.shizuku,
+                        if (cap.shizuku) "Shizuku shell 已就绪" else "未启用 Shizuku", optional = true),
+                    HideEnvItem("sysfs 节点可读", shellNodes > 0,
+                        "$shellChan · 共读到 $shellNodes 个节点", optional = true),
+                    HideEnvItem("内核 KMI", gkiKmi.isNotBlank(),
+                        "os.version=$gkiKmi；刷 LKM 必须与实际内核 KMI 一致", optional = true),
                 )),
             ),
         )
@@ -188,12 +219,18 @@ object AuroraHideEnv {
     /** 只应用 ksud 提供的、可回退的内核特性开关；不刷模块、不改系统设置。 */
     suspend fun applySafe(): List<String> = withContext(Dispatchers.IO) {
         val done = mutableListOf<String>()
-        // 无 root 也能做的一件可回退的事：收敛无线调试开关（需 adb 一次性授权）
+        // 无 root 也能做的一件可回退的事：收敛无线调试开关
+        // 优先 adb 直写，其次 Shizuku / root shell，全部失败就只提示手动关闭
         if (AuroraWirelessAdb.secureSettingsGranted(ksuApp)) {
             runCatching {
                 Settings.Global.putString(ksuApp.contentResolver, "adb_wifi_enabled", "0")
                 done += "adb_wifi_enabled=0"
             }
+        } else {
+            val out = AuroraShizuku.exec("settings put global adb_wifi_enabled 0") ?: shell(
+                "settings put global adb_wifi_enabled 0"
+            )
+            if (out != null) done += "adb_wifi_enabled=0(shell)"
         }
         if (kernelActive()) {
             if (execKsud("feature set kernel_umount 1")) done += "kernel_umount"
@@ -201,6 +238,21 @@ object AuroraHideEnv {
             if (execKsud("feature save")) done += "feature save"
         }
         done
+    }
+
+    /** 生成可复制的诊断报告（纯文本，不含任何设备标识 / 账号 / 令牌）。 */
+    fun buildReport(report: HideEnvReport): String = buildString {
+        appendLine("KSUYU · 隐藏环境体检报告")
+        appendLine("环境分 ${report.score}/100 · 就绪 ${report.ready}/${report.total} · KSU内核 ${report.kernelActive}")
+        for (layer in report.layers) {
+            appendLine("[${layer.name}]")
+            for (i in layer.items) {
+                appendLine("  ${if (i.ready) "✓" else if (i.optional) "-" else "✗"} ${i.name}: ${i.detail}")
+            }
+        }
+        appendLine("模块库 $HIDE_MODULE_LIBRARY")
+        appendLine("社区教程 $HIDE_COMMUNITY_GUIDE")
+        appendLine("提示：隐藏是分层生态，不是单个模块；刷前备份 boot/init_boot 与数据。")
     }
 
     /** 生成可复制的配置脚本（只输出文本，不执行）；危险项全部注释掉由用户自己决定。 */
@@ -234,6 +286,9 @@ object AuroraHideEnv {
         appendLine("# 4 完整性：TrickyStore(OSS) + keybox.xml + target.txt，PlayIntegrityFork")
         appendLine("# 5 痕迹层：HMA-OSS 黑名单模板，LSPosed/Vector 按需")
         appendLine("# 6 无 root 自查：关闭无线调试 / 收敛 Shizuku 授权 / 检查 WRITE_SECURE_SETTINGS")
+        appendLine("#   - 已配对设备在系统『无线调试 → 已配对的设备』里逐个遗忘")
+        appendLine("#   - KMI 必须与设备内核一致：cat /proc/sys/kernel/osrelease")
+        appendLine("#   - root 设备建议隐藏调试入口，减少检测面")
         appendLine("# 7 验证：Momo / Duck Detector / Applist Detector / SPIC")
         appendLine("# 模块库：$HIDE_MODULE_LIBRARY")
         appendLine("# 社区教程：$HIDE_COMMUNITY_GUIDE")
@@ -318,6 +373,11 @@ fun AuroraHideEnvCard() {
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("KSUYU hide", AuroraHideEnv.buildScript(report ?: HideEnvReport(emptyList(), false))))
                     Toast.makeText(context, R.string.aurora_hide_copied, Toast.LENGTH_SHORT).show()
+                }
+                HideChip("复制报告", false) {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("KSUYU report", AuroraHideEnv.buildReport(report ?: HideEnvReport(emptyList(), false))))
+                    Toast.makeText(context, "体检报告已复制", Toast.LENGTH_SHORT).show()
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
