@@ -819,7 +819,8 @@ fun AuroraExtrasCard(actions: HomeActions) {
 }
 
 
-private const val AURORA_RELEASE_TAG = "v3.3.2-aurora.21"
+private const val AURORA_RELEASE_TAG = "v3.3.2-aurora.31"
+private val LKM_RAW_BASE = "https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/lkm/"
 private val LKM_BASE = "https://github.com/lyu323/ksulyu/releases/download/" + AURORA_RELEASE_TAG + "/"
 private val SUPPORTED_KMIS = listOf(
     "android12-5.10",
@@ -833,6 +834,10 @@ private val SUPPORTED_KMIS = listOf(
     "android17-6.18-kg6",
 )
 private fun lkmAssetUrl(arch: String, kmi: String) = LKM_BASE + "lkm-" + arch + "-" + kmi + "_kernelsu.ko"
+private val LKM_ASSETS = SUPPORTED_KMIS.flatMap { kmi ->
+    listOf("aarch64" to kmi, "x86_64" to kmi)
+}
+private fun allLkmUrls(): String = LKM_ASSETS.joinToString("\n") { (arch, kmi) -> lkmAssetUrl(arch, kmi) }
 
 /** 内核与 LKM 全量资产：官方 9 个 KMI × 2 架构，逐条直达下载。 */
 @Composable
@@ -872,18 +877,41 @@ fun AuroraLkmAssetsCard(actions: HomeActions) {
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 Column {
-                    SUPPORTED_KMIS.chunked(2).forEach { row ->
+                    Text(
+                        text = "官方全量 ${LKM_ASSETS.size} 份 · aarch64 / x86_64 × 9 个 KMI",
+                        fontSize = 11.sp,
+                        color = colorScheme.primary,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                    )
+                    LKM_ASSETS.chunked(2).forEach { row ->
                         Row(modifier = Modifier.fillMaxWidth()) {
-                            row.forEach { kmi ->
+                            row.forEach { (arch, kmi) ->
                                 AuroraKmiChip(
-                                    title = kmi,
+                                    title = "$kmi · $arch",
                                     modifier = Modifier.weight(1f),
-                                    onClick = { actions.onOpenUrl(lkmAssetUrl("aarch64", kmi)) },
+                                    onClick = { actions.onOpenUrl(lkmAssetUrl(arch, kmi)) },
                                 )
                             }
                             if (row.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
+                    val context = LocalContext.current
+                    TextButton(
+                        text = "复制全部 ${LKM_ASSETS.size} 条直链",
+                        onClick = {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(ClipData.newPlainText("KSUYU LKM", allLkmUrls()))
+                            Toast.makeText(context, "全量 LKM 直链已复制", Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.padding(top = 4.dp),
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                    )
+                    Text(
+                        text = "备用直链：$LKM_RAW_BASE（apk-assets 分支随发布同步）",
+                        fontSize = 9.sp,
+                        color = colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
                 }
             }
             AuroraActionRow(
