@@ -109,17 +109,26 @@ object AuroraShizuku {
                 null
             } else {
                 m.isAccessible = true
-                val proc = m.invoke(null, arrayOf("sh", "-c", cmd), null, null) as? java.lang.Process
-                val out = proc?.inputStream?.bufferedReader()?.use { it.readText() }
-                val err = proc?.errorStream?.bufferedReader()?.use { it.readText() }
-                runCatching { proc?.waitFor() }
-                runCatching { proc?.destroy() }
+                fun run(argv: Array<String>): Pair<String, String> = try {
+                    val proc = m.invoke(null, argv, null, null) as? java.lang.Process
+                    val out = proc?.inputStream?.bufferedReader()?.use { it.readText() } ?: ""
+                    val err = proc?.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                    runCatching { proc?.waitFor() }
+                    runCatching { proc?.destroy() }
+                    out to err
+                } catch (t: Throwable) { "" to (t.message ?: t.javaClass.simpleName) }
+                // 某些 ROM 的 shell 路径 / newProcess 实现只认绝对 sh 路径，依次降级
+                var (out, err) = run(arrayOf("sh", "-c", cmd))
+                if (out.isBlank()) {
+                    val r2 = run(arrayOf("/system/bin/sh", "-c", cmd))
+                    if (r2.first.isNotBlank()) out = r2.first else err = r2.second.ifBlank { err }
+                }
                 lastError = when {
-                    !out.isNullOrBlank() -> ""
-                    !err.isNullOrBlank() -> "Shizuku shell: " + err.trim().take(90)
+                    out.isNotBlank() -> ""
+                    err.isNotBlank() -> "Shizuku shell: " + err.trim().take(90)
                     else -> "Shizuku shell 无输出"
                 }
-                out?.takeIf { it.isNotBlank() }
+                out.takeIf { it.isNotBlank() }
             }
         }
     } catch (t: Throwable) {
