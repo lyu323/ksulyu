@@ -46,6 +46,7 @@ import me.weishu.kernelsu.KernelVersion
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
 import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard
+import me.weishu.kernelsu.ui.component.aurora.AuroraHubCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraWirelessAdbCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraPersonalizeCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraHideEnvCard
@@ -175,10 +176,7 @@ fun HomePagerMiuix(
                             WarningCard(stringResource(id = R.string.grant_root_failed))
                         }
                         AuroraHardwareMonitorCard(active = monitorActive)
-                        AuroraShizukuCard()
-                        AuroraWirelessAdbCard()
-                        AuroraPersonalizeCard()
-                        AuroraHideEnvCard()
+                        AuroraHubCard()
                         AuroraStatusCard(
                             state = state,
                             actions = actions,
