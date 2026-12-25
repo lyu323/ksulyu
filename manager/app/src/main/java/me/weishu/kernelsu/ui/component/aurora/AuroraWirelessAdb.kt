@@ -249,7 +249,7 @@ fun AuroraWirelessAdbCard() {
     val port = if (wifiOn) AuroraWirelessAdb.adbWifiPort() else null
     val channel = AuroraWirelessAdb.channel(context)
 
-    AuroraGlassCard(cornerRadius = 24.dp, contentPadding = 14.dp) {
+    AuroraGlassCard(cornerRadius = 22.dp, contentPadding = 12.dp) {
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(16.dp))
