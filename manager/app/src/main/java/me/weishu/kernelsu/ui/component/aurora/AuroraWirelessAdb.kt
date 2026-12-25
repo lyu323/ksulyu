@@ -237,7 +237,7 @@ fun AuroraWirelessAdbCard() {
             "配对助手已放到通知栏" else "通知权限未授予，可用卡片内按钮继续操作"
         refresh++
     }
-    val fg = Color(0xFFEAF2FA)
+    val fg = AuroraTextPrefs.fg()
     val mint = Color(0xFF43D9A3)
     val cyan = Color(0xFF58CDE4)
 
@@ -275,7 +275,7 @@ fun AuroraWirelessAdbCard() {
                 Text(
                     text = if (wifiOn) "已开启 · 免 Shizuku" else "不依赖 Shizuku",
                     fontSize = 11.sp,
-                    color = if (wifiOn) mint else cyan,
+                    color = if (wifiOn) auroraAccentInk() else auroraCyanInk(),
                 )
             }
             Text(
@@ -297,7 +297,7 @@ fun AuroraWirelessAdbCard() {
             Text(
                 text = "当前通道：$channel" +
                     (if (granted) " · 已获 adb 授权" else " · 未获 adb 授权"),
-                fontSize = 10.sp, color = if (granted) mint else Color(0xFFFFB454),
+                fontSize = 10.sp, color = if (granted) auroraAccentInk() else auroraAmberInk(),
             )
             Text(
                 text = "调试端口由 getprop service.adb.tls.port 经 root / Shizuku / 本地 sh 读取；" +
@@ -305,7 +305,7 @@ fun AuroraWirelessAdbCard() {
                 fontSize = 10.sp, color = fg.copy(alpha = 0.58f),
             )
             if (stamp > 0 && result.isNotBlank()) {
-                Text(text = result, fontSize = 10.sp, color = mint)
+                Text(text = result, fontSize = 10.sp, color = auroraAccentInk())
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WChip("一键开启", true) {
@@ -341,7 +341,7 @@ fun AuroraWirelessAdbCard() {
             Text(
                 text = "配对码由 Android 系统『使用配对码配对设备』弹窗生成，普通应用不能自己生成、" +
                     "不能替你输入，也不会凭空出现在通知栏；本助手只把状态、端口与操作放进通知栏。",
-                fontSize = 10.sp, color = Color(0xFFFFB454),
+                fontSize = 10.sp, color = auroraAmberInk(),
             )
             if (expanded) {
                 for (s in listOf(
@@ -357,7 +357,7 @@ fun AuroraWirelessAdbCard() {
                 Text(
                     text = "边界：普通 App 不能自己输入配对码，配对必须在系统弹窗或电脑 adb 完成；" +
                         "未授予 WRITE_SECURE_SETTINGS 时，开关操作会降级为跳转系统设置，不会静默失败。",
-                    fontSize = 10.sp, color = Color(0xFFFFB454),
+                    fontSize = 10.sp, color = auroraAmberInk(),
                 )
             }
         }
@@ -366,7 +366,7 @@ fun AuroraWirelessAdbCard() {
 
 @Composable
 private fun WChip(text: String, primary: Boolean, onClick: () -> Unit) {
-    val fg = Color(0xFFEAF2FA)
+    val fg = AuroraTextPrefs.fg()
     val cyan = Color(0xFF58CDE4)
     Box(
         modifier = Modifier
@@ -384,7 +384,7 @@ private fun WChip(text: String, primary: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             text = text, fontSize = 11.sp, fontWeight = FontWeight.Medium,
-            color = if (primary) cyan else fg.copy(alpha = 0.85f),
+            color = if (primary) auroraAccentInk() else fg.copy(alpha = 0.85f),
         )
     }
 }
