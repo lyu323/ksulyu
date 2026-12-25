@@ -85,7 +85,7 @@ class AuroraWidgetProvider : AppWidgetProvider() {
                 else -> context.getString(R.string.aurora_widget_root_none) to 0xFFFF9AA8
             }
             rv.setTextViewText(R.id.w_root_state, rootText)
-            rv.setTextColor(R.id.w_root_state, rootColor)
+            rv.setTextColor(R.id.w_root_state, rootColor.toInt())
             // 整卡点击打开管理器
             rv.setOnClickPendingIntent(
                 R.id.w_root,
