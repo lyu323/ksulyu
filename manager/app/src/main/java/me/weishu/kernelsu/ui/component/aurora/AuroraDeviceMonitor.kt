@@ -36,6 +36,8 @@ data class HardwareSnapshot(
     val batteryPct: Float? = null,
     val charging: Boolean = false,
     val uptimeH: Float = 0f,
+    /** root 状态：0 未获取 / 1 临时 root（su 可用但内核未授信）/ 2 KSU 完整授信。 */
+    val rootLevel: Int = 0,
     /** 展开区诊断：CPU 各核频率（MHz）与 GPU 频率实际命中的节点。 */
     val coreFreqsMhz: List<Float> = emptyList(),
     val gpuSource: String = "",
@@ -121,7 +123,31 @@ object AuroraDeviceMonitor {
     }
 
     /** 供桌面挂件在后台单独采样：与主循环共用同一把锁，避免 shellCache 并发写坏。 */
-    fun sampleOnce(): HardwareSnapshot = synchronized(this) { readSnapshot() }
+    fun sampleOnce(): HardwareSnapshot = synchronized(this) {
+        readSnapshot().copy(rootLevel = probeRootLevel())
+    }
+
+    @Volatile private var rootLevelCache = 0
+    private var rootProbeAt = 0L
+
+    /**
+     * 三态判定（5s 缓存，避免 1s 采样时反复起 shell 拖慢）：
+     *  - Natives.isFullFeatured()：KSU 内核 + 管理器证书被授信 → 完整
+     *  - su id -u == 0：有 root 但不是 KSU 授信（越狱/临时提权）→ 临时
+     *  - 其余：未获取 root，挂件给出提示
+     */
+    private fun probeRootLevel(): Int {
+        val now = System.currentTimeMillis()
+        if (now - rootProbeAt < 5_000L) return rootLevelCache
+        rootProbeAt = now
+        val full = runCatching { me.weishu.kernelsu.Natives.isFullFeatured() }.getOrDefault(false)
+        val temp = if (full) false else runCatching {
+            me.weishu.kernelsu.ui.util.getRootShell().newJob().add("id -u")
+                .to(ArrayList<String>(), null).exec().out.firstOrNull()?.trim() == "0"
+        }.getOrDefault(false)
+        rootLevelCache = if (full) 2 else if (temp) 1 else 0
+        return rootLevelCache
+    }
 
     private fun readFirst(path: String): String? = try {
         File(path).takeIf { it.isFile }?.bufferedReader()?.use { it.readLine()?.trim() }
