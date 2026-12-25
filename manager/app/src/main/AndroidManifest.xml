@@ -458,6 +458,20 @@
             </intent-filter>
         </receiver>
 
+        <!-- 桌面应用挂件：在桌面「原子组件 / 小组件」列表里添加，只读 sysfs 采样 -->
+        <receiver
+            android:name=".ui.component.aurora.AuroraWidgetProvider"
+            android:exported="true"
+            android:label="@string/aurora_widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ksuyu.widget.refresh" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/aurora_widget_info" />
+        </receiver>
+
         <service
             android:name=".magica.MagicaService"
             android:directBootAware="true"
