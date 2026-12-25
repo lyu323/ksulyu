@@ -17,10 +17,10 @@ object AuroraWidgetRoot {
 
     data class Info(val label: String, val color: Int)
 
-    private val NONE = Info("未获得 root · 仅只读监测", 0xFFFFB454)
-    private val TEMP = Info("临时 root（无 KSU 驱动）· 重启可能失效", 0xFFFFD08A)
-    private val KSU = Info("KSU 驱动工作中 · root 已就绪", 0xFF7FF0C6)
-    private val PROBE = Info("正在检测 root 状态…", 0xFFA9C6D2)
+    private val NONE = Info("未获得 root · 仅只读监测", 0xFFFFB454.toInt())
+    private val TEMP = Info("临时 root（无 KSU 驱动）· 重启可能失效", 0xFFFFD08A.toInt())
+    private val KSU = Info("KSU 驱动工作中 · root 已就绪", 0xFF7FF0C6.toInt())
+    private val PROBE = Info("正在检测 root 状态…", 0xFFA9C6D2.toInt())
 
     @Volatile private var cached: Info = PROBE
     @Volatile private var lastProbe = 0L
