@@ -421,6 +421,20 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias
+            android:name=".ui.AliasNova"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_nova"
+            android:label="@string/app_name"
+            android:targetActivity=".ui.MainActivity"
+            android:theme="@style/Theme.KernelSU.Starting">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <activity
             android:name=".ui.webui.WebUIActivity"
             android:autoRemoveFromRecents="true"
@@ -471,6 +485,12 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/aurora_widget_info" />
         </receiver>
+
+        <!-- 可选：桌面挂件每秒实时刷新（默认关闭，用户在首页显式开启） -->
+        <service
+            android:name=".ui.component.aurora.AuroraWidgetLiveService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <service
             android:name=".magica.MagicaService"
