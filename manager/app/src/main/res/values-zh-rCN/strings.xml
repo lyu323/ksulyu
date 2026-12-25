@@ -623,6 +623,11 @@
     <string name="aurora_widget_skin">整机温度</string>
     <string name="aurora_widget_add">添加桌面挂件</string>
     <string name="aurora_widget_manual">请在桌面长按 → 原子组件 / 小组件里添加「KSUYU 硬件监控」</string>
-    <string name="aurora_widget_hint">挂件每 5 秒跟随 App 采样，退到后台每 60 秒兜底刷新；不申请额外权限、不后台常驻。</string>
+    <string name="aurora_widget_hint">挂件前台 1s 实时刷新并显示 root 状态，退到后台每 60 秒兜底；不申请额外权限、不后台常驻。</string>
     <string name="aurora_widget_expand_suffix"> · 展开可添加桌面挂件</string>
+    <string name="aurora_widget_root_none">未获取 root · 装管理器不等于获得 root</string>
+    <string name="aurora_widget_root_temp">临时 root · 有 su 但内核未授信</string>
+    <string name="aurora_widget_root_full">KSU 工作中 · 管理器已授信</string>
+    <string name="aurora_widget_realtime">挂件 1s 实时刷新（前台）· 后台 60s 兜底 · 显示 root 状态</string>
+    <string name="aurora_driver_title">驱动与授信状态</string>
 </resources>
