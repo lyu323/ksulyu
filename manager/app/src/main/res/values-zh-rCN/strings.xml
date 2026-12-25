@@ -630,4 +630,9 @@
     <string name="aurora_widget_root_full">KSU 工作中 · 管理器已授信</string>
     <string name="aurora_widget_realtime">挂件 1s 实时刷新（前台）· 后台 60s 兜底 · 显示 root 状态</string>
     <string name="aurora_driver_title">驱动与授信状态</string>
+    <string name="aurora_widget_root_probe">正在检测 root 状态…</string>
+    <string name="aurora_widget_live_on">开启挂件实时刷新（1s）</string>
+    <string name="aurora_widget_live_off">关闭挂件实时刷新</string>
+    <string name="aurora_widget_live_started">挂件实时刷新已开启，桌面每秒更新</string>
+    <string name="aurora_widget_live_stopped">已关闭实时刷新，回到后台 60s 兜底</string>
 </resources>
