@@ -32,7 +32,7 @@ class AuroraWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_REFRESH = "ksuyu.widget.refresh"
         private const val ALARM_INTERVAL = 60_000L
-        private const val PUSH_INTERVAL = 5_000L
+        private const val PUSH_INTERVAL = 1_000L
 
         @Volatile private var lastPush = 0L
 
@@ -55,7 +55,7 @@ class AuroraWidgetProvider : AppWidgetProvider() {
             return mgr.requestPinAppWidget(component(context), null, null)
         }
 
-        /** App 前台采样时推送（5s 节流，避免每秒重建 RemoteViews）。 */
+        /** App 前台采样时推送（与 1s 采样同频，挂件实时更新）。 */
         fun push(context: Context, snap: HardwareSnapshot) {
             val now = SystemClock.elapsedRealtime()
             if (now - lastPush < PUSH_INTERVAL) return
@@ -79,6 +79,13 @@ class AuroraWidgetProvider : AppWidgetProvider() {
                 R.id.w_status,
                 if (snap.charging) "⚡ LIVE" else "● LIVE",
             )
+            val (rootText, rootColor) = when (snap.rootLevel) {
+                2 -> context.getString(R.string.aurora_widget_root_full) to 0xFF7FF0C6
+                1 -> context.getString(R.string.aurora_widget_root_temp) to 0xFFFFC978
+                else -> context.getString(R.string.aurora_widget_root_none) to 0xFFFF9AA8
+            }
+            rv.setTextViewText(R.id.w_root_state, rootText)
+            rv.setTextColor(R.id.w_root_state, rootColor)
             // 整卡点击打开管理器
             rv.setOnClickPendingIntent(
                 R.id.w_root,
@@ -93,7 +100,7 @@ class AuroraWidgetProvider : AppWidgetProvider() {
             AppWidgetManager.getInstance(context).updateAppWidget(component(context), rv)
         }
 
-        /** 后台兜底：60s 一次不精确闹钟；App 前台时由 push 提供更实时的数值。 */
+        /** 后台兜底：60s 一次不精确闹钟（系统 inexact 下限）；前台由 push 提供 1s 实时数值。 */
         fun schedule(context: Context) {
             val am = context.applicationContext
                 .getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
