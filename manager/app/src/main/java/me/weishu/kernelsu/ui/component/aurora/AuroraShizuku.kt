@@ -221,7 +221,7 @@ fun AuroraShizukuCard() {
     var diag by remember { mutableStateOf("") }
     val accent = Color(0xFF58CDE4)
     val mint = Color(0xFF43D9A3)
-    val fg = Color(0xFFEAF2FA)
+    val fg = AuroraTextPrefs.fg()
 
     // 轻量状态轮询：授权弹窗是异步的，不注册 Shizuku listener，避免静态监听器泄漏
     androidx.compose.runtime.LaunchedEffect(refresh) {
@@ -267,7 +267,7 @@ fun AuroraShizukuCard() {
                         else -> stringResource(R.string.aurora_shizuku_not_installed)
                     },
                     fontSize = 11.sp,
-                    color = if (granted) mint else Color(0xFFFFB454),
+                    color = if (granted) auroraAccentInk() else auroraAmberInk(),
                 )
             }
             Text(
@@ -290,7 +290,7 @@ fun AuroraShizukuCard() {
                 text = "温度通道：$channel · 读到 $readCount 个节点" +
                     (if (AuroraShizuku.lastError.isNotBlank()) " · ${AuroraShizuku.lastError}" else ""),
                 fontSize = 10.sp,
-                color = if (readCount > 0) mint else Color(0xFFFFB454),
+                color = if (readCount > 0) auroraAccentInk() else auroraAmberInk(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ShizukuChip(stringResource(R.string.aurora_shizuku_request), true) {
@@ -353,17 +353,17 @@ fun AuroraShizukuCard() {
                 Text(
                     text = stringResource(R.string.aurora_shizuku_boundary),
                     fontSize = 10.sp,
-                    color = Color(0xFFFFB454),
+                    color = auroraAmberInk(),
                 )
             }
-            if (busy) Text(text = "…", fontSize = 11.sp, color = accent)
+            if (busy) Text(text = "…", fontSize = 11.sp, color = auroraAccentInk())
         }
     }
 }
 
 @Composable
 private fun ShizukuChip(text: String, primary: Boolean, onClick: () -> Unit) {
-    val fg = Color(0xFFEAF2FA)
+    val fg = AuroraTextPrefs.fg()
     val accent = Color(0xFF58CDE4)
     Box(
         modifier = Modifier
@@ -381,6 +381,6 @@ private fun ShizukuChip(text: String, primary: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(text = text, fontSize = 11.sp, fontWeight = FontWeight.Medium,
-            color = if (primary) accent else fg.copy(alpha = 0.85f))
+            color = if (primary) auroraAccentInk() else fg.copy(alpha = 0.85f))
     }
 }
