@@ -280,7 +280,7 @@ fun AuroraPersonalizeCard() {
                 Spacer(Modifier.width(8.dp))
                 Text(text = "外观与个性化", fontSize = AuroraTextPrefs.fs(14f), fontWeight = FontWeight.Bold, color = fg)
                 Spacer(Modifier.weight(1f))
-                Text(text = "无需 root", fontSize = AuroraTextPrefs.fs(11f), color = mint)
+                Text(text = "无需 root", fontSize = AuroraTextPrefs.fs(11f), color = auroraAccentInk())
             }
             Text(
                 text = "风格 / 背景 / 启动动画 / 图标 / 流畅度，分页切换不撑长首页",
@@ -334,7 +334,7 @@ fun AuroraPersonalizeCard() {
                     val chan = AuroraIconPrefs.shellChannel()
                     Text(
                         text = "原地替换桌面图标位 · 当前通道 $chan（root / Shizuku 走 pm enable，adb 可复制命令）",
-                        fontSize = AuroraTextPrefs.fs(10f), color = if (chan == "adb") Color(0xFFFFB454) else mint,
+                        fontSize = AuroraTextPrefs.fs(10f), color = if (chan == "adb") auroraAmberInk() else auroraAccentInk(),
                     )
                     PGroup("替换应用图标（8 套 · 不新增桌面图标）", AuroraIconPrefs.ALIASES.map { it.second }, AuroraIconPrefs.current()) { i ->
                         val (ok, via) = AuroraIconPrefs.applyViaShell(context, i)
@@ -411,7 +411,7 @@ fun AuroraPersonalizeCard() {
                     }
                 }
             }
-            if (hint.isNotBlank()) Text(text = hint, fontSize = AuroraTextPrefs.fs(10f), color = mint)
+            if (hint.isNotBlank()) Text(text = hint, fontSize = AuroraTextPrefs.fs(10f), color = auroraAccentInk())
         }
     }
 }
@@ -419,7 +419,7 @@ fun AuroraPersonalizeCard() {
 /** 紧凑横滑分组：不撑高首页，16 种背景也能一行滑完。 */
 @Composable
 private fun PGroup(title: String, names: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    val fg = Color(0xFFEAF2FA)
+    val fg = AuroraTextPrefs.fg()
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(text = title, fontSize = AuroraTextPrefs.fs(11f), fontWeight = FontWeight.Medium, color = AuroraTextPrefs.sub(0.78f))
         LazyRow(
@@ -452,7 +452,7 @@ private fun PChip(text: String, primary: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             text = text, fontSize = AuroraTextPrefs.fs(11f), fontWeight = FontWeight.Medium,
-            color = if (primary) Color(0xFFB9C4FF) else AuroraTextPrefs.sub(0.85f),
+            color = if (primary) auroraAccentInk() else AuroraTextPrefs.sub(0.85f),
         )
     }
 }
