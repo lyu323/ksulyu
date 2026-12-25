@@ -61,7 +61,7 @@ fun AuroraHubCard() {
     val fg = AuroraTextPrefs.fg()
 
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        AuroraGlassCard(cornerRadius = 20.dp, contentPadding = 10.dp) {
+        AuroraGlassCard(cornerRadius = 22.dp, contentPadding = 12.dp) {
             Column(
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
