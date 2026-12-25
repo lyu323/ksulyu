@@ -941,3 +941,15 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
 - UI：工具中心 / 环境检查 / 无线调试 / 内置 LKM / 官方功能直达卡片内容区
   统一垫可读玻璃底板；次级文字对比度整体提升（不改用户已存偏好）；
   刷入面板操作行改横滑修掉「清除结果」竖排，chip 加最小宽度防截断。
+
+## v3.3.2-aurora.36 · UI 精修（视觉统一）
+
+- 全 App 卡片圆角统一 22dp、内边距统一 12dp（原先 20/24 混用），
+  `AuroraGlassDefaults.CornerDp` 同步为 22，列表卡与首页大卡同一节奏。
+- `auroraGlassSurface()` 新增一次斜向玻璃反光（强调色低透明度线性渐变），
+  仍在同一 `drawWithCache` 内、绘制调用恒定；顶部白高光略收减少眩光。
+- `auroraReadablePanel()` 改三段渐变（底色 → 极淡强调色 → 底色），
+  可读底板更自然，文字对比度不变。
+- 新增独立仓库 [lyu323/ksuyu-kernel-launcher](https://github.com/lyu323/ksuyu-kernel-launcher)
+  「内核启动器 · 内核驱动器」：纯 Java、零权限、零联网的只读诊断与
+  用户确认式 LKM 加载工具，不含提权利用、漏洞利用、绕过检测代码。
