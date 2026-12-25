@@ -636,4 +636,9 @@
     <string name="aurora_widget_root_full">KSU working · manager trusted</string>
     <string name="aurora_widget_realtime">1s live refresh in foreground · 60s fallback · root status</string>
     <string name="aurora_driver_title">Driver &amp; trust status</string>
+    <string name="aurora_widget_root_probe">Checking root status…</string>
+    <string name="aurora_widget_live_on">Enable 1s live widget refresh</string>
+    <string name="aurora_widget_live_off">Disable live widget refresh</string>
+    <string name="aurora_widget_live_started">Live widget refresh enabled (1s)</string>
+    <string name="aurora_widget_live_stopped">Live refresh off, 60s fallback</string>
 </resources>
