@@ -953,3 +953,16 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
 - 新增独立仓库 [lyu323/ksuyu-kernel-launcher](https://github.com/lyu323/ksuyu-kernel-launcher)
   「内核启动器 · 内核驱动器」：纯 Java、零权限、零联网的只读诊断与
   用户确认式 LKM 加载工具，不含提权利用、漏洞利用、绕过检测代码。
+
+## v3.3.2-aurora.37 · 浅色文字对比度修复 + 内核驱动器 v1.1.0
+
+- 真因：`AuroraWirelessAdb` / `AuroraShizuku` / `AuroraPersonalize` 把前景字
+  硬编码为 `0xFFEAF2FA`（近白），浅色主题 + 浅色玻璃底板下几乎不可见；
+  工具中心 chip 主色也是写死的浅青 `0xFFB9F0FF`。
+- 三张卡全部改走 `AuroraTextPrefs.fg()`；新增主题感知墨色
+  `auroraAccentInk / auroraCyanInk / auroraAmberInk`，深色主题保持亮薄荷/亮青/琥珀，
+  浅色主题自动换同色系深墨；状态文字、chip 主色、强调提示全部接入。
+- `auroraReadablePanel()` 浅色侧基色略加深、最低遮盖 0.30 → 0.42，深色侧不变；
+  文字颜色 / 字号 / 强度自定义照常生效。
+- 配套 [lyu323/ksuyu-kernel-launcher](https://github.com/lyu323/ksuyu-kernel-launcher)
+  升级 v1.1.0：硬件只读自检、安全自检、复制加载命令、报告附硬件快照、UI 22dp 统一。
