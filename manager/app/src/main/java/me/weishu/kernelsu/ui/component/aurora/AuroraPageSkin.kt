@@ -95,10 +95,13 @@ object AuroraTextPrefs {
 fun auroraReadablePanel(): Brush {
     val dark = isInDarkTheme()
     val f = AuroraBackgroundPrefs.glassAlphaFactor()
+    val base = if (dark) Color(0xFF0A1420) else Color(0xFFF2F7FC)
+    val tint = AuroraBackgroundPrefs.accentColor()
     return Brush.verticalGradient(
         listOf(
-            (if (dark) Color(0xFF0A1420) else Color(0xFFF2F7FC)).copy(alpha = (0.46f * f).coerceIn(0.30f, 0.62f)),
-            (if (dark) Color(0xFF0A1420) else Color(0xFFF2F7FC)).copy(alpha = (0.58f * f).coerceIn(0.38f, 0.72f)),
+            base.copy(alpha = (0.46f * f).coerceIn(0.30f, 0.62f)),
+            tint.copy(alpha = (0.045f * f).coerceIn(0.02f, 0.08f)),
+            base.copy(alpha = (0.58f * f).coerceIn(0.38f, 0.72f)),
         )
     )
 }
