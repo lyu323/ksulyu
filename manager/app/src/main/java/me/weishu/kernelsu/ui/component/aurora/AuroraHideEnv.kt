@@ -507,7 +507,7 @@ fun AuroraHideEnvCard() {
 
     val rootMode = cap.root
 
-    AuroraGlassCard(cornerRadius = 24.dp, contentPadding = 14.dp) {
+    AuroraGlassCard(cornerRadius = 22.dp, contentPadding = 12.dp) {
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(18.dp))
