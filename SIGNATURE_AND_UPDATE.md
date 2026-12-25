@@ -17,7 +17,7 @@ Aurora 固定发布证书（v2 签名证书 DER 的 SHA-256）：
 6b5e159bec47c3b9981fa920188f19f9002f7761ff3e0688e889b84d16f861d2
 ```
 
-`v3.3.2-aurora.38` 起所有正式版都由仓库 Actions Secrets 里的同一 keystore 签名，
+`v3.3.2-aurora.39` 起所有正式版都由仓库 Actions Secrets 里的同一 keystore 签名，
 `aurora-build.yml` 的 `prepare-signing` 把该证书哈希同时写入 LKM，
 `repack-and-release` 又会校验 APK 证书与 LKM 证书一致——因此**正式版之间是同一证书链**。
 
@@ -26,7 +26,7 @@ Aurora 固定发布证书（v2 签名证书 DER 的 SHA-256）：
 1. 备份需要保留的数据（App Profile、模块等）。
 2. 卸载设备上当前 `me.weishu.kernelsu` 的应用（vivo 提示的「清除同包名的数据」
    就是这个意思；或用 `adb uninstall me.weishu.kernelsu`）。
-3. 安装本仓库最新正式版 APK（例如 `KernelSU_Aurora_v3.3.2-aurora.38_*_release.apk`）。
+3. 安装本仓库最新正式版 APK（例如 `KernelSU_Aurora_v3.3.2-aurora.39_*_release.apk`）。
 4. 之后任何 Aurora 新版本都可以**直接覆盖安装**：不卸载、不丢数据、不会再出现
    「开发者签名有异常」。
 
@@ -41,7 +41,7 @@ Aurora 固定发布证书（v2 签名证书 DER 的 SHA-256）：
 - 或直接用 adb（**不需要卸载、不丢数据**）：
 
 ```bash
-adb install -r KernelSU_Aurora_v3.3.2-aurora.38_<code>-release.apk
+adb install -r KernelSU_Aurora_v3.3.2-aurora.39_<code>-release.apk
 ```
 
 - App 内「仓库与更新 → 检查仓库更新」会查询本仓库最新 Release；
