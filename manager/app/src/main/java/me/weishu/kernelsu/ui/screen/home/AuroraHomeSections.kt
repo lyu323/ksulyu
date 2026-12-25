@@ -42,6 +42,7 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraIconTile
 import me.weishu.kernelsu.ui.component.aurora.AuroraSectionTitle
 import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
 import me.weishu.kernelsu.ui.component.aurora.AuroraTextPrefs
+import me.weishu.kernelsu.ui.component.aurora.AuroraWidgetProvider
 import me.weishu.kernelsu.ui.component.aurora.auroraReadablePanel
 import me.weishu.kernelsu.ui.navigation3.Route
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -986,8 +987,8 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
 
     AuroraGlassCard(
         onClick = { expanded = !expanded },
-        cornerRadius = 24.dp,
-        contentPadding = 14.dp,
+        cornerRadius = 22.dp,
+        contentPadding = 12.dp,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1094,10 +1095,24 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    TextButton(
+                        text = stringResource(R.string.aurora_widget_add),
+                        onClick = {
+                            val ok = AuroraWidgetProvider.requestPin(context)
+                            if (!ok) Toast.makeText(context, R.string.aurora_widget_manual, Toast.LENGTH_LONG).show()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(R.string.aurora_widget_hint),
+                        fontSize = AuroraTextPrefs.fs(9f),
+                        color = AuroraTextPrefs.sub(0.50f),
+                    )
                 }
             }
             Text(
-                text = stringResource(if (expanded) R.string.aurora_hw_collapse else R.string.aurora_hw_expand),
+                text = stringResource(if (expanded) R.string.aurora_hw_collapse else R.string.aurora_hw_expand) +
+                    (if (expanded) "" else stringResource(R.string.aurora_widget_expand_suffix)),
                 fontSize = AuroraTextPrefs.fs(10f),
                 color = AuroraTextPrefs.sub(0.45f),
             )
