@@ -1,61 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 外圈双层星轨 -->
+    <!-- KSUYU 新图标「棱镜翼核」：双翼棱镜 + 悬浮晶核 + 极光环 -->
+    <!-- 外圈极光弧 -->
     <path
-        android:pathData="M54,12A42,42 0 1,1 53.9,12"
+        android:pathData="M18,54A36,36 0 0,1 90,54"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeColor="#99D6F6FF" />
+    <path
+        android:pathData="M24,76A34,34 0 0,0 84,76"
         android:strokeWidth="1.4"
-        android:strokeColor="#55C8F0FF" />
-    <path
-        android:pathData="M54,21A33,33 0 1,1 53.9,21"
-        android:strokeWidth="1.0"
-        android:strokeColor="#38FFD9A0" />
-    <!-- 极光弧带 -->
-    <path
-        android:pathData="M17,49C31,25 70,21 91,39"
-        android:strokeWidth="3.6"
         android:strokeLineCap="round"
-        android:strokeColor="#DDF0FFFF" />
-    <path
-        android:pathData="M91,69C74,91 39,93 17,71"
-        android:strokeWidth="2.5"
-        android:strokeLineCap="round"
-        android:strokeColor="#8888E0FF" />
-    <!-- 晶核框架 -->
-    <path
-        android:pathData="M34,32H74Q80,32 80,38V76Q80,82 74,82H34Q28,82 28,76V38Q28,32 34,32Z"
-        android:strokeWidth="4.0"
-        android:strokeColor="#FFECFFFF" />
-    <!-- 左上薄荷晶体（渐变） -->
-    <path android:pathData="M32,34H57Q60,34 60,37V60Q60,63 57,63H32Q29,63 29,60V37Q29,34 32,34Z">
-        <aapt:attr name="android:fillColor" xmlns:aapt="http://schemas.android.com/aapt">
+        android:strokeColor="#6688F0E0" />
+
+    <!-- 左翼（渐变） -->
+    <path android:pathData="M50,54L25,32Q22,29 25,26L43,20Q47,19 49,23L54,48Z">
+        <aapt:attr name="android:fillColor">
             <gradient android:type="linear"
-                android:startX="29" android:startY="34" android:endX="60" android:endY="63">
-                <item android:offset="0" android:color="#FFC4FFF2" />
-                <item android:offset="1" android:color="#FF6FE0C8" />
+                android:startX="24" android:startY="22" android:endX="54" android:endY="54">
+                <item android:offset="0" android:color="#FFECFFFF" />
+                <item android:offset="0.55" android:color="#FF8EF0DC" />
+                <item android:offset="1" android:color="#FF35C9C0" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- 右下青蓝晶体（渐变） -->
-    <path android:pathData="M48,50H74Q77,50 77,53V77Q77,80 74,80H48Q45,80 45,77V53Q45,50 48,50Z">
-        <aapt:attr name="android:fillColor" xmlns:aapt="http://schemas.android.com/aapt">
+    <!-- 右翼（渐变） -->
+    <path android:pathData="M58,48L63,23Q65,19 69,20L87,26Q90,29 87,32L58,54Z">
+        <aapt:attr name="android:fillColor">
             <gradient android:type="linear"
-                android:startX="45" android:startY="50" android:endX="77" android:endY="80">
-                <item android:offset="0" android:color="#FF7CE9F7" />
-                <item android:offset="1" android:color="#FF7C8CFF" />
+                android:startX="58" android:startY="20" android:endX="88" android:endY="54">
+                <item android:offset="0" android:color="#FF9AC4FF" />
+                <item android:offset="0.55" android:color="#FF6E9CFF" />
+                <item android:offset="1" android:color="#FF7D6BFF" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- 重叠玻璃高光 -->
+
+    <!-- 中央晶核：菱形双层 -->
+    <path android:pathData="M54,36L70,54L54,72L38,54Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="38" android:startY="36" android:endX="70" android:endY="72">
+                <item android:offset="0" android:color="#FFE8FFFB" />
+                <item android:offset="0.5" android:color="#FF7CE8E0" />
+                <item android:offset="1" android:color="#FF4C8FE8" />
+            </gradient>
+        </aapt:attr>
+    </path>
     <path
-        android:fillColor="#55FFFFFF"
-        android:pathData="M48,50H60Q63,50 63,53V63H45V53Q45,50 48,50Z" />
-    <!-- 星点 -->
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M86,24m2.0,0a2.0,2.0 0,1 0,-4.0 0a2.0,2.0 0,1 0,4.0 0" />
-    <path android:fillColor="#AA9FF8EC"
-        android:pathData="M21,86m1.5,0a1.5,1.5 0,1 0,-3.0 0a1.5,1.5 0,1 0,3.0 0" />
+        android:pathData="M54,44L63,54L54,64L45,54Z"
+        android:fillColor="#E60A2B3B" />
+    <path
+        android:pathData="M54,36L70,54L54,72L38,54Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="#CCFFFFFF" />
+
+    <!-- 核内高光与星点 -->
+    <path android:pathData="M54,44L63,54L54,64L45,54Z" android:strokeWidth="0.9" android:strokeColor="#66FFFFFF" />
+    <path android:pathData="M28,74m2.2,0a2.2,2.2 0,1 0,-4.4 0a2.2,2.2 0,1 0,4.4 0" android:fillColor="#CCFFFFFF" />
+    <path android:pathData="M82,70m1.6,0a1.6,1.6 0,1 0,-3.2 0a1.6,1.6 0,1 0,3.2 0" android:fillColor="#99FFFFFF" />
+    <path android:pathData="M54,16m1.8,0a1.8,1.8 0,1 0,-3.6 0a1.8,1.8 0,1 0,3.6 0" android:fillColor="#B3CFF7FF" />
 </vector>
