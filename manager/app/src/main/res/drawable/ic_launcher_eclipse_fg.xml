@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v39 新图标「月蚀晶核」前景：环形星轨 + 双晶体蝶翼 + 中心光核 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 外环星轨 -->
+    <path
+        android:pathData="M54,19A35,35 0 1,1 53.9,19"
+        android:strokeWidth="1.6"
+        android:strokeColor="#66C8F0FF" />
+    <path
+        android:pathData="M54,27A27,27 0 1,1 53.9,27"
+        android:strokeWidth="1"
+        android:strokeColor="#337FF0C6" />
+    <!-- 左上蝶翼晶体 -->
+    <path android:pathData="M52,52C42,34 26,30 24,42C22,54 36,60 52,52Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="24" android:startY="30" android:endX="52" android:endY="60">
+                <item android:offset="0" android:color="#FFB9F6FF" />
+                <item android:offset="1" android:color="#FF3FB8D8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- 右上蝶翼晶体 -->
+    <path android:pathData="M56,52C66,34 82,30 84,42C86,54 72,60 56,52Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="84" android:startY="30" android:endX="56" android:endY="60">
+                <item android:offset="0" android:color="#FFD8FFEE" />
+                <item android:offset="1" android:color="#FF5CE0A6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- 下方双翼 -->
+    <path android:pathData="M52,56C42,70 32,78 38,82C46,86 52,70 54,58Z"
+        android:fillColor="#CC7FE8F0" />
+    <path android:pathData="M56,56C66,70 76,78 70,82C62,86 56,70 54,58Z"
+        android:fillColor="#CC9EF5C6" />
+    <!-- 中心光核与折射高光 -->
+    <path android:pathData="M54,46L59,54L54,62L49,54Z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M54,48L57,54L54,60L51,54Z" android:fillColor="#FFEAFBFF" />
+    <path android:pathData="M34,40C40,36 46,40 48,46"
+        android:strokeWidth="1.4" android:strokeColor="#99FFFFFF" android:strokeLineCap="round" />
+    <path android:pathData="M74,40C68,36 62,40 60,46"
+        android:strokeWidth="1.4" android:strokeColor="#99FFFFFF" android:strokeLineCap="round" />
+    <!-- 环上星点 -->
+    <path android:pathData="M54,15l1.6,3.4L59,20l-3.4,1.6L54,25l-1.6,-3.4L49,20l3.4,-1.6Z"
+        android:fillColor="#FFEAFBFF" />
+    <path android:pathData="M88,54a1.8,1.8 0 1,1 -3.6,0a1.8,1.8 0 1,1 3.6,0"
+        android:fillColor="#CC7FF0C6" />
+    <path android:pathData="M22,60a1.4,1.4 0 1,1 -2.8,0a1.4,1.4 0 1,1 2.8,0"
+        android:fillColor="#CCB9F0FF" />
+</vector>
