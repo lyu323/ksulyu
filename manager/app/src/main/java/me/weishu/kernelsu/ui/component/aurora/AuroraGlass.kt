@@ -105,7 +105,7 @@ fun auroraGlassBrush(): Brush {
 }
 
 /** 统一圆角：列表玻璃卡与首页大卡的视觉基准。 */
-object AuroraGlassDefaults { const val CornerDp = 20 }
+object AuroraGlassDefaults { const val CornerDp = 22 }
 
 /** 圆角小按钮（执行 / 卸载等）用的玻璃色，带最低不透明度保证可读。 */
 @Composable
@@ -375,14 +375,19 @@ fun Modifier.auroraGlassSurface(
             val fill = Brush.linearGradient(container)
             val rimBrush = Brush.linearGradient(rim)
             val topLight = Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = if (dark) 0.07f else 0.10f), Color.Transparent, Color.Transparent),
+                listOf(Color.White.copy(alpha = if (dark) 0.055f else 0.075f), Color.Transparent, Color.Transparent),
                 startY = 0f, endY = 90.dp.toPx(),
             )
             val topLine = Brush.horizontalGradient(
                 listOf(Color.Transparent, Color.White.copy(alpha = if (dark) 0.30f else 0.35f), Color.Transparent)
             )
+            val accentTint = AuroraBackgroundPrefs.accentColor()
             val bottomLine = Brush.horizontalGradient(
-                listOf(Color.Transparent, AuroraBackgroundPrefs.accentColor().copy(alpha = if (dark) 0.30f else 0.35f), Color.Transparent)
+                listOf(Color.Transparent, accentTint.copy(alpha = if (dark) 0.30f else 0.35f), Color.Transparent)
+            )
+            val sheen = Brush.linearGradient(
+                listOf(Color.Transparent, accentTint.copy(alpha = if (dark) 0.055f else 0.045f), Color.Transparent),
+                start = Offset(0f, 0f), end = Offset(size.width * 0.72f, size.height * 0.55f),
             )
             val w = size.width
             val h = size.height
@@ -391,6 +396,7 @@ fun Modifier.auroraGlassSurface(
             val loW = 140.dp.toPx().coerceAtMost(w)
             onDrawBehind {
                 drawRect(fill)
+                drawRect(sheen)
                 drawRect(topLight, size = Size(w, 90.dp.toPx().coerceAtMost(h)))
                 drawRect(rimBrush, style = Stroke(width = lineH))
                 if (highlight) {
