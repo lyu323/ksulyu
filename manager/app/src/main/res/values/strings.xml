@@ -629,6 +629,11 @@
     <string name="aurora_widget_skin">Device</string>
     <string name="aurora_widget_add">Add desktop widget</string>
     <string name="aurora_widget_manual">Long-press home screen → Widgets → KSUYU Hardware</string>
-    <string name="aurora_widget_hint">Follows 5s in-app sampling; 60s fallback in background. No extra permissions, no resident service.</string>
+    <string name="aurora_widget_hint">1s live refresh with root status; 60s fallback in background. No extra permissions, no resident service.</string>
     <string name="aurora_widget_expand_suffix"> · expand to add widget</string>
+    <string name="aurora_widget_root_none">No root · installing the manager does not grant root</string>
+    <string name="aurora_widget_root_temp">Temporary root · su works, kernel not granted</string>
+    <string name="aurora_widget_root_full">KSU working · manager trusted</string>
+    <string name="aurora_widget_realtime">1s live refresh in foreground · 60s fallback · root status</string>
+    <string name="aurora_driver_title">Driver &amp; trust status</string>
 </resources>
