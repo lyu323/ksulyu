@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v39 新图标「月蚀晶核」：深空靛蓝 → 青绿极光渐变底 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="6"
+                android:startY="2"
+                android:endX="102"
+                android:endY="106">
+                <item android:offset="0" android:color="#FF0B1A2E" />
+                <item android:offset="0.42" android:color="#FF123C52" />
+                <item android:offset="0.72" android:color="#FF1B6F70" />
+                <item android:offset="1" android:color="#FF2FA98F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- 右下极光弧 -->
+    <path
+        android:pathData="M8,84C34,54 76,50 106,72"
+        android:strokeWidth="9"
+        android:strokeColor="#224FD9C6"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M2,96C32,66 78,64 108,86"
+        android:strokeWidth="5"
+        android:strokeColor="#1AFFF0C0"
+        android:strokeLineCap="round" />
+</vector>
