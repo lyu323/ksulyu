@@ -101,6 +101,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.isDynamicColor
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import me.weishu.kernelsu.ui.component.aurora.AuroraDriverStatusCard
 
 @Composable
 fun HomePagerMiuix(
@@ -181,6 +182,7 @@ fun HomePagerMiuix(
                         AuroraHubCard()
                         AuroraUpstreamCard(actions = actions)
                         AuroraLkmLocalCard()
+                        AuroraDriverStatusCard()
                         AuroraStatusCard(
                             state = state,
                             actions = actions,
