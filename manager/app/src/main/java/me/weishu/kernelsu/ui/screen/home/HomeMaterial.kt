@@ -79,6 +79,7 @@ import me.weishu.kernelsu.ui.component.material.TonalCard
 import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
 import me.weishu.kernelsu.ui.component.rebootlistpopup.RebootListPopup
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
+import me.weishu.kernelsu.ui.component.aurora.AuroraDriverStatusCard
 
 @Composable
 fun HomePagerMaterial(
@@ -141,6 +142,7 @@ fun HomePagerMaterial(
             AuroraHubCard()
             AuroraUpstreamCard(actions = actions)
             AuroraLkmLocalCard()
+            AuroraDriverStatusCard()
             StatusCard(
                 state = state,
                 actions = actions,
