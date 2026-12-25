@@ -103,7 +103,9 @@ object AuroraDeviceMonitor {
         if (job?.isActive == true) return
         job = scope.launch {
             while (isActive) {
-                _snapshot.value = readSnapshot()
+                val snap = sampleOnce()
+                _snapshot.value = snap
+                AuroraWidgetProvider.push(ksuApp, snap)
                 delay(INTERVAL)
             }
         }
@@ -117,6 +119,9 @@ object AuroraDeviceMonitor {
             job = null
         }
     }
+
+    /** 供桌面挂件在后台单独采样：与主循环共用同一把锁，避免 shellCache 并发写坏。 */
+    fun sampleOnce(): HardwareSnapshot = synchronized(this) { readSnapshot() }
 
     private fun readFirst(path: String): String? = try {
         File(path).takeIf { it.isFile }?.bufferedReader()?.use { it.readLine()?.trim() }
