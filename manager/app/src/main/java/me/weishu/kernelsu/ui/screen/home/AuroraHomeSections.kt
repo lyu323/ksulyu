@@ -43,6 +43,7 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraSectionTitle
 import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
 import me.weishu.kernelsu.ui.component.aurora.AuroraTextPrefs
 import me.weishu.kernelsu.ui.component.aurora.AuroraWidgetProvider
+import me.weishu.kernelsu.ui.component.aurora.AuroraWidgetLiveService
 import me.weishu.kernelsu.ui.component.aurora.auroraReadablePanel
 import me.weishu.kernelsu.ui.navigation3.Route
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -984,6 +985,7 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
     val values = snap.values()
     val extras = snap.extras()
     var expanded by remember { mutableStateOf(false) }
+    var liveOn by remember { mutableStateOf(AuroraWidgetLiveService.isOn(context)) }
 
     AuroraGlassCard(
         onClick = { expanded = !expanded },
@@ -1107,6 +1109,21 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                         text = stringResource(R.string.aurora_widget_hint),
                         fontSize = AuroraTextPrefs.fs(9f),
                         color = AuroraTextPrefs.sub(0.50f),
+                    )
+                    TextButton(
+                        text = if (liveOn) stringResource(R.string.aurora_widget_live_off)
+                               else stringResource(R.string.aurora_widget_live_on),
+                        onClick = {
+                            val next = !liveOn
+                            AuroraWidgetLiveService.setOn(context, next)
+                            liveOn = next
+                            AuroraWidgetProvider.push(context, snap)
+                            Toast.makeText(context,
+                                if (next) R.string.aurora_widget_live_started
+                                else R.string.aurora_widget_live_stopped,
+                                Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
