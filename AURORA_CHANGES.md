@@ -966,3 +966,19 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
   文字颜色 / 字号 / 强度自定义照常生效。
 - 配套 [lyu323/ksuyu-kernel-launcher](https://github.com/lyu323/ksuyu-kernel-launcher)
   升级 v1.1.0：硬件只读自检、安全自检、复制加载命令、报告附硬件快照、UI 22dp 统一。
+
+## v3.3.2-aurora.38 · 桌面应用挂件 + UI 统一
+
+- 新增 `AuroraWidgetProvider`（AppWidgetProvider）：桌面「原子组件 / 小组件」列表里
+  出现「KSUYU 硬件监控」挂件，圆角渐变玻璃卡显示 CPU/GPU 频率、CPU/电池/整机温度、
+  电池功率与采样时间；整卡点击打开管理器，刷新按钮立即采样。
+- 挂件数据：App 前台由 `AuroraDeviceMonitor` 每 5s 节流推送，后台由 AlarmManager
+  每 60s 兜底，系统 30min 周期再兜一层；采样统一走 `sampleOnce()` 加同一把锁，
+  不新增权限、不联网、不后台常驻服务。
+- 首页硬件监控卡展开区新增「添加桌面挂件」（`requestPinAppWidget`，不支持时给手动引导）
+  与挂件说明；底部提示追加「展开可添加桌面挂件」。
+- UI 统一：首页硬件卡圆角 24→22dp、内边距 14→12dp，与全 App 玻璃卡一致；
+  中英文挂件文案补齐。
+- 配套 [lyu323/ksuyu-kernel-launcher](https://github.com/lyu323/ksuyu-kernel-launcher)
+  升级为**完整内核驱动器项目** v2.0.0：kernel/ 162 个驱动源码、uapi/、DDK 构建链、
+  build-driver.sh、18 份匹配证书 LKM 产物、DRIVER.md；App 前端更名「内核驱动器」。
