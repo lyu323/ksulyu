@@ -110,12 +110,30 @@
         </LinearLayout>
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/w_time"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="end"
-        android:text="—"
-        android:textColor="#8FB0BC"
-        android:textSize="8sp" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginTop="4dp">
+        <TextView
+            android:id="@+id/w_root_state"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="@string/aurora_widget_root_probe"
+            android:textColor="#FFB454"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/w_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:text="—"
+            android:textColor="#8FB0BC"
+            android:textSize="8sp" />
+    </LinearLayout>
 </LinearLayout>
