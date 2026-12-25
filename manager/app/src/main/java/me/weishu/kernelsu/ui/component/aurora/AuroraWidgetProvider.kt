@@ -20,21 +20,19 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * KSUYU 应用挂件（桌面小组件 · 类似 OriginOS「原子组件」那样在桌面添加）。
+ * KSUYU 应用挂件（桌面小组件 · OriginOS「原子组件」那样在桌面添加）。
  *
  * 只做只读 sysfs 采样与 RemoteViews 文本更新：
- *  - App 在前台时由 AuroraDeviceMonitor 每 5s 节流推送一次实时数值；
- *  - 退到后台由 AlarmManager 每 60s 兜底刷新，点击卡片也能立即刷新；
- *  - 不申请额外权限、不联网、不起后台服务、不修改任何系统节点。
+ *  - 默认：App 前台跟随 1s 采样每秒推送；退到后台 AlarmManager 60s 兜底；
+ *  - 开启「挂件实时刷新」后：前台服务 1s 更新，不受 App 前后台影响；
+ *  - 点击卡片打开管理器，点击刷新立即采样并重新探测 root 状态；
+ *  - 不申请额外权限、不联网、不修改任何系统节点。
  */
 class AuroraWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_REFRESH = "ksuyu.widget.refresh"
         private const val ALARM_INTERVAL = 60_000L
-        private const val PUSH_INTERVAL = 1_000L
-
-        @Volatile private var lastPush = 0L
 
         private fun component(context: Context) =
             ComponentName(context.applicationContext, AuroraWidgetProvider::class.java)
@@ -55,15 +53,13 @@ class AuroraWidgetProvider : AppWidgetProvider() {
             return mgr.requestPinAppWidget(component(context), null, null)
         }
 
-        /** App 前台采样时推送（与 1s 采样同频，挂件实时更新）。 */
+        /** App 前台采样推送：与采样同频（1s），不再 5s 节流，挂件数值跟手。 */
         fun push(context: Context, snap: HardwareSnapshot) {
-            val now = SystemClock.elapsedRealtime()
-            if (now - lastPush < PUSH_INTERVAL) return
-            lastPush = now
             runCatching { render(context.applicationContext, snap) }
         }
 
-        private fun render(context: Context, snap: HardwareSnapshot) {
+        /** 供实时服务 / 广播刷新共用：从一份采样快照渲染整张挂件卡。 */
+        fun render(context: Context, snap: HardwareSnapshot) {
             val rv = RemoteViews(context.packageName, R.layout.aurora_widget)
             rv.setTextViewText(R.id.w_cpu_freq, fmtFreq(snap.cpuFreqMhz))
             rv.setTextViewText(R.id.w_cpu_temp, fmtTemp(snap.cpuTempC))
@@ -77,15 +73,12 @@ class AuroraWidgetProvider : AppWidgetProvider() {
             )
             rv.setTextViewText(
                 R.id.w_status,
-                if (snap.charging) "⚡ LIVE" else "● LIVE",
+                if (AuroraWidgetLiveService.isOn(context)) "● 实时"
+                else if (snap.charging) "⚡ LIVE" else "● LIVE",
             )
-            val (rootText, rootColor) = when (snap.rootLevel) {
-                2 -> context.getString(R.string.aurora_widget_root_full) to 0xFF7FF0C6
-                1 -> context.getString(R.string.aurora_widget_root_temp) to 0xFFFFC978
-                else -> context.getString(R.string.aurora_widget_root_none) to 0xFFFF9AA8
-            }
-            rv.setTextViewText(R.id.w_root_state, rootText)
-            rv.setTextColor(R.id.w_root_state, rootColor.toInt())
+            val root = AuroraWidgetRoot.info()
+            rv.setTextViewText(R.id.w_root_state, root.label)
+            rv.setTextColor(R.id.w_root_state, root.color)
             // 整卡点击打开管理器
             rv.setOnClickPendingIntent(
                 R.id.w_root,
@@ -95,12 +88,12 @@ class AuroraWidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
-            // 刷新按钮点击立即采样
+            // 刷新按钮点击立即采样 + 重探 root
             rv.setOnClickPendingIntent(R.id.w_refresh, refreshIntent(context))
             AppWidgetManager.getInstance(context).updateAppWidget(component(context), rv)
         }
 
-        /** 后台兜底：60s 一次不精确闹钟（系统 inexact 下限）；前台由 push 提供 1s 实时数值。 */
+        /** 后台兜底：60s 一次不精确闹钟；实时服务开启时由服务接管。 */
         fun schedule(context: Context) {
             val am = context.applicationContext
                 .getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
@@ -138,7 +131,10 @@ class AuroraWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ACTION_REFRESH -> refreshAsync(context)
+            ACTION_REFRESH -> {
+                AuroraWidgetRoot.invalidate()
+                refreshAsync(context)
+            }
             else -> super.onReceive(context, intent)
         }
     }
