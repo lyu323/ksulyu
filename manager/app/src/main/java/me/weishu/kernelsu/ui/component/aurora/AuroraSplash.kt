@@ -1952,6 +1952,25 @@ private fun DrawScope.drawSplashPolish(
             style = Stroke(width = 2.2f),
         )
     }
+    // v39：边缘流光 + 星轨尾迹，所有 12 套动画共用，绘制调用数仍为常数
+    for (i in 0 until 6) {
+        val a = wave * (0.35f + i * 0.06f) + i * 1.0471976f
+        val rr = s.minDimension * (0.40f + 0.018f * sin(cycle * 6.2831853f + i))
+        val px = c.x + cos(a) * rr
+        val py = c.y + sin(a) * rr
+        drawCircle(
+            color = (if (i % 2 == 0) accent else Color(0xFFB9F0FF))
+                .copy(alpha = 0.20f * reveal * (0.6f + 0.4f * sin(cycle * 6.2831853f + i))),
+            radius = 1.9f + (i % 3) * 0.7f, center = Offset(px, py),
+        )
+    }
+    drawRect(
+        brush = Brush.linearGradient(
+            listOf(Color.Transparent, accent.copy(alpha = 0.055f * reveal), Color.Transparent),
+            start = Offset(0f, s.height * (0.18f + 0.12f * sin(cycle * 6.2831853f))),
+            end = Offset(s.width, s.height * (0.62f + 0.12f * sin(cycle * 6.2831853f))),
+        ),
+    )
     // 暗角：四周压暗，视线收拢到中心图形
     drawRect(
         brush = Brush.radialGradient(
