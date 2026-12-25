@@ -612,4 +612,17 @@
     <string name="aurora_shizuku_step4">4. 在 Shizuku 通知里输入 6 位配对码（建议分屏），回到 Shizuku 点启动</string>
     <string name="aurora_shizuku_step5">5. 回到本页 → 请求授权 → 重新采样，温度与 GPU 频率即会补全</string>
     <string name="aurora_shizuku_boundary">shell(uid 2000) 不是 root：配对码必须在 Shizuku 内输入；非 root 服务每次重启需重新启动。</string>
+    <string name="aurora_widget_title">KSUYU 硬件监控</string>
+    <string name="aurora_widget_desc">极光玻璃桌面挂件 · CPU / GPU / 电池实时状态</string>
+    <string name="aurora_widget_refresh">刷新</string>
+    <string name="aurora_widget_cpu">CPU 频率</string>
+    <string name="aurora_widget_cpu_temp">CPU 温度</string>
+    <string name="aurora_widget_gpu">GPU 频率</string>
+    <string name="aurora_widget_batt">电池温度</string>
+    <string name="aurora_widget_power">电池功率</string>
+    <string name="aurora_widget_skin">整机温度</string>
+    <string name="aurora_widget_add">添加桌面挂件</string>
+    <string name="aurora_widget_manual">请在桌面长按 → 原子组件 / 小组件里添加「KSUYU 硬件监控」</string>
+    <string name="aurora_widget_hint">挂件每 5 秒跟随 App 采样，退到后台每 60 秒兜底刷新；不申请额外权限、不后台常驻。</string>
+    <string name="aurora_widget_expand_suffix"> · 展开可添加桌面挂件</string>
 </resources>
