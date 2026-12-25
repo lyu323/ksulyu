@@ -997,3 +997,18 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
   绘制调用数仍为常数、性能模式跳过。
 - 内核驱动器项目 [ksuyu-kernel-launcher](https://github.com/lyu323/ksuyu-kernel-launcher)
   升级 v2.1.0：产物校验脚本接入 CI 门禁、`/proc/modules` 驱动加载状态、DRIVER.md 三态与校验章节。
+
+### v39 叠加：棱镜翼核图标 / 挂件实时服务 / root 三态挂件行 / 动画精修
+
+- 新增第 9 套「棱镜翼核」图标变体（`ic_launcher_bg_nova` + `AliasNova`），
+  `ic_launcher_foreground` 重绘为双翼渐变棱镜 + 菱形晶核；原有别名与月蚀图标共存。
+- 新增可选 `AuroraWidgetLiveService`（dataSync 前台服务）：开启后挂件每秒更新，
+  不受 App 前后台限制；常驻通知一键关闭，关闭时回到 60s 闹钟兜底；
+  App 前台推送节流由 5s 去掉，与 1s 采样同频。
+- 挂件新增 root 状态行（`AuroraWidgetRoot` 10s 异步缓存，不阻塞渲染）：
+  「未获得 root · 仅只读监测」/「临时 root（无 KSU 驱动）· 重启可能失效」/
+  「KSU 驱动工作中 · root 已就绪」，点刷新强制重探；角标显示「实时」。
+- 首页硬件卡展开区加实时刷新开关；12 套动画共用精修层加边缘色散光带、
+  8 道终点星芒、12 线细网格脉动（各合并为单次绘制，性能模式跳过）。
+- 配套内核驱动器 v2.1.0：`tools/check_driver.py` 纳入 CI 门禁、
+  `prebuilt/SHA256SUMS.txt`、`DRIVER.md` 自检章节，前端安全卡展示驱动规模。
