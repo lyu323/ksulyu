@@ -118,7 +118,7 @@ private fun HubChip(text: String, primary: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             text = text, fontSize = AuroraTextPrefs.fs(11f), fontWeight = FontWeight.Medium,
-            color = if (primary) Color(0xFFB9F0FF) else AuroraTextPrefs.sub(0.85f),
+            color = if (primary) auroraAccentInk() else AuroraTextPrefs.sub(0.85f),
         )
     }
 }
