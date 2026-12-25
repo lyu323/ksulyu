@@ -2018,4 +2018,40 @@ private fun DrawScope.drawSplashPolish(
         points = pts, pointMode = PointMode.Points,
         color = Color.White.copy(alpha = 0.16f * reveal), strokeWidth = 1.4f,
     )
+    // 边缘色散光带：左右两道冷暖渐变窄带随呼吸胀缩，给全部 12 套样式统一镜头感
+    val edgePulse = 0.55f + 0.45f * sin(cycle * 6.2831853f)
+    val edgeW = s.width * 0.075f * edgePulse
+    drawRect(
+        brush = Brush.horizontalGradient(
+            listOf(accent.copy(alpha = 0.10f * reveal * edgePulse), Color.Transparent),
+            startX = 0f, endX = edgeW,
+        ),
+        topLeft = Offset.Zero, size = Size(edgeW, s.height),
+    )
+    drawRect(
+        brush = Brush.horizontalGradient(
+            listOf(Color.Transparent, Color(0xFF58CDE4).copy(alpha = 0.09f * reveal * edgePulse)),
+            startX = s.width - edgeW, endX = s.width,
+        ),
+        topLeft = Offset(s.width - edgeW, 0f), size = Size(edgeW, s.height),
+    )
+    // 终点脉冲星芒：8 道放射短线合并成一条 Path，一次 drawPath
+    val burst = 0.35f + 0.65f * reveal * edgePulse
+    val star = Path()
+    for (i in 0 until 8) {
+        val a = i * 0.7853982f + spin * 0.00035f
+        val r0 = s.minDimension * 0.41f
+        val r1 = r0 + s.minDimension * 0.045f * burst
+        star.moveTo(c.x + cos(a) * r0, c.y + sin(a) * r0)
+        star.lineTo(c.x + cos(a) * r1, c.y + sin(a) * r1)
+    }
+    drawPath(star, accent.copy(alpha = 0.18f * reveal * burst), style = Stroke(width = 1.6f))
+    // 细网格脉动：6 条水平 + 6 条竖直线合并一个 Path，一次绘制
+    val grid = Path()
+    val gap = s.minDimension / 7f
+    for (i in 1..6) {
+        grid.moveTo(0f, i * gap); grid.lineTo(s.width, i * gap)
+        grid.moveTo(i * gap, 0f); grid.lineTo(i * gap, s.height)
+    }
+    drawPath(grid, Color.White.copy(alpha = 0.022f * reveal * edgePulse), style = Stroke(width = 0.8f))
 }
