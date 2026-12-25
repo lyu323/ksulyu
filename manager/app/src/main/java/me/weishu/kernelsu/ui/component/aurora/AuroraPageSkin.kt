@@ -90,18 +90,31 @@ object AuroraTextPrefs {
     fun fs(base: Float): TextUnit = (base * factor()).sp
 }
 
+/**
+ * 主题感知的强调「墨色」：深色主题用亮薄荷 / 亮青 / 琥珀，
+ * 浅色主题自动换成同色系深色，保证在浅色玻璃与自定义壁纸上仍有足够对比度。
+ */
+@Composable
+fun auroraAccentInk(): Color = if (isInDarkTheme()) Color(0xFF43D9A3) else Color(0xFF0B7757)
+
+@Composable
+fun auroraCyanInk(): Color = if (isInDarkTheme()) Color(0xFF58CDE4) else Color(0xFF0A6385)
+
+@Composable
+fun auroraAmberInk(): Color = if (isInDarkTheme()) Color(0xFFFFB454) else Color(0xFF935200)
+
 /** 给 Aurora 自研卡片的次级文字蒙一层可读底色板，避免自定义壁纸把字吃掉。 */
 @Composable
 fun auroraReadablePanel(): Brush {
     val dark = isInDarkTheme()
     val f = AuroraBackgroundPrefs.glassAlphaFactor()
-    val base = if (dark) Color(0xFF0A1420) else Color(0xFFF2F7FC)
+    val base = if (dark) Color(0xFF0A1420) else Color(0xFFE4EFF6)
     val tint = AuroraBackgroundPrefs.accentColor()
     return Brush.verticalGradient(
         listOf(
-            base.copy(alpha = (0.46f * f).coerceIn(0.30f, 0.62f)),
+            base.copy(alpha = (0.52f * f).coerceIn(0.42f, 0.66f)),
             tint.copy(alpha = (0.045f * f).coerceIn(0.02f, 0.08f)),
-            base.copy(alpha = (0.58f * f).coerceIn(0.38f, 0.72f)),
+            base.copy(alpha = (0.62f * f).coerceIn(0.48f, 0.76f)),
         )
     )
 }
