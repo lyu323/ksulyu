@@ -982,3 +982,18 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
 - 配套 [lyu323/ksuyu-kernel-launcher](https://github.com/lyu323/ksuyu-kernel-launcher)
   升级为**完整内核驱动器项目** v2.0.0：kernel/ 162 个驱动源码、uapi/、DDK 构建链、
   build-driver.sh、18 份匹配证书 LKM 产物、DRIVER.md；App 前端更名「内核驱动器」。
+
+## v3.3.2-aurora.39 · 实时挂件 / root 三态 / 月蚀晶核图标 / 驱动状态
+
+- 挂件推送 5s → **1s**，与硬件采样同频（前台实时）；后台 60s 不精确闹钟兜底；
+  `AuroraDeviceMonitor.sampleOnce()` 加 5s 缓存的 root 三态探测：
+  未获取 / 临时 root（su 可用但 `isFullFeatured()` 为假）/ KSU 完整授信。
+  挂件新增状态行，分别给提示、临时标记与工作中标识，时间显示到秒。
+- 新默认自适应图标「月蚀晶核」：`ic_launcher_bg_eclipse` 深空极光渐变 +
+  `ic_launcher_eclipse_fg` 双环星轨 / 四片晶体蝶翼 / 中心光核 / 星点；别名图标切换不受影响。
+- 新增 `AuroraDriverStatusCard` 并接入 Miuix / Material 首页：三态、内核 KSU 版本、
+  内核与管理器 UAPI、授信、LKM 模式、内置 LKM、安全模式、su 兼容、超级用户数、复制诊断。
+- 全部 12 套启动动画共用 `drawSplashPolish` 新增 6 点旋转星轨尾迹与边缘流光带，
+  绘制调用数仍为常数、性能模式跳过。
+- 内核驱动器项目 [ksuyu-kernel-launcher](https://github.com/lyu323/ksuyu-kernel-launcher)
+  升级 v2.1.0：产物校验脚本接入 CI 门禁、`/proc/modules` 驱动加载状态、DRIVER.md 三态与校验章节。
