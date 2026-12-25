@@ -268,7 +268,7 @@ fun AuroraPersonalizeCard() {
         }
     }
 
-    AuroraGlassCard(cornerRadius = 24.dp, contentPadding = 14.dp) {
+    AuroraGlassCard(cornerRadius = 22.dp, contentPadding = 12.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
