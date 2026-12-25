@@ -64,6 +64,7 @@ object AuroraIconPrefs {
         "me.weishu.kernelsu.ui.AliasSakura" to "樱粉薄暮",
         "me.weishu.kernelsu.ui.AliasGlacier" to "冰川蓝光",
         "me.weishu.kernelsu.ui.AliasNight" to "极夜深蓝",
+        "me.weishu.kernelsu.ui.AliasNova" to "棱镜翼核",
     )
 
     private val prefs by lazy {
