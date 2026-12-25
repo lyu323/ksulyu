@@ -618,4 +618,17 @@
     <string name="aurora_shizuku_step4">4. Enter the 6-digit code in Shizuku notification (split screen helps), then tap Start</string>
     <string name="aurora_shizuku_step5">5. Back here → Authorize → Resample; CPU/GPU/battery temperatures will fill in</string>
     <string name="aurora_shizuku_boundary">Shell (uid 2000) is not root: pairing code must be entered in Shizuku itself; service stops after reboot.</string>
+    <string name="aurora_widget_title">KSUYU Hardware</string>
+    <string name="aurora_widget_desc">Aurora glass widget with live CPU / GPU / battery status</string>
+    <string name="aurora_widget_refresh">Refresh</string>
+    <string name="aurora_widget_cpu">CPU freq</string>
+    <string name="aurora_widget_cpu_temp">CPU temp</string>
+    <string name="aurora_widget_gpu">GPU freq</string>
+    <string name="aurora_widget_batt">Battery temp</string>
+    <string name="aurora_widget_power">Power</string>
+    <string name="aurora_widget_skin">Device</string>
+    <string name="aurora_widget_add">Add desktop widget</string>
+    <string name="aurora_widget_manual">Long-press home screen → Widgets → KSUYU Hardware</string>
+    <string name="aurora_widget_hint">Follows 5s in-app sampling; 60s fallback in background. No extra permissions, no resident service.</string>
+    <string name="aurora_widget_expand_suffix"> · expand to add widget</string>
 </resources>
