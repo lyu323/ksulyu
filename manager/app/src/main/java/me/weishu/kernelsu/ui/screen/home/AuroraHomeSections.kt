@@ -1122,7 +1122,7 @@ fun AuroraUpstreamCard(actions: HomeActions) {
         "超级用户日志" to Route.Sulog,
         "安装 / 刷入" to Route.Install,
     )
-    AuroraGlassCard(cornerRadius = 20.dp, contentPadding = 10.dp) {
+    AuroraGlassCard(cornerRadius = 22.dp, contentPadding = 12.dp) {
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(16.dp))
