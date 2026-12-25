@@ -242,7 +242,7 @@ fun AuroraShizukuCard() {
     val readCount by AuroraDeviceMonitor.shellReadCount.collectAsStateWithLifecycle()
     val channel by AuroraDeviceMonitor.shellChannel.collectAsStateWithLifecycle()
 
-    AuroraGlassCard(cornerRadius = 24.dp, contentPadding = 14.dp) {
+    AuroraGlassCard(cornerRadius = 22.dp, contentPadding = 12.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
