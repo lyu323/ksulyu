@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面应用挂件：仿原子组件的圆角玻璃卡，纯 RemoteViews 兼容控件 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/aurora_widget_bg"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/w_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/aurora_widget_title"
+            android:textColor="#F2F8FC"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/w_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="● LIVE"
+            android:textColor="#7FF0C6"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/w_refresh"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/aurora_widget_chip"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:text="@string/aurora_widget_refresh"
+            android:textColor="#DDF7EE"
+            android:textSize="9sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/aurora_widget_cpu" android:textColor="#A9C6D2" android:textSize="9sp" />
+            <TextView android:id="@+id/w_cpu_freq" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="—" android:textColor="#F2F8FC" android:textSize="13sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/aurora_widget_cpu_temp" android:textColor="#A9C6D2" android:textSize="9sp" />
+            <TextView android:id="@+id/w_cpu_temp" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="—" android:textColor="#C9E9F2" android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/aurora_widget_gpu" android:textColor="#A9C6D2" android:textSize="9sp" />
+            <TextView android:id="@+id/w_gpu_freq" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="—" android:textColor="#F2F8FC" android:textSize="13sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/aurora_widget_batt" android:textColor="#A9C6D2" android:textSize="9sp" />
+            <TextView android:id="@+id/w_batt_temp" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="—" android:textColor="#C9E9F2" android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/aurora_widget_power" android:textColor="#A9C6D2" android:textSize="9sp" />
+            <TextView android:id="@+id/w_batt_power" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="—" android:textColor="#7FF0C6" android:textSize="13sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/aurora_widget_skin" android:textColor="#A9C6D2" android:textSize="9sp" />
+            <TextView android:id="@+id/w_device_temp" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="—" android:textColor="#C9E9F2" android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/w_time"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:text="—"
+        android:textColor="#8FB0BC"
+        android:textSize="8sp" />
+</LinearLayout>
