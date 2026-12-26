@@ -629,7 +629,7 @@
     <string name="aurora_widget_skin">Device</string>
     <string name="aurora_widget_add">Add desktop widget</string>
     <string name="aurora_widget_manual">Long-press home screen → Widgets → KSUYU Hardware</string>
-    <string name="aurora_widget_hint">1s foreground live refresh by default; a 60s watchdog revives the service after swipe-away.</string>
+    <string name="aurora_widget_hint">1s live service starts automatically; exact-alarm exemption revives it after swipe-away or reboot.</string>
     <string name="aurora_widget_expand_suffix"> · expand to add widget</string>
     <string name="aurora_widget_root_none">No root · installing the manager does not grant root</string>
     <string name="aurora_widget_root_temp">Temporary root · su works, kernel not granted</string>
@@ -656,4 +656,14 @@
     <string name="aurora_widget_uptime_fmt">Up %1$s</string>
     <string name="aurora_widget_cores_fmt">CPU %1$s cores</string>
     <string name="aurora_widget_channel_fmt">Source · %1$s</string>
+    <string name="aurora_stealth_title">Background stealth &amp; keep-alive</string>
+    <string name="aurora_stealth_silent_on">Hide persistent notification</string>
+    <string name="aurora_stealth_silent_off">Restore notification</string>
+    <string name="aurora_stealth_silent_started">Silent channel enabled</string>
+    <string name="aurora_stealth_silent_stopped">Normal notification channel restored</string>
+    <string name="aurora_stealth_recents_on">Hide recents card</string>
+    <string name="aurora_stealth_recents_off">Restore recents card</string>
+    <string name="aurora_stealth_recents_started">Hidden from recents, clear-all will not stop the service</string>
+    <string name="aurora_stealth_recents_stopped">Recents card restored</string>
+    <string name="aurora_stealth_hint">Stealth only changes the notification &amp; recents card; exact alarms revive a frozen service.</string>
 </resources>
