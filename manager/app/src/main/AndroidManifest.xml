@@ -472,6 +472,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- 挂件实时守护：开机 / 应用替换 / 60s 闹钟 / 划掉后台后的短闹钟 -->
+        <receiver
+            android:name=".ui.component.aurora.AuroraWidgetWakeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="ksuyu.widget.wake" />
+            </intent-filter>
+        </receiver>
+
         <!-- 桌面应用挂件：在桌面「原子组件 / 小组件」列表里添加，只读 sysfs 采样 -->
         <receiver
             android:name=".ui.component.aurora.AuroraWidgetProvider"
