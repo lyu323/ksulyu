@@ -133,6 +133,20 @@ object AuroraDeviceMonitor {
         return snap
     }
 
+    /** 看门狗专用轻量采样：只读 BatteryAPI / 直读 / 已有 shellCache，绝不跑 shellBatch。
+     *  广播 goAsync 只有约 10 秒窗口，无 root 设备上 su 尝试可能远超这个时间。 */
+    private var lite = false
+    fun sampleLite(): HardwareSnapshot = synchronized(this) {
+        lite = true
+        try {
+            val snap = readSnapshot().copy(rootLevel = probeRootLevel())
+            _snapshot.value = snap
+            return snap
+        } finally {
+            lite = false
+        }
+    }
+
     @Volatile private var rootLevelCache = 0
     private var rootProbeAt = 0L
     private var rootSuFailAt = 0L
@@ -500,7 +514,7 @@ object AuroraDeviceMonitor {
         // 每 3 次采样刷新一次 shell 兜底缓存；通道全失败时 20s 内不重试且保留旧缓存，
         // 避免无 root 的后台广播每次都起 su 卡住 goAsync
         val nowEl = SystemClock.elapsedRealtime()
-        if (tick % 3 == 0 && (shellCache.isNotEmpty() || nowEl - lastShellFailAt > 20_000L)) {
+        if (!lite && tick % 3 == 0 && (shellCache.isNotEmpty() || nowEl - lastShellFailAt > 20_000L)) {
             val fresh = shellBatch()
             if (fresh.isNotEmpty()) shellCache = fresh
             else lastShellFailAt = nowEl
