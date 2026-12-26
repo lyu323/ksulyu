@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v40 新默认图标前景：三层棱环 + 六边晶核 + 极光弧 + 星点 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 外棱环（旋转棱线感） -->
+    <path android:pathData="M54,16L88,35V73L54,92L20,73V35Z"
+        android:strokeWidth="1.5" android:strokeColor="#66C8F0FF" />
+    <path android:pathData="M54,24L81,39V69L54,84L27,69V39Z"
+        android:strokeWidth="1.1" android:strokeColor="#5588E0FF" />
+    <!-- 极光弧带 -->
+    <path android:pathData="M22,60C34,34 70,30 88,48"
+        android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeColor="#CCE4FFFF" />
+    <path android:pathData="M86,66C72,86 38,88 22,70"
+        android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeColor="#887FF0C6" />
+    <!-- 中心六边晶核 -->
+    <path android:pathData="M54,36L70,45V63L54,72L38,63V45Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="38" android:startY="36" android:endX="70" android:endY="72">
+                <item android:offset="0" android:color="#FFE6FFFA" />
+                <item android:offset="0.5" android:color="#FF79E6D8" />
+                <item android:offset="1" android:color="#FF6C8CF0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M54,36L70,45V63L54,72L38,63V45Z"
+        android:strokeWidth="1.4" android:strokeColor="#CCFFFFFF" />
+    <path android:pathData="M54,44L63,49V59L54,64L45,59V49Z"
+        android:fillColor="#3F0A2333" android:strokeWidth="0.8" android:strokeColor="#99FFFFFF" />
+    <!-- 星点 -->
+    <path android:pathData="M26,26m2,0a2,2 0,1 0,-4 0a2,2 0,1 0,4 0" android:fillColor="#CCFFFFFF" />
+    <path android:pathData="M84,80m1.6,0a1.6,1.6 0,1 0,-3.2 0a1.6,1.6 0,1 0,3.2 0" android:fillColor="#99CFF7FF" />
+    <path android:pathData="M54,12m1.6,0a1.6,1.6 0,1 0,-3.2 0a1.6,1.6 0,1 0,3.2 0" android:fillColor="#B3CFF7FF" />
+</vector>
