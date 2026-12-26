@@ -44,6 +44,7 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
 import me.weishu.kernelsu.ui.component.aurora.AuroraTextPrefs
 import me.weishu.kernelsu.ui.component.aurora.AuroraWidgetProvider
 import me.weishu.kernelsu.ui.component.aurora.AuroraWidgetLiveService
+import me.weishu.kernelsu.ui.component.aurora.AuroraStealthPrefs
 import me.weishu.kernelsu.ui.component.aurora.auroraReadablePanel
 import me.weishu.kernelsu.ui.navigation3.Route
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -974,7 +975,11 @@ private fun AuroraKmiChip(
 fun AuroraHardwareMonitorCard(active: Boolean = true) {
     // 引用计数采样：只在首页**当前可见**时读 sysfs，切页/退后台立即停，不拖慢滚动
     DisposableEffect(active) {
-        if (active) AuroraDeviceMonitor.acquire()
+        if (active) {
+            AuroraDeviceMonitor.acquire()
+            // 首页可见 = 前台上下文，直接拉起实时服务最可靠
+            runCatching { AuroraWidgetProvider.ensureLive(context) }
+        }
         onDispose { if (active) AuroraDeviceMonitor.release() }
     }
     val snap by AuroraDeviceMonitor.snapshot.collectAsState()
@@ -986,6 +991,8 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
     val extras = snap.extras()
     var expanded by remember { mutableStateOf(false) }
     var liveOn by remember { mutableStateOf(AuroraWidgetLiveService.isOn(context)) }
+    var silent by remember { mutableStateOf(AuroraStealthPrefs.silent(context)) }
+    var hideRecents by remember { mutableStateOf(AuroraStealthPrefs.hideRecents(context)) }
 
     AuroraGlassCard(
         onClick = { expanded = !expanded },
@@ -1149,6 +1156,57 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                     )
                     Text(
                         text = stringResource(R.string.aurora_widget_battery_opt_hint),
+                        fontSize = AuroraTextPrefs.fs(9f),
+                        color = AuroraTextPrefs.sub(0.50f),
+                    )
+                    // 后台隐藏：静默通知 + 隐藏最近任务卡片，划卡/清后台不再打断实时刷新
+                    Text(
+                        text = stringResource(R.string.aurora_stealth_title),
+                        fontSize = AuroraTextPrefs.fs(11f),
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurface,
+                    )
+                    Text(
+                        text = AuroraStealthPrefs.status(context),
+                        fontSize = AuroraTextPrefs.fs(9f),
+                        color = AuroraTextPrefs.sub(0.55f),
+                    )
+                    TextButton(
+                        text = if (silent) stringResource(R.string.aurora_stealth_silent_off)
+                               else stringResource(R.string.aurora_stealth_silent_on),
+                        onClick = {
+                            val next = !silent
+                            AuroraStealthPrefs.setSilent(context, next)
+                            silent = next
+                            Toast.makeText(context,
+                                if (next) R.string.aurora_stealth_silent_started
+                                else R.string.aurora_stealth_silent_stopped,
+                                Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(
+                        text = if (hideRecents) stringResource(R.string.aurora_stealth_recents_off)
+                               else stringResource(R.string.aurora_stealth_recents_on),
+                        onClick = {
+                            val next = !hideRecents
+                            AuroraStealthPrefs.setHideRecents(context, next)
+                            hideRecents = next
+                            runCatching {
+                                val atm = context.getSystemService(android.app.ActivityManager::class.java)
+                                atm?.appTasks?.forEach { task ->
+                                    runCatching { task.setExcludeFromRecents(next) }
+                                }
+                            }
+                            Toast.makeText(context,
+                                if (next) R.string.aurora_stealth_recents_started
+                                else R.string.aurora_stealth_recents_stopped,
+                                Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(R.string.aurora_stealth_hint),
                         fontSize = AuroraTextPrefs.fs(9f),
                         color = AuroraTextPrefs.sub(0.50f),
                     )
