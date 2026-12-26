@@ -34,12 +34,12 @@
 在 [Releases 页面](https://github.com/lyu323/ksulyu/releases) 下载；当前可用的直链：
 
 - 正式版 APK（三 ABI，versionCode 30788）：
-  `https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.39/KernelSU_Aurora_v3.3.2-aurora.39_30044-release.apk`
+  `https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.40/KernelSU_Aurora_v3.3.2-aurora.40_30044-release.apk`
 - 匹配证书 LKM（android12-5.10）：
-  `https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.39/lkm-aarch64-android12-5.10_kernelsu.ko`
-- 校验值：`https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.39/SHA256SUMS.txt`
+  `https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.40/lkm-aarch64-android12-5.10_kernelsu.ko`
+- 校验值：`https://github.com/lyu323/ksulyu/releases/download/v3.3.2-aurora.40/SHA256SUMS.txt`
 - 备用直链（仓库 `apk-assets` 分支 `production/`，内容与 Release 资产逐字节一致）：
-  `https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/KernelSU_Aurora_v3.3.2-aurora.39_30044-release.apk`、`https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/lkm-aarch64-android12-5.10_kernelsu.ko`
+  `https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/KernelSU_Aurora_v3.3.2-aurora.40_30044-release.apk`、`https://raw.githubusercontent.com/lyu323/ksulyu/apk-assets/production/lkm-aarch64-android12-5.10_kernelsu.ko`
 
 - 原 debug 预览包（归档，勿直接安装）：
   `https://github.com/lyu323/ksulyu/releases/download/debug-preview-20261220/KernelSU_Aurora_arm64-v8a_debug.apk`
