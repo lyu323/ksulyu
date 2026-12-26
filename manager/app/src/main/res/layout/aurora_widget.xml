@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面应用挂件 v40：仿原子组件的圆角玻璃卡，纯 RemoteViews 兼容控件。
-     单一 root 状态行 + 两行紧凑数值 + 底部状态条，不再使用 weight 拉伸内容区，
-     避免小尺寸格子把温度数值与底部文字裁掉。 -->
+<!-- 桌面应用挂件 v41：仿原子组件的圆角玻璃卡，纯 RemoteViews 兼容控件。
+     v41：数值区扩到 3 行 × 3 列（含 GPU 温度、内存、电量），
+     再加两行「更多指标」（负载 / 运行 / 核数 / 采样通道），后台实时服务驱动。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
@@ -12,7 +12,7 @@
     android:paddingLeft="11dp"
     android:paddingRight="11dp"
     android:paddingTop="9dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="7dp">
 
     <!-- 标题行 -->
     <LinearLayout
@@ -74,13 +74,13 @@
             android:textSize="9sp" />
     </LinearLayout>
 
-    <!-- 唯一 root 状态行：色点 + 文案，不再有第二处同 id 文本 -->
+    <!-- 唯一 root 状态行 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginTop="6dp">
+        android:layout_marginTop="5dp">
 
         <TextView
             android:id="@+id/w_root_dot"
@@ -106,18 +106,14 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- 数值区：两行 × 三列，全部 wrap_content，不参与 weight 压缩 -->
+    <!-- 数值行 1：频率与功率 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:layout_marginTop="8dp">
+        android:layout_marginTop="7dp">
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:includeFontPadding="false" android:maxLines="1"
                 android:text="@string/aurora_widget_cpu" android:textColor="#A9C6D2" android:textSize="9sp" />
@@ -125,12 +121,7 @@
                 android:includeFontPadding="false" android:maxLines="1"
                 android:text="—" android:textColor="#F2F8FC" android:textSize="12sp" android:textStyle="bold" />
         </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:includeFontPadding="false" android:maxLines="1"
                 android:text="@string/aurora_widget_gpu" android:textColor="#A9C6D2" android:textSize="9sp" />
@@ -138,12 +129,7 @@
                 android:includeFontPadding="false" android:maxLines="1"
                 android:text="—" android:textColor="#F2F8FC" android:textSize="12sp" android:textStyle="bold" />
         </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:includeFontPadding="false" android:maxLines="1"
                 android:text="@string/aurora_widget_power" android:textColor="#A9C6D2" android:textSize="9sp" />
@@ -153,17 +139,14 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- 数值行 2：三路温度 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:layout_marginTop="5dp">
+        android:layout_marginTop="4dp">
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:includeFontPadding="false" android:maxLines="1"
                 android:text="@string/aurora_widget_cpu_temp" android:textColor="#A9C6D2" android:textSize="9sp" />
@@ -171,12 +154,15 @@
                 android:includeFontPadding="false" android:maxLines="1"
                 android:text="—" android:textColor="#C9E9F2" android:textSize="11sp" />
         </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:includeFontPadding="false" android:maxLines="1"
+                android:text="@string/aurora_widget_gpu_temp" android:textColor="#A9C6D2" android:textSize="9sp" />
+            <TextView android:id="@+id/w_gpu_temp" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:includeFontPadding="false" android:maxLines="1"
+                android:text="—" android:textColor="#C9E9F2" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:includeFontPadding="false" android:maxLines="1"
                 android:text="@string/aurora_widget_batt" android:textColor="#A9C6D2" android:textSize="9sp" />
@@ -184,12 +170,16 @@
                 android:includeFontPadding="false" android:maxLines="1"
                 android:text="—" android:textColor="#C9E9F2" android:textSize="11sp" />
         </LinearLayout>
+    </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+    <!-- 数值行 3：整机温度 / 内存 / 电量 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="4dp">
+
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:includeFontPadding="false" android:maxLines="1"
                 android:text="@string/aurora_widget_skin" android:textColor="#A9C6D2" android:textSize="9sp" />
@@ -197,9 +187,58 @@
                 android:includeFontPadding="false" android:maxLines="1"
                 android:text="—" android:textColor="#C9E9F2" android:textSize="11sp" />
         </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:includeFontPadding="false" android:maxLines="1"
+                android:text="@string/aurora_widget_mem" android:textColor="#A9C6D2" android:textSize="9sp" />
+            <TextView android:id="@+id/w_mem" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:includeFontPadding="false" android:maxLines="1"
+                android:text="—" android:textColor="#C9E9F2" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:includeFontPadding="false" android:maxLines="1"
+                android:text="@string/aurora_widget_batt_pct" android:textColor="#A9C6D2" android:textSize="9sp" />
+            <TextView android:id="@+id/w_batt_pct" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:includeFontPadding="false" android:maxLines="1"
+                android:text="—" android:textColor="#7FF0C6" android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- 底部细条：仅时间，不再叠第二处 root 文本 -->
+    <!-- 更多指标行：负载 / 运行 / CPU 核数 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="5dp">
+
+        <TextView android:id="@+id/w_load" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:includeFontPadding="false" android:maxLines="1"
+            android:ellipsize="end" android:text="@string/aurora_widget_load"
+            android:textColor="#8FB0BC" android:textSize="9sp" />
+        <TextView android:id="@+id/w_uptime" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:includeFontPadding="false" android:maxLines="1"
+            android:ellipsize="end" android:text="@string/aurora_widget_uptime"
+            android:textColor="#8FB0BC" android:textSize="9sp" />
+        <TextView android:id="@+id/w_cores" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:includeFontPadding="false" android:maxLines="1"
+            android:ellipsize="end" android:text="@string/aurora_widget_cores"
+            android:textColor="#8FB0BC" android:textSize="9sp" />
+    </LinearLayout>
+
+    <!-- 采样通道行 -->
+    <TextView
+        android:id="@+id/w_channel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="@string/aurora_widget_channel"
+        android:textColor="#7796A4"
+        android:textSize="8sp" />
+
     <TextView
         android:id="@+id/w_time"
         android:layout_width="match_parent"
@@ -207,7 +246,7 @@
         android:gravity="end"
         android:includeFontPadding="false"
         android:maxLines="1"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="2dp"
         android:text="—"
         android:textColor="#8FB0BC"
         android:textSize="8sp" />
