@@ -1,6 +1,7 @@
 package me.weishu.kernelsu.ui.component.aurora
 
 import android.app.ActivityManager
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
@@ -177,6 +178,9 @@ object AuroraDeviceMonitor {
     /**
      * shell 侧通配符发现：App 进程常被 SELinux 挡住 /sys/class 目录列举，
      * 所以把路径发现交给 shell 用 glob 展开，一次命令同时发现 + 读取全部节点。
+     * v42 扩充 GPU 专属节点（高通 kgsl、MTK ged、devfreq、gpufreq），
+     * 修复「GPU 频率一直显示 —」：此前候选过滤把 gpufreq_opp_freq、
+     * custom_boost_gpu_freq 等真实节点全排除了。
      */
     private fun shellGlobs(): List<String> = listOf(
         "/sys/class/thermal/thermal_zone*/type",
@@ -189,27 +193,43 @@ object AuroraDeviceMonitor {
         "/sys/devices/system/cpu/cpufreq/policy*/scaling_cur_freq",
         "/sys/class/devfreq/*/cur_freq",
         "/sys/class/devfreq/*/target_freq",
+        "/sys/class/devfreq/*/*freq*",
         "/sys/class/kgsl/kgsl-*/gpuclk",
+        "/sys/class/kgsl/kgsl-*/max_gpuclk",
         "/sys/class/kgsl/kgsl-*/devfreq/cur_freq",
+        "/sys/class/kgsl/kgsl-*/devfreq/*freq*",
         "/sys/kernel/ged/hal/current_frequency",
         "/sys/kernel/ged/hal/cur_gpu_freq",
         "/sys/kernel/ged/hal/custom_boost_gpu_freq",
+        "/sys/kernel/ged/hal/*freq*",
+        "/sys/kernel/ged/hal/*frequency*",
+        "/sys/devices/platform/*/*gpu*/cur_freq",
+        "/sys/devices/platform/*/devfreq/*/cur_freq",
+        "/sys/class/misc/mali*/device/*freq*",
+        "/proc/gpufreq/*freq*",
         "/sys/class/power_supply/*/current_now",
         "/sys/class/power_supply/*/voltage_now",
         "/sys/class/power_supply/*/power_now",
         "/sys/class/power_supply/*/temp",
-        "/proc/gpufreq/gpufreq_opp_freq",
+        "/proc/loadavg",
     )
 
-    /** 把批量 cat 的输出解析成 路径 -> 首行数值。 */
+    /** 把批量 cat 的输出解析成 路径 -> 首行数值；值统一 trim，保留原始文本供首数字提取。 */
     private fun parseBatch(lines: List<String>): Map<String, String> {
         val map = mutableMapOf<String, String>()
         var key: String? = null
         for (line in lines) {
-            if (line.startsWith("@@")) key = line.removePrefix("@@")
-            else if (key != null && line.isNotBlank()) { map[key] = line; key = null }
+            if (line.startsWith("@@")) key = line.removePrefix("@@").trim()
+            else if (key != null && line.isNotBlank()) { map[key] = line.trim(); key = null }
         }
         return map
+    }
+
+    /** 从 "850000000 Hz" / "freq=850000" / "[0] 850000" 之类文本里取第一个数字。 */
+    private fun firstNumber(s: String?): Float? {
+        if (s.isNullOrBlank()) return null
+        val m = Regex("-?\\d+(?:\\.\\d+)?").find(s) ?: return null
+        return m.value.toFloatOrNull()
     }
 
     /**
@@ -253,9 +273,8 @@ object AuroraDeviceMonitor {
         return merged
     }
 
-    /** 直读优先，失败时回退 shell 缓存；所有节点读取都走这里。 */
-    private fun num(path: String): Float? = readFirst(path)?.toFloatOrNull()
-        ?: shellCache[path]?.trim()?.toFloatOrNull()
+    /** 直读优先，失败时回退 shell 缓存；值允许带单位，取首个数字。 */
+    private fun num(path: String): Float? = firstNumber(readFirst(path)) ?: firstNumber(shellCache[path])
 
     /** thermal temp 多为毫度(38000)，battery temp 多为 0.1°C(380)，少数直接是度。 */
     private fun tempC(raw: Float?): Float? {
@@ -344,8 +363,7 @@ object AuroraDeviceMonitor {
         shellCache.keys.filter { it.contains("/cpufreq/") && it.endsWith("cur_freq") }
             .forEach { paths += it }
         for (q in paths.distinct()) {
-            val raw = num(q) ?: shellCache[q]?.trim()?.split(Regex("\\s+"))
-                ?.firstOrNull()?.toFloatOrNull() ?: continue
+            val raw = num(q) ?: continue
             if (raw <= 0f) continue
             val mhz = if (raw > 100_000f) raw / 1000f else raw  // kHz -> MHz
             if (mhz in 100f..6000f) out += mhz
@@ -353,24 +371,15 @@ object AuroraDeviceMonitor {
         return out.take(12)
     }
 
-    /** GPU 频率来源节点：排查「GPU 频率显示 —」时一眼定位。 */
-    private fun gpuSource(): String = shellCache.keys.firstOrNull { q ->
-        (q.endsWith("cur_freq") || q.endsWith("gpuclk") || q.endsWith("current_frequency")) &&
-            !q.contains("/cpufreq/") && !q.contains("/policy")
-    } ?: "—"
-
-    /**
-     * GPU 频率：已知节点 + shell 发现的全部频率节点。
-     * 很多 ROM（尤其 vivo / MTK）把 GPU devfreq 放在自定义路径，且 type 读不到，
-     * 所以这里不再按"路径里必须带 gpu"过滤，凡 cur_freq / gpuclk / current_frequency
-     * 一律尝试，按 Hz / kHz / MHz 三个量级归一后取最大值。
-     */
-    private fun gpuFreq(): Float? {
-        val paths = mutableListOf(
+    /** GPU 频率候选：排除 CPU 与非频率列表，按「GPU 专属关键词」优先。 */
+    private fun gpuCandidates(): List<String> {
+        val fixed = listOf(
             "/sys/class/kgsl/kgsl-3d0/gpuclk",
             "/sys/class/kgsl/kgsl-3d0/devfreq/cur_freq",
+            "/sys/class/kgsl/kgsl-3d0/max_gpuclk",
             "/sys/kernel/ged/hal/current_frequency",
             "/sys/kernel/ged/hal/cur_gpu_freq",
+            "/sys/kernel/ged/hal/custom_boost_gpu_freq",
             "/sys/class/devfreq/gpufreq/cur_freq",
             "/sys/class/devfreq/mali/cur_freq",
             "/sys/class/devfreq/gpu/cur_freq",
@@ -378,43 +387,57 @@ object AuroraDeviceMonitor {
             "/sys/devices/platform/13000000.mali/cur_freq",
             "/proc/gpufreq/gpufreq_opp_freq",
             "/sys/module/ged/parameters/gpu_power",
-            "/sys/class/kgsl/kgsl-3d0/max_gpuclk",
         )
-        runCatching {
-            File("/sys/class/devfreq").listFiles()?.forEach { d ->
-                if (d.isDirectory) paths += File(d, "cur_freq").path
-            }
-            File("/sys/class/kgsl").listFiles()?.forEach { d ->
-                if (d.isDirectory) {
-                    paths += File(d, "gpuclk").path
-                    paths += File(d, "devfreq/cur_freq").path
+        val discovered = shellCache.keys.filter { q ->
+            !q.contains("/cpufreq/") && !q.contains("/policy") &&
+                !q.contains("available_frequencies") && !q.contains("min_freq") &&
+                !q.contains("max_freq") && !q.contains("/thermal") &&
+                (q.endsWith("cur_freq") || q.endsWith("gpuclk") || q.endsWith("max_gpuclk") ||
+                    q.endsWith("current_frequency") || q.endsWith("cur_gpu_freq") ||
+                    q.endsWith("target_freq") || q.endsWith("freq") ||
+                    q.contains("/devfreq/") || q.contains("gpufreq") ||
+                    q.contains("/kgsl/") || q.contains("/ged/") || q.contains("mali"))
+        }
+        return (fixed + discovered).distinct()
+    }
+
+    private fun isGpuPath(q: String): Boolean {
+        val l = q.lowercase(Locale.US)
+        return listOf("gpu", "ged", "kgsl", "mali", "adreno", "gpufreq").any { l.contains(it) }
+    }
+
+    /**
+     * GPU 频率：已知节点 + shell 发现的全部频率节点，不限路径必须带 gpu。
+     * 归一化 Hz / kHz / MHz 三个量级后取最大的合理值；命中节点写进 gpuSource，
+     * 便于在挂件与首页核对「这个数从哪个节点来」，不做任何数值臆造。
+     */
+    private fun gpuFreq(): Pair<Float?, String> {
+        val candidates = gpuCandidates()
+        // 第一轮只认 GPU 专属节点；没有再去通用 devfreq（部分 ROM 节点名不带 gpu）
+        val tiers = listOf(candidates.filter(::isGpuPath), candidates.filterNot(::isGpuPath))
+        for (tier in tiers) {
+            var best: Float? = null
+            var source = ""
+            for (p in tier) {
+                val raw = num(p) ?: continue
+                if (raw <= 0f || raw > 5_000_000_000f) continue
+                val mhz = when {
+                    raw > 1_000_000f -> raw / 1_000_000f   // Hz
+                    raw > 10_000f -> raw / 1000f            // kHz
+                    else -> raw                             // MHz
+                }
+                if (mhz in 1f..3000f && (best == null || mhz > best)) {
+                    best = mhz
+                    source = p.substringAfterLast('/').ifBlank { p }
                 }
             }
+            if (best != null) return best to source
         }
-        // shellCache 是全量节点发现结果；宽扫所有频率类节点
-        shellCache.keys.filter { q ->
-            (q.endsWith("cur_freq") || q.endsWith("gpuclk") ||
-                q.endsWith("current_frequency") || q.endsWith("cur_gpu_freq") ||
-                q.endsWith("target_freq")) &&
-                !q.contains("max_freq") && !q.contains("min_freq") &&
-                !q.contains("available_frequencies") &&
-                !q.contains("/cpufreq/") && !q.contains("/policy")
-        }.forEach { paths += it }
-
-        var best: Float? = null
-        for (p in paths.distinct()) {
-            val raw = num(p) ?: shellCache[p]?.trim()?.split(Regex("\\s+"))
-                ?.firstOrNull()?.toFloatOrNull() ?: continue
-            if (raw <= 0f || raw > 5_000_000_000f) continue
-            val mhz = when {
-                raw > 1_000_000f -> raw / 1_000_000f   // Hz
-                raw > 10_000f -> raw / 1000f            // kHz
-                else -> raw                             // MHz
-            }
-            if (mhz in 1f..3000f && (best == null || mhz > best)) best = mhz
-        }
-        return best
+        return null to ""
     }
+
+    /** GPU 频率来源节点：排查「GPU 频率显示 —」时一眼定位。 */
+    private fun gpuSource(source: String): String = source.ifBlank { "—" }
 
     /** 电池：优先 sysfs，再用官方 BatteryManager 兜底（绕过部分厂商的 SELinux 限制）。 */
     private data class Battery(
@@ -423,7 +446,7 @@ object AuroraDeviceMonitor {
     )
 
     private fun battery(): Battery {
-        val bm = ksuApp.getSystemService(android.content.Context.BATTERY_SERVICE) as? BatteryManager
+        val bm = ksuApp.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
         // ACTION_BATTERY_CHANGED 是 sticky，registerReceiver(null, ...) 轻量且无需权限
         val intent = runCatching {
             ksuApp.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -475,7 +498,7 @@ object AuroraDeviceMonitor {
 
     private fun readSnapshot(): HardwareSnapshot {
         // 每 3 次采样刷新一次 shell 兜底缓存；通道全失败时 20s 内不重试且保留旧缓存，
-        // 避免无 root 的后台广播每次都起 su 卡住 goAsync（这正是挂件数值全「—」的诱因）
+        // 避免无 root 的后台广播每次都起 su 卡住 goAsync
         val nowEl = SystemClock.elapsedRealtime()
         if (tick % 3 == 0 && (shellCache.isNotEmpty() || nowEl - lastShellFailAt > 20_000L)) {
             val fresh = shellBatch()
@@ -514,18 +537,20 @@ object AuroraDeviceMonitor {
         var memAvail: Float? = null
         var memTotal: Float? = null
         runCatching {
-            val am = ksuApp.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? ActivityManager
+            val am = ksuApp.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
             val mi = ActivityManager.MemoryInfo()
             am?.getMemoryInfo(mi)
             memAvail = mi.availMem / 1048576f
             memTotal = mi.totalMem / 1048576f
         }
         val load1 = readFirst("/proc/loadavg")?.split(' ')?.getOrNull(0)?.toFloatOrNull()
+            ?: firstNumber(shellCache["/proc/loadavg"]?.split(' ')?.getOrNull(0))
+        val (gpuMhz, gpuNode) = gpuFreq()
 
         return HardwareSnapshot(
             cpuFreqMhz = cpuFreq(),
             cpuTempC = cpuTemp,
-            gpuFreqMhz = gpuFreq(),
+            gpuFreqMhz = gpuMhz,
             gpuTempC = gpuTemp,
             batteryTempC = batteryTemp,
             batteryPowerW = batt.powerW,
@@ -537,7 +562,7 @@ object AuroraDeviceMonitor {
             charging = batt.charging,
             uptimeH = SystemClock.elapsedRealtime() / 3_600_000f,
             coreFreqsMhz = cpuCoreFreqs(),
-            gpuSource = gpuSource(),
+            gpuSource = gpuSource(gpuNode),
             channel = _shellChannel.value.ifBlank { "BatteryAPI/直读" },
             updatedAt = System.currentTimeMillis(),
         )
