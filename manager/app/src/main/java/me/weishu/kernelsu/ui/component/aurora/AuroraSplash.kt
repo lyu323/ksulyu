@@ -2054,4 +2054,28 @@ private fun DrawScope.drawSplashPolish(
         grid.moveTo(i * gap, 0f); grid.lineTo(i * gap, s.height)
     }
     drawPath(grid, Color.White.copy(alpha = 0.022f * reveal * edgePulse), style = Stroke(width = 0.8f))
+    // 流光彗尾：一段旋转渐变弧 + 端点光点，全部样式共用，2 次绘制
+    val tailA = spin * 0.9f * 0.017453292f * 6f
+    val tailR = s.minDimension * 0.44f
+    drawArc(
+        brush = Brush.sweepGradient(
+            listOf(Color.Transparent, accent.copy(alpha = 0.18f * reveal * edgePulse), Color.Transparent),
+            center = c,
+        ),
+        startAngle = tailA * 57.29578f - 22f,
+        sweepAngle = 44f,
+        useCenter = false,
+        topLeft = Offset(c.x - tailR, c.y - tailR),
+        size = Size(tailR * 2, tailR * 2),
+        style = Stroke(width = 2.4f),
+    )
+    val hx = c.x + cos(tailA + 0.38f) * tailR
+    val hy = c.y + sin(tailA + 0.38f) * tailR
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color.White.copy(alpha = 0.42f * reveal), Color.Transparent),
+            center = Offset(hx, hy), radius = 9f,
+        ),
+        radius = 9f, center = Offset(hx, hy),
+    )
 }
