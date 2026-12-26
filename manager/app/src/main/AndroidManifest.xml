@@ -34,7 +34,7 @@
         android:directBootAware="true"
         android:fullBackupContent="@xml/backup_rules"
         android:hasFragileUserData="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_launcher_halo"
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
@@ -81,7 +81,7 @@
             android:name=".ui.AliasAurora"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@mipmap/ic_launcher_halo"
             android:label="@string/app_name"
             android:targetActivity=".ui.MainActivity"
             android:theme="@style/Theme.KernelSU.Starting">
