@@ -41,6 +41,8 @@ data class HardwareSnapshot(
     /** 展开区诊断：CPU 各核频率（MHz）与 GPU 频率实际命中的节点。 */
     val coreFreqsMhz: List<Float> = emptyList(),
     val gpuSource: String = "",
+    /** 本次生效的采样通道（BatteryAPI / 直读 / Shizuku / root 等）。 */
+    val channel: String = "",
     val updatedAt: Long = 0L,
 ) {
     /** 主卡 8 项，顺序与 R.array.aurora_hw_labels 一致。 */
@@ -124,11 +126,15 @@ object AuroraDeviceMonitor {
 
     /** 供桌面挂件在后台单独采样：与主循环共用同一把锁，避免 shellCache 并发写坏。 */
     fun sampleOnce(): HardwareSnapshot = synchronized(this) {
-        readSnapshot().copy(rootLevel = probeRootLevel())
+        val snap = readSnapshot().copy(rootLevel = probeRootLevel())
+        // 后台服务 / 闹钟广播里也要留下这一帧，否则 renderLatest 会拿到默认空快照
+        _snapshot.value = snap
+        return snap
     }
 
     @Volatile private var rootLevelCache = 0
     private var rootProbeAt = 0L
+    private var rootSuFailAt = 0L
 
     /**
      * 三态判定（5s 缓存，避免 1s 采样时反复起 shell 拖慢）：
@@ -141,11 +147,14 @@ object AuroraDeviceMonitor {
         if (now - rootProbeAt < 5_000L) return rootLevelCache
         rootProbeAt = now
         val full = runCatching { me.weishu.kernelsu.Natives.isFullFeatured() }.getOrDefault(false)
-        val temp = if (full) false else runCatching {
+        // 无 root 设备上 su 尝试很慢；上次失败后 30s 内不重复起 shell，避免后台广播卡住
+        val suGated = !full && rootLevelCache == 0 && now - rootSuFailAt < 30_000L
+        val temp = if (full || suGated) false else runCatching {
             me.weishu.kernelsu.ui.util.getRootShell().newJob().add("id -u")
                 .to(ArrayList<String>(), null).exec().out.firstOrNull()?.trim() == "0"
         }.getOrDefault(false)
         rootLevelCache = if (full) 2 else if (temp) 1 else 0
+        if (rootLevelCache == 0) rootSuFailAt = now
         return rootLevelCache
     }
 
@@ -163,6 +172,7 @@ object AuroraDeviceMonitor {
     /** shell 批量读取缓存：直读受 SELinux 限制时，用一次 su / Shizuku 补齐所有节点。 */
     @Volatile private var shellCache: Map<String, String> = emptyMap()
     private var tick = 0
+    private var lastShellFailAt = 0L
 
     /**
      * shell 侧通配符发现：App 进程常被 SELinux 挡住 /sys/class 目录列举，
@@ -287,6 +297,18 @@ object AuroraDeviceMonitor {
                     }
                 }
         }
+        // 目录列举被 SELinux 拒绝时，直接按固定索引试探 0..31（无需 listFiles）
+        if (out.isEmpty()) {
+            for (i in 0 until 32) {
+                val base = "/sys/class/thermal/thermal_zone$i"
+                val p = "$base/temp"
+                if (readFirst(p) == null) continue
+                if (seen.add(p)) {
+                    val type = readFirst("$base/type")?.lowercase(Locale.US) ?: ""
+                    out += type to p
+                }
+            }
+        }
         thermalZones = out
     }
 
@@ -302,8 +324,9 @@ object AuroraDeviceMonitor {
 
     private fun cpuFreq(): Float? {
         var best: Float? = null
-        val paths = (0 until 12).map { "/sys/devices/system/cpu/cpu$it/cpufreq/scaling_cur_freq" } +
-            (0 until 12).map { "/sys/devices/system/cpu/cpufreq/policy$it/scaling_cur_freq" }
+        val paths = ((0 until 12).map { "/sys/devices/system/cpu/cpu$it/cpufreq/scaling_cur_freq" } +
+            (0 until 12).map { "/sys/devices/system/cpu/cpufreq/policy$it/scaling_cur_freq" } +
+            shellCache.keys.filter { it.contains("/cpufreq/") && it.endsWith("cur_freq") }).distinct()
         for (p in paths) {
             val v = num(p) ?: continue
             if (v <= 0f) continue
@@ -451,9 +474,13 @@ object AuroraDeviceMonitor {
     }
 
     private fun readSnapshot(): HardwareSnapshot {
-        // 每 3 次采样刷新一次 shell 兜底缓存，中间帧复用，1s 主采样不受 su 启动开销影响
-        if (tick % 3 == 0) {
-            shellCache = shellBatch()
+        // 每 3 次采样刷新一次 shell 兜底缓存；通道全失败时 20s 内不重试且保留旧缓存，
+        // 避免无 root 的后台广播每次都起 su 卡住 goAsync（这正是挂件数值全「—」的诱因）
+        val nowEl = SystemClock.elapsedRealtime()
+        if (tick % 3 == 0 && (shellCache.isNotEmpty() || nowEl - lastShellFailAt > 20_000L)) {
+            val fresh = shellBatch()
+            if (fresh.isNotEmpty()) shellCache = fresh
+            else lastShellFailAt = nowEl
             refreshThermalZones(shellCache)
         }
         tick++
@@ -469,19 +496,20 @@ object AuroraDeviceMonitor {
             val v = tempC(num(path)) ?: continue
             if (allMax == null || v > allMax) allMax = v
         }
+        val batt = battery()
+        // 温度链末尾统一用 BatteryAPI 的电池温度近似兜底：零权限、后台也拿得到
         val cpuTemp = zoneTemp { t -> cpuTypes.any { t.contains(it) } }
-            ?: zoneTemp { t -> t.contains("soc") } ?: allMax
+            ?: zoneTemp { t -> t.contains("soc") } ?: allMax ?: batt.tempC
         val gpuTemp = zoneTemp { t ->
             listOf("gpu", "gpuss", "mali", "adreno", "kgsl", "g3d").any { t.contains(it) }
-        } ?: allMax
-        val batt = battery()
+        } ?: allMax ?: batt.tempC
         val batteryTemp = tempC(num("/sys/class/power_supply/battery/temp"))
             ?: batt.tempC
             ?: zoneTemp { t -> listOf("battery", "batt", "bms", "charger").any { t.contains(it) } }
         val skinTemp = zoneTemp { t ->
             listOf("skin", "shell", "board", "case", "chg", "usb", "pa_therm", "back").any { t.contains(it) }
         }
-        val deviceTemp = skinTemp ?: allMax ?: batteryTemp
+        val deviceTemp = skinTemp ?: allMax ?: batteryTemp ?: batt.tempC
 
         var memAvail: Float? = null
         var memTotal: Float? = null
@@ -510,6 +538,7 @@ object AuroraDeviceMonitor {
             uptimeH = SystemClock.elapsedRealtime() / 3_600_000f,
             coreFreqsMhz = cpuCoreFreqs(),
             gpuSource = gpuSource(),
+            channel = _shellChannel.value.ifBlank { "BatteryAPI/直读" },
             updatedAt = System.currentTimeMillis(),
         )
     }
