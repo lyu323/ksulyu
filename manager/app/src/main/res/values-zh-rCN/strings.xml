@@ -613,7 +613,7 @@
     <string name="aurora_shizuku_step5">5. 回到本页 → 请求授权 → 重新采样，温度与 GPU 频率即会补全</string>
     <string name="aurora_shizuku_boundary">shell(uid 2000) 不是 root：配对码必须在 Shizuku 内输入；非 root 服务每次重启需重新启动。</string>
     <string name="aurora_widget_title">KSUYU 硬件监控</string>
-    <string name="aurora_widget_desc">极光玻璃桌面挂件 · CPU / GPU / 电池实时状态</string>
+    <string name="aurora_widget_desc">极光玻璃桌面挂件 · 1s 实时 · CPU/GPU/电池/温度/内存/负载与 root 状态</string>
     <string name="aurora_widget_refresh">刷新</string>
     <string name="aurora_widget_cpu">CPU 频率</string>
     <string name="aurora_widget_cpu_temp">CPU 温度</string>
@@ -623,7 +623,7 @@
     <string name="aurora_widget_skin">整机温度</string>
     <string name="aurora_widget_add">添加桌面挂件</string>
     <string name="aurora_widget_manual">请在桌面长按 → 原子组件 / 小组件里添加「KSUYU 硬件监控」</string>
-    <string name="aurora_widget_hint">挂件前台 1s 实时刷新并显示 root 状态，桌面「实时」按钮可开启后台常驻 1s 更新，退到后台默认 60 秒兜底。</string>
+    <string name="aurora_widget_hint">挂件默认开启 1s 前台服务实时刷新，划掉后台仍持续更新；60 秒守护闹钟会拉回被系统冻结的服务。</string>
     <string name="aurora_widget_expand_suffix"> · 展开可添加桌面挂件</string>
     <string name="aurora_widget_root_none">未获取 root · 装管理器不等于获得 root</string>
     <string name="aurora_widget_root_temp">临时 root · 有 su 但内核未授信</string>
@@ -637,4 +637,17 @@
     <string name="aurora_widget_live_stopped">已关闭实时刷新，回到后台 60s 兜底</string>
     <string name="aurora_widget_live">实时</string>
     <string name="aurora_widget_live_off_short">关闭</string>
+    <string name="aurora_widget_gpu_temp">GPU 温度</string>
+    <string name="aurora_widget_mem">可用内存</string>
+    <string name="aurora_widget_batt_pct">电量</string>
+    <string name="aurora_widget_load">负载 —</string>
+    <string name="aurora_widget_uptime">运行 —</string>
+    <string name="aurora_widget_cores">核数 —</string>
+    <string name="aurora_widget_channel">采样通道 —</string>
+    <string name="aurora_widget_battery_opt">电池优化白名单</string>
+    <string name="aurora_widget_battery_opt_hint">关闭本 App 的电池优化，划掉后台后实时刷新才不会被系统冻结</string>
+    <string name="aurora_widget_load_fmt">负载 %1$s</string>
+    <string name="aurora_widget_uptime_fmt">运行 %1$s</string>
+    <string name="aurora_widget_cores_fmt">CPU %1$s 核</string>
+    <string name="aurora_widget_channel_fmt">采样通道 · %1$s</string>
 </resources>
