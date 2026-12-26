@@ -32,6 +32,7 @@ class AuroraWidgetLiveService : Service() {
         private const val KEY = "aurora_widget_live"
         private const val CHANNEL = "ksuyu_widget_live"
         private const val NOTIF_ID = 42
+        const val ACTION_TOGGLE = "ksuyu.widget.toggle"
 
         fun isOn(c: Context): Boolean =
             c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY, false)
@@ -55,8 +56,21 @@ class AuroraWidgetLiveService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == "ksuyu.widget.stop") {
+        if (intent?.action == ACTION_TOGGLE) {
+            // 直接改偏好，避免 setOn() 再次 startService 造成重复 onStartCommand
+            val next = !isOn(this)
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY, next).apply()
+            AuroraWidgetProvider.renderLatest(this)
+            if (!next) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                else @Suppress("DEPRECATION") stopForeground(true)
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        } else if (intent?.action == "ksuyu.widget.stop") {
             setOn(this, false)
+            AuroraWidgetProvider.renderLatest(this)
             stopSelf()
             return START_NOT_STICKY
         }
