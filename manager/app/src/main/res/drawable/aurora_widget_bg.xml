@@ -1,13 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <gradient
-        android:type="linear"
-        android:angle="315"
-        android:startColor="#E60D2633"
-        android:centerColor="#E6153340"
-        android:endColor="#E61B3A44" />
-    <corners android:radius="22dp" />
-    <stroke android:width="1dp" android:color="#6643D9A3" />
-    <padding android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp" />
-</shape>
+<!-- 渐变玻璃底 + 内高光描边 + 右上角冷光斑（纯 shape，RemoteViews 兼容） -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="315"
+                android:startColor="#EC0A2029"
+                android:centerColor="#EC15333D"
+                android:endColor="#EC1B3A46" />
+            <corners android:radius="22dp" />
+            <stroke android:width="1dp" android:color="#6643D9A3" />
+        </shape>
+    </item>
+    <item android:top="0dp" android:left="0dp" android:right="0dp" android:bottom="0dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="#22E8FFFF"
+                android:centerColor="#00000000"
+                android:endColor="#00000000" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <item android:gravity="top|right" android:width="70dp" android:height="48dp"
+        android:right="8dp" android:top="4dp">
+        <shape android:shape="oval">
+            <gradient android:type="radial"
+                android:gradientRadius="38dp"
+                android:startColor="#2A7FE8D6"
+                android:endColor="#00000000" />
+        </shape>
+    </item>
+</layer-list>
