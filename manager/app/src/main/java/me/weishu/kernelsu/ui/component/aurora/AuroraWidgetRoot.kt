@@ -35,6 +35,12 @@ object AuroraWidgetRoot {
     /** 手动刷新（点挂件刷新按钮）后强制重探。 */
     fun invalidate() { lastProbe = 0L }
 
+    /** 采样帧里已带 rootLevel（5s 缓存）时直接采纳，避免后台广播再起一次 su。 */
+    fun adopt(level: Level) {
+        if (cached != level || cached == Level.PROBE) cached = level
+        lastProbe = android.os.SystemClock.elapsedRealtime()
+    }
+
     private fun requestProbe(app: Context) {
         if (probing) return
         probing = true
