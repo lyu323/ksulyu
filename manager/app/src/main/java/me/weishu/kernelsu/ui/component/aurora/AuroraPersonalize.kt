@@ -56,7 +56,7 @@ object AuroraIconPrefs {
     private const val PREFS = "settings"
 
     val ALIASES = listOf(
-        "me.weishu.kernelsu.ui.AliasAurora" to "极光晶核",
+        "me.weishu.kernelsu.ui.AliasAurora" to "极光棱环",
         "me.weishu.kernelsu.ui.AliasAbyss" to "深渊裂隙",
         "me.weishu.kernelsu.ui.AliasMint" to "薄荷薄雾",
         "me.weishu.kernelsu.ui.AliasSilver" to "银翼",
