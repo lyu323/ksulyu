@@ -1,0 +1,90 @@
+build-tools: /usr/local/lib/android/sdk/build-tools/37.0.0
+== 签名与证书 ==
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/37.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: CN=KernelSU Aurora, OU=OpenSource, O=KernelSU Aurora, C=CN
+V2 Signer: certificate SHA-256 digest: 6b5e159bec47c3b9981fa920188f19f9002f7761ff3e0688e889b84d16f861d2
+V2 Signer: certificate SHA-1 digest: 0ca512720e011f50221ab22a8adb984351cdaf50
+V2 Signer: certificate MD5 digest: 06969a7d77d68a0bc707588fb83bc9ae
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 2048
+V2 Signer: public key SHA-256 digest: 449838f659822d390fce62cef611f3e292a602157b8314585313d4f8929de08b
+V2 Signer: public key SHA-1 digest: fdf9a06f03d4e83292f7837e5e649cc56ac3c5ec
+V2 Signer: public key MD5 digest: 0f1f4ffb03a2d32f8d00e343f3a5459a
+== 版本号（应大于 30000，避免「已安装相同版本」）==
+package: name='me.weishu.kernelsu' versionCode='30958' versionName='v3.3.2-aurora.43' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+minSdkVersion:'31'
+== ZIP 完整性 ==
+条目 241
+三 ABI: ['lib/arm64-v8a/libksud.so', 'lib/x86_64/libksud.so', 'lib/riscv64/libksud.so']
+== LKM 数量与证书哈希 ==
+lkm-aarch64-android12-5.10_kernelsu.ko 457504
+lkm-aarch64-android13-5.10_kernelsu.ko 449328
+lkm-aarch64-android13-5.15_kernelsu.ko 481064
+lkm-aarch64-android14-5.15_kernelsu.ko 593592
+lkm-aarch64-android14-6.1_kernelsu.ko 484152
+lkm-aarch64-android15-6.6_kernelsu.ko 387496
+lkm-aarch64-android16-6.12_kernelsu.ko 472256
+lkm-aarch64-android17-6.18-kg5_kernelsu.ko 437176
+lkm-aarch64-android17-6.18-kg6_kernelsu.ko 436912
+lkm-x86_64-android12-5.10_kernelsu.ko 259344
+lkm-x86_64-android13-5.10_kernelsu.ko 265856
+lkm-x86_64-android13-5.15_kernelsu.ko 265568
+lkm-x86_64-android14-5.15_kernelsu.ko 287872
+lkm-x86_64-android14-6.1_kernelsu.ko 304680
+lkm-x86_64-android15-6.6_kernelsu.ko 389928
+lkm-x86_64-android16-6.12_kernelsu.ko 413752
+lkm-x86_64-android17-6.18-kg5_kernelsu.ko 495256
+lkm-x86_64-android17-6.18-kg6_kernelsu.ko 494736
+Aurora 证书哈希出现次数（每个 .ko 应 >= 1）:
+lkm-aarch64-android12-5.10_kernelsu.ko 1
+lkm-aarch64-android13-5.10_kernelsu.ko 1
+lkm-aarch64-android13-5.15_kernelsu.ko 1
+lkm-aarch64-android14-5.15_kernelsu.ko 1
+lkm-aarch64-android14-6.1_kernelsu.ko 1
+lkm-aarch64-android15-6.6_kernelsu.ko 1
+lkm-aarch64-android16-6.12_kernelsu.ko 1
+lkm-aarch64-android17-6.18-kg5_kernelsu.ko 1
+lkm-aarch64-android17-6.18-kg6_kernelsu.ko 1
+lkm-x86_64-android12-5.10_kernelsu.ko 1
+lkm-x86_64-android13-5.10_kernelsu.ko 1
+lkm-x86_64-android13-5.15_kernelsu.ko 1
+lkm-x86_64-android14-5.15_kernelsu.ko 1
+lkm-x86_64-android14-6.1_kernelsu.ko 1
+lkm-x86_64-android15-6.6_kernelsu.ko 1
+lkm-x86_64-android16-6.12_kernelsu.ko 1
+lkm-x86_64-android17-6.18-kg5_kernelsu.ko 1
+lkm-x86_64-android17-6.18-kg6_kernelsu.ko 1
+== 校验值 ==
+./KSUYU_v3.3.2-aurora.43_30958-release.apk: OK
+lkm-aarch64-android12-5.10_kernelsu.ko: OK
+lkm-aarch64-android13-5.10_kernelsu.ko: OK
+lkm-aarch64-android13-5.15_kernelsu.ko: OK
+lkm-aarch64-android14-5.15_kernelsu.ko: OK
+lkm-aarch64-android14-6.1_kernelsu.ko: OK
+lkm-aarch64-android15-6.6_kernelsu.ko: OK
+lkm-aarch64-android16-6.12_kernelsu.ko: OK
+lkm-aarch64-android17-6.18-kg5_kernelsu.ko: OK
+lkm-aarch64-android17-6.18-kg6_kernelsu.ko: OK
+lkm-x86_64-android12-5.10_kernelsu.ko: OK
+lkm-x86_64-android13-5.10_kernelsu.ko: OK
+lkm-x86_64-android13-5.15_kernelsu.ko: OK
+lkm-x86_64-android14-5.15_kernelsu.ko: OK
+lkm-x86_64-android14-6.1_kernelsu.ko: OK
+lkm-x86_64-android15-6.6_kernelsu.ko: OK
+lkm-x86_64-android16-6.12_kernelsu.ko: OK
+lkm-x86_64-android17-6.18-kg5_kernelsu.ko: OK
+lkm-x86_64-android17-6.18-kg6_kernelsu.ko: OK
+证书哈希匹配 Aurora 固定发布证书
