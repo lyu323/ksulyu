@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- setAlarmClock 精确闹钟：Android 12+ 从后台合法启动前台服务的豁免窗口 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- 声明后可由 adb 一次性 pm grant；授予后 App 可自行读写无线调试开关，无需 Shizuku -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 
@@ -480,7 +483,8 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-                <action android:name="ksuyu.widget.wake" />
+                <action android:name="ksuyu.widget.watch" />
+                <action android:name="ksuyu.widget.startfgs" />
             </intent-filter>
         </receiver>
 
@@ -502,6 +506,7 @@
         <service
             android:name=".ui.component.aurora.AuroraWidgetLiveService"
             android:exported="false"
+            android:stopWithTask="false"
             android:foregroundServiceType="dataSync" />
 
         <service
