@@ -1061,3 +1061,34 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
 
 **④ root 状态**：`render()` 直接采纳采样帧里的 rootLevel（5s 缓存），
 不再在后台渲染路径里额外起 su；`AuroraWidgetRoot.adopt()` 同步内部缓存。
+
+## v3.3.2-aurora.42 · 真正自动实时 / GPU 频率节点 / 后台隐藏
+
+**① 自动实时（划掉后台也能自己回来）**
+根因：Android 12+ 禁止后台广播 `startForegroundService`（`ForegroundServiceStartNotAllowedException`），
+v41 的守护接收器从广播直接起服务必然被系统拒绝，自动实时形同虚设。本版：
+- `setAlarmClock` 精确闹钟是少数合法的后台启动 FGS 豁免窗口，新增
+  `ACTION_START_FGS`：普通守护广播只写偏好并排 1.2s 精确闹钟，闹钟回调里再启动服务；
+- `MainActivity.onCreate` 与首页硬件卡可见时走前台上下文直接 `ensureLive()`；
+- 开机 / 应用替换 / APPWIDGET 更新 / 60s 守护 / 划掉最近任务 全部汇入守护链；
+  服务 `START_STICKY` + `stopWithTask=false` + 进程内 `isRunning` 真实状态；
+- 挂件角标区分「● 实时 / ● 守护 / ● LIVE」；声明 `SCHEDULE_EXACT_ALARM` 与
+  `USE_EXACT_ALARM`，精确闹钟不可用时回退普通闹钟，不静默失败。
+
+**② GPU 频率不再显示「—」**
+- `shellGlobs()` 扩充高通 kgsl（`gpuclk` / `max_gpuclk` / `devfreq/*freq*`）、
+  MTK ged（`*freq*` / `*frequency*`）、`devfreq/*freq*`、平台 gpu 目录、
+  `mali` 设备节点与 `/proc/gpufreq/*freq*`；
+- `parseBatch()` 保留原始文本，新增 `firstNumber()` 从
+  `"850000000 Hz"` / `"freq=850000"` / `"[0] 850000"` 里取首个数字；
+- `gpuFreq()` 改为两轮候选（GPU 专属关键词优先，再通用 devfreq），
+  Hz/kHz/MHz 三量级归一后取最大合理值，并把命中节点写进 `gpuSource`；
+  挂件「采样通道」行追加 `· GPU <节点名>`，方便核对数值来源，不臆造频率；
+- `/proc/loadavg` 加入 shell 兜底，修复「负载 —」。
+
+**③ 后台隐藏与保活**
+- 新增 `AuroraStealthPrefs`：静默通知（IMPORTANCE_MIN 渠道、无状态栏图标与声音、
+  锁屏不可见、极简文案、去掉关闭按钮）与隐藏最近任务卡片
+  （`AppTask.setExcludeFromRecents`，一键清后台不会划掉实时服务）；
+- 首页硬件卡展开区新增「后台隐藏与保活」分区：服务状态文案 + 两个随时可关的开关；
+  原有电池优化白名单入口保留；隐藏只影响通知与任务卡片，不改采样数据。
