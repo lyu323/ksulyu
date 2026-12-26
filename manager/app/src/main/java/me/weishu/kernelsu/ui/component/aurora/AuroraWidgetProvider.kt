@@ -22,20 +22,21 @@ import java.util.Locale
 /**
  * KSUYU 应用挂件（桌面小组件 · OriginOS「原子组件」那样在桌面添加）。
  *
- * 只做只读 sysfs 采样与 RemoteViews 文本更新：
- *  - 默认：App 前台跟随 1s 采样每秒推送；退到后台 AlarmManager 60s 兜底；
- *  - 桌面「实时」按钮可开启前台服务 1s 更新，不受 App 前后台影响；
- *  - 点击卡片打开管理器，点击刷新立即采样并重新探测 root 状态；
- *  - 不申请额外权限、不联网、不修改任何系统节点。
- *
- * v40：全卡只有一处 root 状态行（修复重复 id 导致「正在检测」文本滞留），
- * 数值区改为固定行高紧凑布局（修复小尺寸格子裁切温度值）。
+ * v41 行为：
+ *  - 添加挂件即自动开启 1s 前台服务实时刷新，划掉最近任务后由守护闹钟拉回；
+ *  - 采样与挂件渲染共用「最近一帧」，后台/广播上下文不再出现空快照覆盖数值；
+ *  - 显示 3 行数值 + 负载/运行/核数 + 采样通道 + root 三态；
+ *  - 只做只读采样与 RemoteViews 文本更新，不联网、不写系统节点。
  */
 class AuroraWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_REFRESH = "ksuyu.widget.refresh"
+        const val ACTION_WAKE = "ksuyu.widget.wake"
         private const val ALARM_INTERVAL = 60_000L
+
+        /** 最近一次成功渲染的采样帧：root 探测完成 / 桌面切换按钮重绘时复用，绝不退化成空快照。 */
+        @Volatile private var lastSnap: HardwareSnapshot? = null
 
         private fun component(context: Context) =
             ComponentName(context.applicationContext, AuroraWidgetProvider::class.java)
@@ -45,6 +46,14 @@ class AuroraWidgetProvider : AppWidgetProvider() {
                 context.applicationContext, 7,
                 Intent(context.applicationContext, AuroraWidgetProvider::class.java)
                     .setAction(ACTION_REFRESH),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+
+        private fun wakeIntent(context: Context): PendingIntent =
+            PendingIntent.getBroadcast(
+                context.applicationContext, 12,
+                Intent(context.applicationContext, AuroraWidgetWakeReceiver::class.java)
+                    .setAction(ACTION_WAKE),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 
@@ -64,25 +73,66 @@ class AuroraWidgetProvider : AppWidgetProvider() {
             return mgr.requestPinAppWidget(component(context), null, null)
         }
 
+        /** 是否还有挂件实例：没有就不启动服务，避免无谓常驻通知。 */
+        private fun hasWidgets(context: Context): Boolean = runCatching {
+            AppWidgetManager.getInstance(context.applicationContext)
+                .getAppWidgetIds(component(context)).isNotEmpty()
+        }.getOrDefault(false)
+
+        /** 尽力拉起实时服务；Android 12+ 后台启动 FGS 的限制由调用方兜底为一次普通刷新。 */
+        fun ensureLive(context: Context): Boolean {
+            if (!hasWidgets(context)) return false
+            return runCatching {
+                val i = Intent(context.applicationContext, AuroraWidgetLiveService::class.java)
+                if (!AuroraWidgetLiveService.isOn(context)) {
+                    AuroraWidgetLiveService.setOn(context.applicationContext, true)
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.applicationContext.startForegroundService(i)
+                } else context.applicationContext.startService(i)
+                true
+            }.getOrDefault(false)
+        }
+
         /** App 前台采样推送：与采样同频（1s），不再节流，挂件数值跟手。 */
         fun push(context: Context, snap: HardwareSnapshot) {
             runCatching { render(context.applicationContext, snap) }
         }
 
-        /** root 探测完成 / 桌面切换实时后，用最近一帧快照重绘，不重新采样。 */
+        /** root 探测完成 / 桌面切换实时后，用最近一帧快照重绘，不重新采样、不覆盖成「—」。 */
         fun renderLatest(context: Context) {
-            runCatching { render(context.applicationContext, AuroraDeviceMonitor.snapshot.value) }
+            runCatching {
+                val snap = lastSnap ?: AuroraDeviceMonitor.snapshot.value
+                render(context.applicationContext, snap)
+            }
         }
 
         /** 供实时服务 / 广播刷新 / 前台推送共用：从一份快照渲染整张挂件卡。 */
         fun render(context: Context, snap: HardwareSnapshot) {
+            lastSnap = snap
             val rv = RemoteViews(context.packageName, R.layout.aurora_widget)
+            // 数值区：3 行 × 3 列
             rv.setTextViewText(R.id.w_cpu_freq, fmtFreq(snap.cpuFreqMhz))
-            rv.setTextViewText(R.id.w_cpu_temp, fmtTemp(snap.cpuTempC))
             rv.setTextViewText(R.id.w_gpu_freq, fmtFreq(snap.gpuFreqMhz))
-            rv.setTextViewText(R.id.w_batt_temp, fmtTemp(snap.batteryTempC))
             rv.setTextViewText(R.id.w_batt_power, fmtPower(snap.batteryPowerW))
+            rv.setTextViewText(R.id.w_cpu_temp, fmtTemp(snap.cpuTempC))
+            rv.setTextViewText(R.id.w_gpu_temp, fmtTemp(snap.gpuTempC))
+            rv.setTextViewText(R.id.w_batt_temp, fmtTemp(snap.batteryTempC))
             rv.setTextViewText(R.id.w_device_temp, fmtTemp(snap.deviceTempC))
+            rv.setTextViewText(R.id.w_mem, if (snap.memAvailMb != null) {
+                String.format(Locale.US, "%.1fG", snap.memAvailMb / 1024f)
+            } else "—")
+            rv.setTextViewText(R.id.w_batt_pct, if (snap.batteryPct != null) {
+                String.format(Locale.US, "%.0f%%%s", snap.batteryPct, if (snap.charging) " ⚡" else "")
+            } else "—")
+            // 更多指标行
+            rv.setTextViewText(R.id.w_load, context.getString(R.string.aurora_widget_load_fmt,
+                if (snap.load1 != null) String.format(Locale.US, "%.2f", snap.load1) else "—"))
+            rv.setTextViewText(R.id.w_uptime, context.getString(R.string.aurora_widget_uptime_fmt,
+                String.format(Locale.US, "%.1fh", snap.uptimeH)))
+            rv.setTextViewText(R.id.w_cores, context.getString(R.string.aurora_widget_cores_fmt,
+                if (snap.coreFreqsMhz.isNotEmpty()) "${snap.coreFreqsMhz.size}" else "—"))
+            rv.setTextViewText(R.id.w_channel, context.getString(R.string.aurora_widget_channel_fmt,
+                snap.channel.ifBlank { "BatteryAPI/直读" }))
             if (snap.updatedAt > 0L) {
                 rv.setTextViewText(
                     R.id.w_time,
@@ -103,8 +153,13 @@ class AuroraWidgetProvider : AppWidgetProvider() {
             )
             rv.setOnClickPendingIntent(R.id.w_live, liveToggleIntent(context))
 
-            // 唯一 root 状态行：色点 + 本地化文案，跟随当前探测等级
-            val level = AuroraWidgetRoot.info(context)
+            // 唯一 root 状态行：直接采纳采样帧的 rootLevel，后台渲染不再额外起 su
+            val level = when (snap.rootLevel) {
+                2 -> AuroraWidgetRoot.Level.KSU
+                1 -> AuroraWidgetRoot.Level.TEMP
+                else -> AuroraWidgetRoot.Level.NONE
+            }
+            AuroraWidgetRoot.adopt(level)
             val (text, color) = when (level) {
                 AuroraWidgetRoot.Level.KSU ->
                     context.getString(R.string.aurora_widget_root_full) to 0xFF7FF0C6.toInt()
@@ -131,7 +186,7 @@ class AuroraWidgetProvider : AppWidgetProvider() {
             AppWidgetManager.getInstance(context).updateAppWidget(component(context), rv)
         }
 
-        /** 后台兜底：60s 一次不精确闹钟；实时服务开启时由服务接管。 */
+        /** 60s 守护闹钟：唤醒接收器检查服务存活并触发一次刷新，被系统冻结也能慢慢拉回。 */
         fun schedule(context: Context) {
             val am = context.applicationContext
                 .getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
@@ -139,14 +194,25 @@ class AuroraWidgetProvider : AppWidgetProvider() {
                 AlarmManager.ELAPSED_REALTIME,
                 SystemClock.elapsedRealtime() + ALARM_INTERVAL,
                 ALARM_INTERVAL,
-                refreshIntent(context),
+                wakeIntent(context),
+            )
+        }
+
+        /** 划掉最近任务时由服务排一次 3s 短闹钟，尽快把实时刷新拉回。 */
+        fun scheduleQuickWake(context: Context) {
+            val am = context.applicationContext
+                .getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            am.set(
+                AlarmManager.ELAPSED_REALTIME,
+                SystemClock.elapsedRealtime() + 3_000L,
+                wakeIntent(context),
             )
         }
 
         fun cancel(context: Context) {
             val am = context.applicationContext
                 .getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-            am.cancel(refreshIntent(context))
+            am.cancel(wakeIntent(context))
         }
     }
 
@@ -155,22 +221,28 @@ class AuroraWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
+        ensureLive(context)
         refreshAsync(context)
     }
 
     override fun onEnabled(context: Context) {
         schedule(context)
+        ensureLive(context)
         refreshAsync(context)
     }
 
     override fun onDisabled(context: Context) {
         cancel(context)
+        AuroraWidgetLiveService.setOn(context, false)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_REFRESH -> {
-                AuroraWidgetRoot.invalidate()
+                refreshAsync(context)
+            }
+            ACTION_WAKE -> {
+                ensureLive(context)
                 refreshAsync(context)
             }
             else -> super.onReceive(context, intent)
