@@ -1032,3 +1032,32 @@ Shizuku 给的是 shell(uid 2000)，不是 root；配对码必须在系统弹窗
 - **内核驱动器 v2.2.0**：状态卡新增「推荐 LKM」与「复制加载命令」（按 uname/ABI 生成
   `adb push` + `ksud insmod`），卡片圆角统一 22dp，自检报告补完整性门禁结论，
   `tools/check_driver.py` 支持 `--json` 结构化输出。
+
+## v3.3.2-aurora.41 · 划后台仍 1s 实时 / 温度兜底 / 更多指标
+
+**① 划掉后台仍实时**
+- 挂件 `onEnabled` / `onUpdate` 自动 `ensureLive()` 开启 1s 前台服务，不再需要手动点「实时」；
+  `hasWidgets()` 保证没有挂件实例时不留常驻通知。
+- 新增 `AuroraWidgetWakeReceiver`：开机 / LOCKED_BOOT_COMPLETED / 应用替换 /
+  60s 守护闹钟 / 划掉最近任务后 3s 短闹钟，都会尽力拉起服务并立即渲染一帧；
+  服务 `onTaskRemoved` / `onDestroy` 排短闹钟自我恢复，`START_STICKY`。
+- 首页展开区加「电池优化白名单」入口，引导排除省电冻结（vivo/OriginOS 关键）。
+
+**② 数值不再全「—」（截图根因）**
+- `renderLatest()` 曾读 `AuroraDeviceMonitor.snapshot.value`；`sampleOnce()` 只返回结果不写 StateFlow，
+  于是 root 探测完成后的重绘会用**默认空快照**把整卡数值覆盖成「—」。
+  现在 `sampleOnce()` 同步写 StateFlow，Provider 另存 `lastSnap`，重绘一律复用最近真实帧。
+- `shellBatch()` 失败门控：通道全失败时 20s 内不重试且保留旧缓存；
+  `probeRootLevel()` 同样加 30s su 失败门控，避免无 root 后台广播每次起 su 卡住 goAsync。
+- 温度链补：thermal_zone 固定索引 0..31 直读（不依赖被 SELinux 挡的 listFiles），
+  `cpuFreq()` 扫 shellCache 发现的 cpufreq/policy 节点，
+  CPU/GPU/整机温度链路末尾统一用零权限 BatteryAPI 电池温度兜底，
+  `gpuTemp` 新增上屏，采样通道写进快照。
+
+**③ 显示更多**
+挂件扩到 3×3 格：3 行 × 3 列数值（新增 GPU 温度、可用内存、电量），
+再加「负载 / 运行 / CPU 核数」与「采样通道」两行，时间精确到秒；
+`aurora_widget_info` 目标格改 3×3、minHeight 150dp。
+
+**④ root 状态**：`render()` 直接采纳采样帧里的 rootLevel（5s 缓存），
+不再在后台渲染路径里额外起 su；`AuroraWidgetRoot.adopt()` 同步内部缓存。
