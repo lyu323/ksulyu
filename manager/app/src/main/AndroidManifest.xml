@@ -485,6 +485,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="ksuyu.widget.watch" />
                 <action android:name="ksuyu.widget.startfgs" />
+                <action android:name="ksuyu.widget.watchdog" />
             </intent-filter>
         </receiver>
 
