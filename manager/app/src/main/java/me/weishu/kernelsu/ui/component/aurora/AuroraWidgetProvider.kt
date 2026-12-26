@@ -88,6 +88,7 @@ class AuroraWidgetProvider : AppWidgetProvider() {
             if (!hasWidgets(context)) return false
             val app = context.applicationContext
             AuroraWidgetLiveService.markOn(app, true)
+            AuroraKeepAlive.scheduleWatchdog(app)
             if (AuroraWidgetLiveService.isRunning) return true
             val ok = AuroraWidgetLiveService.startNow(app)
             if (!ok) AuroraWidgetLiveService.scheduleStart(app, 1200L)
@@ -110,6 +111,9 @@ class AuroraWidgetProvider : AppWidgetProvider() {
         /** 供实时服务 / 广播刷新 / 前台推送共用：从一份快照渲染整张挂件卡。 */
         fun render(context: Context, snap: HardwareSnapshot) {
             lastSnap = snap
+            // 死人开关续期：只要还在渲染，10s 看门狗永不触发
+            AuroraKeepAlive.markRendered()
+            if (AuroraWidgetLiveService.isOn(context)) AuroraKeepAlive.scheduleWatchdog(context)
             val rv = RemoteViews(context.packageName, R.layout.aurora_widget)
             // 数值区：3 行 × 3 列
             rv.setTextViewText(R.id.w_cpu_freq, fmtFreq(snap.cpuFreqMhz))
@@ -203,6 +207,8 @@ class AuroraWidgetProvider : AppWidgetProvider() {
                 ALARM_INTERVAL,
                 wakeIntent(context),
             )
+            // 主守护改成 10s 精确闹钟链；60s 闹钟仅作双保险
+            AuroraKeepAlive.scheduleWatchdog(context)
         }
 
         /** 划掉最近任务时由服务排一次 3s 短闹钟，尽快把实时刷新拉回。 */
@@ -223,6 +229,7 @@ class AuroraWidgetProvider : AppWidgetProvider() {
             val am = context.applicationContext
                 .getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
             am.cancel(wakeIntent(context))
+            AuroraKeepAlive.cancelWatchdog(context)
         }
     }
 
@@ -243,12 +250,14 @@ class AuroraWidgetProvider : AppWidgetProvider() {
 
     override fun onDisabled(context: Context) {
         cancel(context)
+        AuroraKeepAlive.cancelWatchdog(context)
         AuroraWidgetLiveService.setOn(context.applicationContext, false)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_REFRESH -> {
+                if (AuroraWidgetLiveService.isOn(context)) AuroraKeepAlive.scheduleWatchdog(context)
                 refreshAsync(context)
             }
             ACTION_WAKE -> {
