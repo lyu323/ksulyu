@@ -107,6 +107,8 @@ class AuroraWidgetLiveService : Service() {
         createChannels()
         startForeground(NOTIF_ID, buildNotification())
         isRunning = true
+        // 服务一起来就挂上死人开关，掉了 10s 内必被唤醒
+        AuroraKeepAlive.scheduleWatchdog(applicationContext)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -121,6 +123,7 @@ class AuroraWidgetLiveService : Service() {
                 markOn(this, next)
                 AuroraWidgetProvider.renderLatest(this)
                 if (!next) {
+                    AuroraKeepAlive.cancelWatchdog(applicationContext)
                     stopForegroundCompat()
                     stopSelf()
                     return START_NOT_STICKY
@@ -128,6 +131,7 @@ class AuroraWidgetLiveService : Service() {
             }
             ACTION_STOP -> {
                 markOn(this, false)
+                AuroraKeepAlive.cancelWatchdog(applicationContext)
                 AuroraWidgetProvider.renderLatest(this)
                 stopForegroundCompat()
                 stopSelf()
@@ -140,6 +144,8 @@ class AuroraWidgetLiveService : Service() {
                 try {
                     val snap = AuroraDeviceMonitor.sampleOnce()
                     AuroraWidgetProvider.render(this@AuroraWidgetLiveService, snap)
+                    // 每帧续一次看门狗：服务活着时它永远不触发，停了 10s 内补帧
+                    AuroraKeepAlive.scheduleWatchdog(applicationContext)
                 } catch (_: Exception) {
                     // sysfs 单次读失败保留上一帧
                 }
