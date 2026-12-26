@@ -973,6 +973,7 @@ private fun AuroraKmiChip(
 /** 首页顶部「实时硬件监控」：CPU/GPU 频率与温度、电池温度与功率、整机温度。 */
 @Composable
 fun AuroraHardwareMonitorCard(active: Boolean = true) {
+    val context = LocalContext.current
     // 引用计数采样：只在首页**当前可见**时读 sysfs，切页/退后台立即停，不拖慢滚动
     DisposableEffect(active) {
         if (active) {
@@ -983,7 +984,6 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
         onDispose { if (active) AuroraDeviceMonitor.release() }
     }
     val snap by AuroraDeviceMonitor.snapshot.collectAsState()
-    val context = LocalContext.current
     // 数组资源只取一次：1s 重组不再重复执行 13 次 stringResource
     val labels = remember { context.resources.getStringArray(R.array.aurora_hw_labels) }
     val extraLabels = remember { context.resources.getStringArray(R.array.aurora_hw_extra_labels) }
