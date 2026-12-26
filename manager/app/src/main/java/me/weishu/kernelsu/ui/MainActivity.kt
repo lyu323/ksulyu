@@ -162,6 +162,15 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState == null) intent?.let { intentChannel.trySend(it) }
 
+        // 打开 App 即自动拉起挂件实时服务（前台上下文，不受后台 FGS 限制），
+        // 并按偏好隐藏最近任务卡片，避免「一键清后台」把服务连带划掉。
+        runCatching {
+            me.weishu.kernelsu.ui.component.aurora.AuroraWidgetProvider.ensureLive(this)
+            val atm = getSystemService(android.app.ActivityManager::class.java)
+            val hide = me.weishu.kernelsu.ui.component.aurora.AuroraStealthPrefs.hideRecents(this)
+            atm?.appTasks?.forEach { task -> runCatching { task.setExcludeFromRecents(hide) } }
+        }
+
         setContent {
             val viewModel = viewModel<MainActivityViewModel>()
             val moduleViewModel = viewModel<ModuleViewModel>()
