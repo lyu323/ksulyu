@@ -32,7 +32,7 @@ class AuroraWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_REFRESH = "ksuyu.widget.refresh"
-        const val ACTION_WAKE = "ksuyu.widget.wake"
+        const val ACTION_WAKE = AuroraWidgetWakeReceiver.ACTION_WATCH
         private const val ALARM_INTERVAL = 60_000L
 
         /** 最近一次成功渲染的采样帧：root 探测完成 / 桌面切换按钮重绘时复用，绝不退化成空快照。 */
@@ -53,7 +53,7 @@ class AuroraWidgetProvider : AppWidgetProvider() {
             PendingIntent.getBroadcast(
                 context.applicationContext, 12,
                 Intent(context.applicationContext, AuroraWidgetWakeReceiver::class.java)
-                    .setAction(ACTION_WAKE),
+                    .setAction(AuroraWidgetWakeReceiver.ACTION_WATCH),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 
@@ -74,23 +74,24 @@ class AuroraWidgetProvider : AppWidgetProvider() {
         }
 
         /** 是否还有挂件实例：没有就不启动服务，避免无谓常驻通知。 */
-        private fun hasWidgets(context: Context): Boolean = runCatching {
+        fun hasWidgets(context: Context): Boolean = runCatching {
             AppWidgetManager.getInstance(context.applicationContext)
                 .getAppWidgetIds(component(context)).isNotEmpty()
         }.getOrDefault(false)
 
-        /** 尽力拉起实时服务；Android 12+ 后台启动 FGS 的限制由调用方兜底为一次普通刷新。 */
+        /**
+         * 自动开启实时：写偏好 + 尝试直接启动（前台/豁免窗口会成功），
+         * 失败则排 setAlarmClock 精确闹钟，由闹钟豁免窗口补启动。
+         * 这是「不用手动点实时、划掉后台也能自己回来」的核心。
+         */
         fun ensureLive(context: Context): Boolean {
             if (!hasWidgets(context)) return false
-            return runCatching {
-                val i = Intent(context.applicationContext, AuroraWidgetLiveService::class.java)
-                if (!AuroraWidgetLiveService.isOn(context)) {
-                    AuroraWidgetLiveService.setOn(context.applicationContext, true)
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.applicationContext.startForegroundService(i)
-                } else context.applicationContext.startService(i)
-                true
-            }.getOrDefault(false)
+            val app = context.applicationContext
+            AuroraWidgetLiveService.markOn(app, true)
+            if (AuroraWidgetLiveService.isRunning) return true
+            val ok = AuroraWidgetLiveService.startNow(app)
+            if (!ok) AuroraWidgetLiveService.scheduleStart(app, 1200L)
+            return ok
         }
 
         /** App 前台采样推送：与采样同频（1s），不再节流，挂件数值跟手。 */
@@ -131,8 +132,10 @@ class AuroraWidgetProvider : AppWidgetProvider() {
                 String.format(Locale.US, "%.1fh", snap.uptimeH)))
             rv.setTextViewText(R.id.w_cores, context.getString(R.string.aurora_widget_cores_fmt,
                 if (snap.coreFreqsMhz.isNotEmpty()) "${snap.coreFreqsMhz.size}" else "—"))
-            rv.setTextViewText(R.id.w_channel, context.getString(R.string.aurora_widget_channel_fmt,
-                snap.channel.ifBlank { "BatteryAPI/直读" }))
+            val ch = snap.channel.ifBlank { "BatteryAPI/直读" }
+            val gpu = if (snap.gpuSource.isNotBlank() && snap.gpuSource != "—")
+                " · GPU ${snap.gpuSource}" else ""
+            rv.setTextViewText(R.id.w_channel, context.getString(R.string.aurora_widget_channel_fmt, ch) + gpu)
             if (snap.updatedAt > 0L) {
                 rv.setTextViewText(
                     R.id.w_time,
@@ -140,12 +143,16 @@ class AuroraWidgetProvider : AppWidgetProvider() {
                 )
             }
             val live = AuroraWidgetLiveService.isOn(context)
+            val running = live && AuroraWidgetLiveService.isRunning
             rv.setTextViewText(R.id.w_status, when {
-                live -> "● 实时"
+                running -> "● 实时"
+                live -> "● 守护"
                 snap.charging -> "⚡ LIVE"
                 else -> "● LIVE"
             })
-            rv.setTextColor(R.id.w_status, if (live) 0xFF7FF0C6.toInt() else 0xFF8FE8D0.toInt())
+            rv.setTextColor(R.id.w_status,
+                if (running) 0xFF7FF0C6.toInt()
+                else if (live) 0xFFFFD08A.toInt() else 0xFF8FE8D0.toInt())
             rv.setTextViewText(
                 R.id.w_live,
                 context.getString(if (live) R.string.aurora_widget_live_off_short
@@ -191,7 +198,7 @@ class AuroraWidgetProvider : AppWidgetProvider() {
             val am = context.applicationContext
                 .getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
             am.setInexactRepeating(
-                AlarmManager.ELAPSED_REALTIME,
+                AlarmManager.ELAPSED_REALTIME_WAKEUP,
                 SystemClock.elapsedRealtime() + ALARM_INTERVAL,
                 ALARM_INTERVAL,
                 wakeIntent(context),
@@ -202,11 +209,14 @@ class AuroraWidgetProvider : AppWidgetProvider() {
         fun scheduleQuickWake(context: Context) {
             val am = context.applicationContext
                 .getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-            am.set(
-                AlarmManager.ELAPSED_REALTIME,
-                SystemClock.elapsedRealtime() + 3_000L,
-                wakeIntent(context),
-            )
+            try {
+                val pi = wakeIntent(context)
+                am.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(System.currentTimeMillis() + 3_000L, pi), pi)
+            } catch (_: Throwable) {
+                am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    SystemClock.elapsedRealtime() + 3_000L, wakeIntent(context))
+            }
         }
 
         fun cancel(context: Context) {
@@ -233,7 +243,7 @@ class AuroraWidgetProvider : AppWidgetProvider() {
 
     override fun onDisabled(context: Context) {
         cancel(context)
-        AuroraWidgetLiveService.setOn(context, false)
+        AuroraWidgetLiveService.setOn(context.applicationContext, false)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
