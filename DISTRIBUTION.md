@@ -56,8 +56,8 @@ keystore 和密码必须另行安全备份；丢失后通常无法给已安装�
 配置完成并推送 `main` 分支后，执行：
 
 ```bash
-git tag v3.3.2-aurora.41
-git push origin v3.3.2-aurora.41
+git tag v3.3.2-aurora.42
+git push origin v3.3.2-aurora.42
 ```
 
 在 GitHub 仓库的 **Actions → Aurora Manager Build** 查看构建。成功后：
