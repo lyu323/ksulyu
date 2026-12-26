@@ -993,6 +993,18 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
         contentPadding = 12.dp,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 顶部极光状态色条：与桌面挂件、启动动画同一套强调色
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Brush.horizontalGradient(listOf(
+                        AuroraMint.copy(alpha = 0.85f),
+                        Color(0xFF58CDE4).copy(alpha = 0.55f),
+                        Color.Transparent,
+                    )))
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Rounded.Speed,
@@ -1117,7 +1129,7 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                             val next = !liveOn
                             AuroraWidgetLiveService.setOn(context, next)
                             liveOn = next
-                            AuroraWidgetProvider.push(context, snap)
+                            AuroraWidgetProvider.renderLatest(context)
                             Toast.makeText(context,
                                 if (next) R.string.aurora_widget_live_started
                                 else R.string.aurora_widget_live_stopped,
