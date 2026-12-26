@@ -629,7 +629,7 @@
     <string name="aurora_widget_skin">Device</string>
     <string name="aurora_widget_add">Add desktop widget</string>
     <string name="aurora_widget_manual">Long-press home screen → Widgets → KSUYU Hardware</string>
-    <string name="aurora_widget_hint">1s live service starts automatically; exact-alarm exemption revives it after swipe-away or reboot.</string>
+    <string name="aurora_widget_hint">1s live by default; a 10s watchdog auto-renders and revives a frozen service.</string>
     <string name="aurora_widget_expand_suffix"> · expand to add widget</string>
     <string name="aurora_widget_root_none">No root · installing the manager does not grant root</string>
     <string name="aurora_widget_root_temp">Temporary root · su works, kernel not granted</string>
@@ -666,4 +666,13 @@
     <string name="aurora_stealth_recents_started">Hidden from recents, clear-all will not stop the service</string>
     <string name="aurora_stealth_recents_stopped">Recents card restored</string>
     <string name="aurora_stealth_hint">Stealth only changes the notification &amp; recents card; exact alarms revive a frozen service.</string>
+    <string name="aurora_keepalive_title">Background auto-run</string>
+    <string name="aurora_keepalive_exact">Exact alarm permission</string>
+    <string name="aurora_keepalive_exact_ok">Exact alarms allowed · 10s watchdog works</string>
+    <string name="aurora_keepalive_exact_need">Exact alarms denied · watchdog may be deferred</string>
+    <string name="aurora_keepalive_autostart">Auto-start / associated launch</string>
+    <string name="aurora_keepalive_restart">Restart live service &amp; watchdog</string>
+    <string name="aurora_keepalive_restarted">Live service and 10s watchdog restarted</string>
+    <string name="aurora_keepalive_open_fail">No matching settings page; fell back to app details</string>
+    <string name="aurora_keepalive_hint">If frozen, the 10s watchdog renders a lite frame and revives the service via an exact alarm — no manual refresh needed.</string>
 </resources>
