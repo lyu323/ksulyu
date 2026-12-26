@@ -619,7 +619,7 @@
     <string name="aurora_shizuku_step5">5. Back here → Authorize → Resample; CPU/GPU/battery temperatures will fill in</string>
     <string name="aurora_shizuku_boundary">Shell (uid 2000) is not root: pairing code must be entered in Shizuku itself; service stops after reboot.</string>
     <string name="aurora_widget_title">KSUYU Hardware</string>
-    <string name="aurora_widget_desc">Aurora glass widget with live CPU / GPU / battery status</string>
+    <string name="aurora_widget_desc">Aurora glass widget · 1s live · CPU/GPU/battery/temps/memory/load/root</string>
     <string name="aurora_widget_refresh">Refresh</string>
     <string name="aurora_widget_cpu">CPU freq</string>
     <string name="aurora_widget_cpu_temp">CPU temp</string>
@@ -629,7 +629,7 @@
     <string name="aurora_widget_skin">Device</string>
     <string name="aurora_widget_add">Add desktop widget</string>
     <string name="aurora_widget_manual">Long-press home screen → Widgets → KSUYU Hardware</string>
-    <string name="aurora_widget_hint">1s refresh with root status; the Live button enables a persistent 1s service, otherwise 60s fallback.</string>
+    <string name="aurora_widget_hint">1s foreground live refresh by default; a 60s watchdog revives the service after swipe-away.</string>
     <string name="aurora_widget_expand_suffix"> · expand to add widget</string>
     <string name="aurora_widget_root_none">No root · installing the manager does not grant root</string>
     <string name="aurora_widget_root_temp">Temporary root · su works, kernel not granted</string>
@@ -643,4 +643,17 @@
     <string name="aurora_widget_live_stopped">Live refresh off, 60s fallback</string>
     <string name="aurora_widget_live">Live</string>
     <string name="aurora_widget_live_off_short">Off</string>
+    <string name="aurora_widget_gpu_temp">GPU temp</string>
+    <string name="aurora_widget_mem">Memory</string>
+    <string name="aurora_widget_batt_pct">Battery</string>
+    <string name="aurora_widget_load">Load —</string>
+    <string name="aurora_widget_uptime">Uptime —</string>
+    <string name="aurora_widget_cores">Cores —</string>
+    <string name="aurora_widget_channel">Source —</string>
+    <string name="aurora_widget_battery_opt">Battery optimization</string>
+    <string name="aurora_widget_battery_opt_hint">Exclude KSUYU from battery optimization so live refresh survives swipe-away</string>
+    <string name="aurora_widget_load_fmt">Load %1$s</string>
+    <string name="aurora_widget_uptime_fmt">Up %1$s</string>
+    <string name="aurora_widget_cores_fmt">CPU %1$s cores</string>
+    <string name="aurora_widget_channel_fmt">Source · %1$s</string>
 </resources>
