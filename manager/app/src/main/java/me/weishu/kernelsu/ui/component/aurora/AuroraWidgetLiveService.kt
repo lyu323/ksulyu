@@ -89,9 +89,16 @@ class AuroraWidgetLiveService : Service() {
         return START_STICKY
     }
 
+    /** 划掉最近任务：部分国产 ROM 会连带杀掉前台服务，排一个 3s 短闹钟把实时刷新拉回。 */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (isOn(this)) AuroraWidgetProvider.scheduleQuickWake(applicationContext)
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         job?.cancel()
         job = null
+        if (isOn(this)) AuroraWidgetProvider.scheduleQuickWake(applicationContext)
         super.onDestroy()
     }
 
@@ -125,7 +132,7 @@ class AuroraWidgetLiveService : Service() {
         else @Suppress("DEPRECATION") Notification.Builder(this)
         return b.setSmallIcon(R.drawable.ic_widget_stat)
             .setContentTitle("KSUYU 挂件实时刷新")
-            .setContentText("每 1 秒更新硬件与 root 状态 · 点此关闭")
+            .setContentText("划掉后台仍每 1 秒更新硬件与 root 状态 · 点此关闭")
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
