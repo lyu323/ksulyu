@@ -1137,6 +1137,21 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    TextButton(
+                        text = stringResource(R.string.aurora_widget_battery_opt),
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(R.string.aurora_widget_battery_opt_hint),
+                        fontSize = AuroraTextPrefs.fs(9f),
+                        color = AuroraTextPrefs.sub(0.50f),
+                    )
                 }
             }
             Text(
