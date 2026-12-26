@@ -623,7 +623,7 @@
     <string name="aurora_widget_skin">整机温度</string>
     <string name="aurora_widget_add">添加桌面挂件</string>
     <string name="aurora_widget_manual">请在桌面长按 → 原子组件 / 小组件里添加「KSUYU 硬件监控」</string>
-    <string name="aurora_widget_hint">挂件默认开启 1s 前台服务实时刷新，划掉后台仍持续更新；60 秒守护闹钟会拉回被系统冻结的服务。</string>
+    <string name="aurora_widget_hint">挂件默认自动开启 1s 实时服务；精确闹钟豁免窗口把划掉后台、开机、被冻结的服务拉回，无需手动点实时。</string>
     <string name="aurora_widget_expand_suffix"> · 展开可添加桌面挂件</string>
     <string name="aurora_widget_root_none">未获取 root · 装管理器不等于获得 root</string>
     <string name="aurora_widget_root_temp">临时 root · 有 su 但内核未授信</string>
@@ -650,4 +650,14 @@
     <string name="aurora_widget_uptime_fmt">运行 %1$s</string>
     <string name="aurora_widget_cores_fmt">CPU %1$s 核</string>
     <string name="aurora_widget_channel_fmt">采样通道 · %1$s</string>
+    <string name="aurora_stealth_title">后台隐藏与保活</string>
+    <string name="aurora_stealth_silent_on">隐藏常驻通知（静默）</string>
+    <string name="aurora_stealth_silent_off">恢复常驻通知</string>
+    <string name="aurora_stealth_silent_started">已切到静默渠道，状态栏图标与声音隐藏</string>
+    <string name="aurora_stealth_silent_stopped">已恢复正常通知渠道</string>
+    <string name="aurora_stealth_recents_on">隐藏最近任务卡片</string>
+    <string name="aurora_stealth_recents_off">恢复最近任务卡片</string>
+    <string name="aurora_stealth_recents_started">已从最近任务隐藏，一键清后台不会划掉服务</string>
+    <string name="aurora_stealth_recents_stopped">已恢复最近任务卡片</string>
+    <string name="aurora_stealth_hint">隐藏后台只影响通知与任务卡片，不改采样数据；精确闹钟守护把被冻结的服务拉回。</string>
 </resources>
