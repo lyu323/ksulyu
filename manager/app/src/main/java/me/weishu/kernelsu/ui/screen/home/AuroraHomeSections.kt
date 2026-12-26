@@ -45,6 +45,7 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraTextPrefs
 import me.weishu.kernelsu.ui.component.aurora.AuroraWidgetProvider
 import me.weishu.kernelsu.ui.component.aurora.AuroraWidgetLiveService
 import me.weishu.kernelsu.ui.component.aurora.AuroraStealthPrefs
+import me.weishu.kernelsu.ui.component.aurora.AuroraKeepAlive
 import me.weishu.kernelsu.ui.component.aurora.auroraReadablePanel
 import me.weishu.kernelsu.ui.navigation3.Route
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -1167,7 +1168,7 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                         color = colorScheme.onSurface,
                     )
                     Text(
-                        text = AuroraStealthPrefs.status(context),
+                        text = AuroraKeepAlive.status(context),
                         fontSize = AuroraTextPrefs.fs(9f),
                         color = AuroraTextPrefs.sub(0.55f),
                     )
@@ -1207,6 +1208,59 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                     )
                     Text(
                         text = stringResource(R.string.aurora_stealth_hint),
+                        fontSize = AuroraTextPrefs.fs(9f),
+                        color = AuroraTextPrefs.sub(0.50f),
+                    )
+                    // 后台自动运行：把系统里会冻结 1s 实时服务的开关逐个放行
+                    Text(
+                        text = stringResource(R.string.aurora_keepalive_title),
+                        fontSize = AuroraTextPrefs.fs(11f),
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurface,
+                    )
+                    Text(
+                        text = if (AuroraKeepAlive.exactAlarmReady(context))
+                            stringResource(R.string.aurora_keepalive_exact_ok)
+                        else stringResource(R.string.aurora_keepalive_exact_need),
+                        fontSize = AuroraTextPrefs.fs(9f),
+                        color = AuroraTextPrefs.sub(0.55f),
+                    )
+                    TextButton(
+                        text = stringResource(R.string.aurora_keepalive_exact),
+                        onClick = {
+                            if (!AuroraKeepAlive.openExactAlarm(context))
+                                Toast.makeText(context, R.string.aurora_keepalive_open_fail, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(
+                        text = stringResource(R.string.aurora_keepalive_autostart),
+                        onClick = {
+                            if (!AuroraKeepAlive.openAutoStart(context))
+                                Toast.makeText(context, R.string.aurora_keepalive_open_fail, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(
+                        text = stringResource(R.string.aurora_widget_battery_opt),
+                        onClick = {
+                            if (!AuroraKeepAlive.openBatteryOptimization(context))
+                                Toast.makeText(context, R.string.aurora_keepalive_open_fail, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(
+                        text = stringResource(R.string.aurora_keepalive_restart),
+                        onClick = {
+                            AuroraWidgetLiveService.setOn(context, false)
+                            AuroraWidgetProvider.ensureLive(context)
+                            AuroraKeepAlive.scheduleWatchdog(context)
+                            Toast.makeText(context, R.string.aurora_keepalive_restarted, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(R.string.aurora_keepalive_hint),
                         fontSize = AuroraTextPrefs.fs(9f),
                         color = AuroraTextPrefs.sub(0.50f),
                     )
