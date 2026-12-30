@@ -62,6 +62,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Tags
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import me.weishu.kernelsu.ui.core.AuroraStartup
+import me.weishu.kernelsu.ui.core.AuroraCore
 
 private val AuroraMint = Color(0xFF43D9A3)
 private val AuroraCyan = Color(0xFF58CDE4)
@@ -661,6 +663,7 @@ private fun rememberAuroraReport(state: HomeUiState): String {
         appendLine("Safe mode: ${state.isSafeMode}; late load: ${state.isLateLoadMode}")
         appendLine("Signing certificate SHA-256: ${info.signingCertSha256.ifEmpty { "unknown" }}")
         appendLine("Aurora expected certificate: $AURORA_CERT_SHA256")
+    appendLine(AuroraStartup.report())
         appendLine("Certificate match: ${info.signingCertSha256.equals(AURORA_CERT_SHA256, ignoreCase = true)}")
     }
 }
@@ -1104,7 +1107,10 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                     }
                     Text(
                         text = "GPU 频率节点 · " + snap.gpuSource.ifBlank { "—" } +
-                            " · 采样通道 " + AuroraDeviceMonitor.shellChannel.value,
+                            " · 引擎 v" + AuroraCore.engineVersion +
+                    " (" + String.format(java.util.Locale.US, "%.1f",
+                        AuroraDeviceMonitor.engineSampleNanos.value / 1_000_000f) + " ms)" +
+                    " · 采样通道 " + AuroraDeviceMonitor.shellChannel.value,
                         fontSize = AuroraTextPrefs.fs(10f),
                         color = AuroraTextPrefs.sub(0.55f),
                     )

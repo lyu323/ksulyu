@@ -433,6 +433,7 @@ uint64_t aurora_clock_nanos(void);
 uint64_t aurora_startup_mark(int32_t phase);
 uint64_t aurora_startup_read(int32_t phase);
 int32_t aurora_snapshot(char *buf, size_t cap);
+int32_t aurora_snapshot_cached(char *buf, size_t cap, uint64_t min_interval_ms);
 uint32_t aurora_core_version(void);
 }
 #endif
@@ -445,6 +446,19 @@ Java_me_weishu_kernelsu_ui_core_AuroraCore_nativeSnapshot(JNIEnv *env, jclass) {
     if (aurora_snapshot(buf, sizeof(buf) - 1) < 0) return nullptr;
 #else
     // 降级：引擎未链入时返回空串，Kotlin 侧展示「—」，绝不伪造数值
+    buf[0] = 0;
+#endif
+    return env->NewStringUTF(buf);
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_me_weishu_kernelsu_ui_core_AuroraCore_nativeSnapshotCached(JNIEnv *env, jclass, jlong min_interval_ms) {
+    char buf[2048] = {0};
+#ifdef AURORA_CORE
+    if (aurora_snapshot_cached(buf, sizeof(buf) - 1, static_cast<uint64_t>(min_interval_ms)) < 0)
+        return nullptr;
+#else
     buf[0] = 0;
 #endif
     return env->NewStringUTF(buf);

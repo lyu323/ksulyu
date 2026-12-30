@@ -21,6 +21,8 @@ import me.weishu.kernelsu.ui.util.getRootShell
 import java.io.File
 import java.util.Locale
 import kotlin.math.abs
+import me.weishu.kernelsu.ui.core.AuroraCore
+import me.weishu.kernelsu.ui.core.AuroraSnapshot
 
 /** 一次采样得到的硬件实时状态；读不到的项为 null，UI 显示「—」。 */
 data class HardwareSnapshot(
@@ -101,6 +103,9 @@ object AuroraDeviceMonitor {
     /** 当前生效的兜底通道：root / Shizuku / 本地 sh。 */
     private val _shellChannel = MutableStateFlow("—")
     val shellChannel: StateFlow<String> = _shellChannel.asStateFlow()
+    /** Rust 引擎单帧采样耗时（纳秒），由 IO 线程写入，UI 只读展示，不触发新采样。 */
+    private val _engineSampleNanos = MutableStateFlow(0L)
+    val engineSampleNanos: StateFlow<Long> = _engineSampleNanos.asStateFlow()
 
     @Synchronized
     fun acquire() {
@@ -182,6 +187,10 @@ object AuroraDeviceMonitor {
     fun refreshNow() {
         shellCache = emptyMap()
         tick = 0
+        // 让「立即重新采样」对 Rust 引擎也生效：minInterval=0 强制重算并刷新引擎缓存
+        if (AuroraCore.engineVersion >= 1) {
+            runCatching { AuroraCore.snapshotCached(0L) }
+        }
     }
 
     /** shell 批量读取缓存：直读受 SELinux 限制时，用一次 su / Shizuku 补齐所有节点。 */
@@ -510,7 +519,57 @@ object AuroraDeviceMonitor {
         return Battery(powerW, pct, charging, apiTempC)
     }
 
+    /**
+     * 新架构主通道：Rust 引擎一次 JNI 完成全部 sysfs 采样（引擎侧带最小间隔缓存），
+     * 完全跳过旧路径的每 3 次 shellBatch / refreshThermalZones / 数十次 Kotlin 文件读，
+     * 消除采样尖峰与 synchronized(this) 长锁对后台广播 goAsync 窗口的挤压。
+     * 引擎未链入或帧无效时自动回退原 Kotlin 全量路径，行为不退化。
+     */
     private fun readSnapshot(): HardwareSnapshot {
+        val rust = if (AuroraCore.engineVersion >= 1) {
+            AuroraCore.snapshotCached(if (lite) 900L else 700L)
+        } else {
+            AuroraSnapshot.EMPTY
+        }
+        return if (rust.channel == "rust") readSnapshotRust(rust) else readSnapshotLegacy()
+    }
+
+    /** Rust 帧 → UI 快照：只补 BatteryAPI 的电量/充电状态与 ActivityManager 内存信息。 */
+    private fun readSnapshotRust(r: AuroraSnapshot): HardwareSnapshot {
+        _engineSampleNanos.value = r.sampleNanos
+        val batt = battery()
+        var memAvail: Float? = null
+        var memTotal: Float? = null
+        runCatching {
+            val am = ksuApp.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            val mi = ActivityManager.MemoryInfo()
+            am?.getMemoryInfo(mi)
+            memAvail = mi.availMem / 1048576f
+            memTotal = mi.totalMem / 1048576f
+        }
+        val tail = _shellChannel.value
+        return HardwareSnapshot(
+            cpuFreqMhz = r.cpuMhz?.toFloat(),
+            cpuTempC = r.cpuTempC?.toFloat(),
+            gpuFreqMhz = r.gpuMhz?.toFloat(),
+            gpuTempC = r.gpuTempC?.toFloat(),
+            batteryTempC = r.battTempC?.toFloat() ?: batt.tempC,
+            batteryPowerW = r.powerW?.toFloat() ?: batt.powerW,
+            deviceTempC = r.skinTempC?.toFloat() ?: r.battTempC?.toFloat() ?: batt.tempC,
+            memAvailMb = memAvail,
+            memTotalMb = memTotal,
+            load1 = r.load1?.toFloat(),
+            batteryPct = batt.pct,
+            charging = batt.charging,
+            uptimeH = SystemClock.elapsedRealtime() / 3_600_000f,
+            coreFreqsMhz = r.coreFreqsMhz.map { it.toFloat() },
+            gpuSource = r.gpuNode.ifBlank { "rust:sysfs" },
+            channel = if (tail.isNotBlank() && tail != "—") "Rust引擎 + $tail" else "Rust引擎/直读",
+            updatedAt = System.currentTimeMillis(),
+        )
+    }
+
+    private fun readSnapshotLegacy(): HardwareSnapshot {
         // 每 3 次采样刷新一次 shell 兜底缓存；通道全失败时 20s 内不重试且保留旧缓存，
         // 避免无 root 的后台广播每次都起 su 卡住 goAsync
         val nowEl = SystemClock.elapsedRealtime()

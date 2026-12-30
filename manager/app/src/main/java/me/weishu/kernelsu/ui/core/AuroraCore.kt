@@ -23,6 +23,7 @@ object AuroraCore {
     }
 
     @JvmStatic external fun nativeSnapshot(): String?
+    @JvmStatic external fun nativeSnapshotCached(minIntervalMs: Long): String?
     @JvmStatic external fun nativeClockNanos(): Long
     @JvmStatic external fun nativeMark(phase: Int): Long
     @JvmStatic external fun nativeReadMark(phase: Int): Long
@@ -43,8 +44,19 @@ object AuroraCore {
         null
     }
 
+    /**
+     * 带引擎侧最小间隔缓存的快照：首页 1s 循环、桌面挂件、看门狗、通知动作
+     * 在同一秒内复用一帧，不重复扫 sysfs、不重复分配 JVM 字符串。
+     * minIntervalMs = 0 表示「立即重新采样」强制重算。必须在 IO 线程调用。
+     */
+    fun snapshotCached(minIntervalMs: Long = 700L): AuroraSnapshot = try {
+        AuroraSnapshot.parse(nativeSnapshotCached(minIntervalMs))
+    } catch (_: UnsatisfiedLinkError) {
+        AuroraSnapshot.EMPTY
+    }
+
     suspend fun snapshot(): AuroraSnapshot = withContext(Dispatchers.IO) {
-        AuroraSnapshot.parse(rawSnapshot())
+        snapshotCached()
     }
 }
 
@@ -55,6 +67,7 @@ data class AuroraSnapshot(
     val cpuTempC: Double?,
     val gpuMhz: Long?,
     val gpuTempC: Double?,
+    val skinTempC: Double?,
     val battTempC: Double?,
     val powerW: Double?,
     val memAvailKb: Long?,
@@ -62,6 +75,8 @@ data class AuroraSnapshot(
     val thermalZones: Int,
     val channel: String,
     val sampleNanos: Long,
+    val coreFreqsMhz: List<Long> = emptyList(),
+    val gpuNode: String = "",
 ) {
     companion object {
         fun parse(raw: String?): AuroraSnapshot {
@@ -78,6 +93,7 @@ data class AuroraSnapshot(
                 cpuTempC = d("cpu_temp"),
                 gpuMhz = l("gpu_mhz"),
                 gpuTempC = d("gpu_temp"),
+                skinTempC = d("skin_temp"),
                 battTempC = d("batt_temp"),
                 powerW = d("power_w"),
                 memAvailKb = l("mem_kb"),
@@ -85,9 +101,11 @@ data class AuroraSnapshot(
                 thermalZones = l("zones")?.toInt() ?: 0,
                 channel = m["chan"] ?: "none",
                 sampleNanos = l("elapsed_ns") ?: 0L,
+                coreFreqsMhz = m["cores"]?.split(',')?.mapNotNull { it.toLongOrNull() } ?: emptyList(),
+                gpuNode = m["gpu_node"] ?: "",
             )
         }
 
-        val EMPTY = AuroraSnapshot(null, null, null, null, null, null, null, null, 0, "none", 0L)
+        val EMPTY = AuroraSnapshot(null, null, null, null, null, null, null, null, null, 0, "none", 0L)
     }
 }

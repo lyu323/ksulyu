@@ -13,7 +13,7 @@ import android.view.Choreographer
  * 冷启动与热启动（Activity 重建但进程存活）都被这段 I/O 拖住。
  *
  * 新架构：onCreate 只做一次 Rust 打点 + 注册首帧回调；所有重型项排到
- * 「首帧绘制之后」的下一帧执行。热启动进程内已缓存，defer 队列为空，几乎零成本。
+ * 「首帧绘制之后」逐帧摊开执行。热启动进程内已缓存，defer 队列为空，几乎零成本。
  */
 object AuroraStartup {
     const val PHASE_APP_CREATE = 0
@@ -35,10 +35,9 @@ object AuroraStartup {
                 mainHandler.post {
                     runCatching { AuroraCore.nativeMark(PHASE_FIRST_FRAME) }
                     firstFrameDone = true
-                    val jobs = synchronized(pending) {
-                        ArrayList(pending).also { pending.clear() }
-                    }
-                    jobs.forEach { runCatching { it() } }
+                    // 分帧执行：旧版把全部重型项堆在首帧后的同一个消息里，
+                    // 会造成"首帧刚过又一根长帧"的不跟手感。逐项各隔一帧摊开。
+                    runNextDeferred()
                     runCatching { AuroraCore.nativeMark(PHASE_HEAVY_READY) }
                 }
             }
@@ -61,8 +60,19 @@ object AuroraStartup {
     }
 
     private fun drain() {
-        val jobs = synchronized(pending) { ArrayList(pending).also { pending.clear() } }
-        jobs.forEach { runCatching { it() } }
+        runNextDeferred()
+    }
+
+    /** 每帧只执行一项，剩余项排到下一帧；避免首帧后出现连续长帧。 */
+    private fun runNextDeferred() {
+        val next = synchronized(pending) {
+            if (pending.isEmpty()) null else pending.removeAt(0)
+        }
+        if (next == null) return
+        runCatching { next() }
+        Choreographer.getInstance().postFrameCallback {
+            mainHandler.post { runNextDeferred() }
+        }
     }
 
     /** 启动诊断报告：冷/热启动耗时、首帧、引擎版本，供 UI 展示与复制。 */
@@ -77,8 +87,8 @@ object AuroraStartup {
             appendLine("进程 onCreate→首帧：${ms(toFirst)} ms")
             appendLine("进程 onCreate→重型就绪：${ms(toHeavy)} ms")
             appendLine("进程 onCreate→Activity：${ms(toActivity)} ms")
-            appendLine("首帧后延迟队列：${if (firstFrameDone) "已排空" else "等待中"}")
-            append("采样通道：AuroraCore.snapshot() 单次 JNI / IO 线程")
+            appendLine("首帧后延迟队列：${if (firstFrameDone) "已排空" else "等待中"}（分帧执行）")
+            append("采样通道：${if (AuroraCore.engineVersion >= 1) "Rust 引擎（IO 线程 / 引擎侧缓存 / 单次 JNI）" else "Kotlin 兼容路径"}")
         }
     }
 }

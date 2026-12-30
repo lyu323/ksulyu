@@ -39,6 +39,11 @@ pub extern "C" fn aurora_clock_nanos() -> u64 {
 // 3=Activity.onCreate, 4..=保留。用固定数组，无堆分配。
 static MARKS: Mutex<[u64; 8]> = Mutex::new([0u64; 8]);
 
+/// 最近一次快照缓存：首页 1s 循环、桌面挂件、看门狗、通知动作可能在同一秒
+/// 内多次请求采样；引擎侧按最小间隔复用，避免重复扫 sysfs 与重复 JNI 分配。
+/// 缓存是纯数据，无线程、无后台任务，仅在被调用时惰性更新。
+static SNAP_CACHE: Mutex<Option<(u64, String)>> = Mutex::new(None);
+
 /// 记录一次启动打点，返回自 phase 0 起的纳秒；phase 越界返回 0。
 #[no_mangle]
 pub extern "C" fn aurora_startup_mark(phase: c_int) -> u64 {
@@ -154,14 +159,32 @@ fn push_u64(out: &mut String, key: &str, v: Option<u64>) {
     };
 }
 
-fn max_of(paths: &[String], norm: fn(u64) -> Option<u64>) -> Option<u64> {
+/// 同 max_of，但额外返回「命中值列表」与「最大值命中的节点」，供 UI 展开区
+/// 显示 CPU 各核频率 / GPU 命中节点，避免 Kotlin 再走一遍 sysfs 重路径。
+fn max_with_hits(
+    paths: &[String],
+    norm: fn(u64) -> Option<u64>,
+) -> (Option<u64>, Vec<u64>, String) {
     let mut best: Option<u64> = None;
+    let mut hits = Vec::new();
+    let mut node = String::new();
     for p in paths {
         if let Some(v) = read_u64(p).and_then(norm) {
-            best = Some(best.map_or(v, |b| b.max(v)));
+            hits.push(v);
+            if best.map_or(true, |b| v > b) {
+                best = Some(v);
+                // 只保留末两段路径，避免把超长绝对路径塞进快照字符串
+                let parts: Vec<&str> = p.split('/').collect();
+                let n = parts.len();
+                node = if n >= 2 {
+                    format!("{}/{}", parts[n - 2], parts[n - 1])
+                } else {
+                    p.clone()
+                };
+            }
         }
     }
-    best
+    (best, hits, node)
 }
 
 /// 生成紧凑键值快照（纯逻辑部分，可单测）。
@@ -175,12 +198,15 @@ fn build_snapshot() -> String {
         cpu_paths.push(format!("/sys/devices/system/cpu/cpu{i}/cpufreq/scaling_cur_freq"));
         cpu_paths.push(format!("/sys/devices/system/cpu/cpufreq/policy{i}/scaling_cur_freq"));
     }
-    let cpu_mhz = max_of(&cpu_paths, normalize_freq);
+    let (cpu_mhz, cpu_hits, _) = max_with_hits(&cpu_paths, normalize_freq);
     push_u64(&mut out, "cpu_mhz", cpu_mhz);
+    let cores: Vec<String> = cpu_hits.iter().map(|v| v.to_string()).collect();
+    let _ = write!(out, "cores={};", cores.join(","));
 
     // ---- thermal zones：固定索引 0..31 直读，不靠被 SELinux 挡的目录枚举 ----
     let mut cpu_temp: Option<f64> = None;
     let mut gpu_temp: Option<f64> = None;
+    let mut skin_temp: Option<f64> = None;
     let mut peak: Option<f64> = None;
     let mut zones = 0u32;
     for i in 0..32 {
@@ -197,15 +223,21 @@ fn build_snapshot() -> String {
             let is_gpu = ty.contains("gpu") || ty.contains("g3d") || ty.contains("mali");
             let is_cpu = ty.contains("cpu") || ty.contains("soc") || ty.contains("tsens")
                 || ty.contains("mtk") || ty.contains("big") || ty.contains("little");
+            let is_skin = ["skin", "shell", "board", "case", "chg", "usb", "pa_therm", "back"]
+                .iter().any(|k| ty.contains(k));
             if is_gpu {
                 gpu_temp = Some(gpu_temp.map_or(t, |p: f64| p.max(t)));
             } else if is_cpu {
                 cpu_temp = Some(cpu_temp.map_or(t, |p: f64| p.max(t)));
             }
+            if is_skin {
+                skin_temp = Some(skin_temp.map_or(t, |p: f64| p.max(t)));
+            }
         }
     }
     push_f64(&mut out, "cpu_temp", cpu_temp.or(peak));
     push_f64(&mut out, "gpu_temp", gpu_temp.or(cpu_temp).or(peak));
+    push_f64(&mut out, "skin_temp", skin_temp);
 
     // ---- GPU 频率：kgsl / devfreq / GED / proc 节点全量候选 ----
     let mut gpu_paths: Vec<String> = vec![
@@ -224,8 +256,9 @@ fn build_snapshot() -> String {
             gpu_paths.push(format!("{s}/target_freq"));
         }
     }
-    let gpu_mhz = max_of(&gpu_paths, normalize_freq);
+    let (gpu_mhz, _, gpu_node) = max_with_hits(&gpu_paths, normalize_freq);
     push_u64(&mut out, "gpu_mhz", gpu_mhz);
+    let _ = write!(out, "gpu_node={gpu_node};");
 
     // ---- 电池：温度 / 电流×电压 → 功率 ----
     push_f64(
@@ -264,15 +297,42 @@ fn build_snapshot() -> String {
     out
 }
 
-/// 把快照写进调用者提供的缓冲区，返回写入字节数；失败返回 -1。
-/// 缓冲区始终以 NUL 结尾，C++ 侧可直接 NewStringUTF。
+/// 带最小间隔的缓存快照。同一秒内多个调用方共享一帧，返回写入字节数；失败 -1。
+/// min_interval_ms 为 0 时强制重算（「立即重新采样」入口用）。
 #[no_mangle]
-pub extern "C" fn aurora_snapshot(buf: *mut c_char, cap: usize) -> c_int {
+pub extern "C" fn aurora_snapshot_cached(buf: *mut c_char, cap: usize, min_interval_ms: u64) -> c_int {
     if buf.is_null() || cap == 0 {
         return -1;
     }
-    let s = build_snapshot();
-    let bytes = s.as_bytes();
+    let now_ms = aurora_clock_nanos() / 1_000_000;
+    let cached = if min_interval_ms == 0 {
+        None
+    } else if let Ok(guard) = SNAP_CACHE.lock() {
+        guard.as_ref().and_then(|(ts, s)| {
+            if now_ms.saturating_sub(*ts) < min_interval_ms {
+                Some(s.clone())
+            } else {
+                None
+            }
+        })
+    } else {
+        None
+    };
+    let s = match cached {
+        Some(s) => s,
+        None => {
+            let fresh = build_snapshot();
+            if let Ok(mut guard) = SNAP_CACHE.lock() {
+                *guard = Some((now_ms, fresh.clone()));
+            }
+            fresh
+        }
+    };
+    write_cstr(buf, cap, s.as_bytes())
+}
+
+/// 把字节串以 NUL 结尾写进调用者缓冲区，返回写入字节数。
+fn write_cstr(buf: *mut c_char, cap: usize, bytes: &[u8]) -> c_int {
     let n = bytes.len().min(cap - 1);
     // SAFETY: caller guarantees buf is writable for cap bytes.
     unsafe {
@@ -280,6 +340,15 @@ pub extern "C" fn aurora_snapshot(buf: *mut c_char, cap: usize) -> c_int {
         *buf.add(n) = 0;
     }
     n as c_int
+}
+
+/// 让 aurora_snapshot 复用同一份写缓冲逻辑。
+#[no_mangle]
+pub extern "C" fn aurora_snapshot(buf: *mut c_char, cap: usize) -> c_int {
+    if buf.is_null() || cap == 0 {
+        return -1;
+    }
+    write_cstr(buf, cap, build_snapshot().as_bytes())
 }
 
 #[cfg(test)]
@@ -311,6 +380,24 @@ mod tests {
             assert!(s.contains(&format!("{key}=")), "missing {key} in {s}");
         }
         assert!(s.ends_with("rust;") || s.contains("chan=rust"));
+    }
+
+    #[test]
+    fn cached_snapshot_reuses_frame() {
+        let mut buf = [0 as c_char; 2048];
+        let n = aurora_snapshot_cached(buf.as_mut_ptr(), buf.len(), 60_000);
+        assert!(n > 0);
+        let mut buf2 = [0 as c_char; 2048];
+        let n2 = aurora_snapshot_cached(buf2.as_mut_ptr(), buf2.len(), 60_000);
+        assert_eq!(n, n2);
+        // 同一间隔内复用，elapsed_ns 应完全一致（不重新扫 sysfs）
+        let s1 = unsafe { std::ffi::CStr::from_ptr(buf.as_ptr()) }.to_string_lossy().into_owned();
+        let s2 = unsafe { std::ffi::CStr::from_ptr(buf2.as_ptr()) }.to_string_lossy().into_owned();
+        assert_eq!(s1, s2);
+        assert!(s1.contains("cores="));
+        assert!(s1.contains("gpu_node="));
+        let n3 = aurora_snapshot_cached(buf2.as_mut_ptr(), buf2.len(), 0);
+        assert!(n3 > 0);
     }
 
     #[test]

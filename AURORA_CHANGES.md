@@ -1171,3 +1171,36 @@ APPWIDGET 更新 / 划卡 / 服务 onCreate / 服务每帧 / 挂件刷新按钮 
   在 `#![deny(clippy::all, clippy::pedantic)]` 下让 Clippy 工作流失败；保留上游
   `TryFrom<&str>` 调用契约，仅对该 impl 加 `#[allow(...)]`，不改变任何行为。
 - Rust core 单测主机跑通用 `std::fmt::Write`（写 String），与交叉编译口径一致。
+
+
+## v3.3.2-aurora.45 — 引擎接管主通道 / 分帧启动 / 可观测化
+
+### 新增
+
+- Rust core `aurora_snapshot_cached(buf, cap, min_interval_ms)`：引擎侧最小间隔缓存，
+  同一秒多渠道复用一帧；`min_interval_ms=0` 强制重算。新增单测
+  `cached_snapshot_reuses_frame`（验证复用一致性、cores/gpu_node 字段、强制重算）。
+- Rust 帧新增 `skin_temp`（skin/shell/board/case 类 zone）、`cores`（CPU 各核 MHz）、
+  `gpu_node`（GPU 频率命中节点）；`max_with_hits()` 收集命中值与节点名。
+- `ui/core/AuroraCore.kt`：`snapshotCached()` 门面；`AuroraSnapshot` 增
+  `skinTempC` / `coreFreqsMhz` / `gpuNode`。
+- `ui/core/AuroraStartup.kt`：`runNextDeferred()` 逐帧执行延迟队列；`report()` 附
+  引擎版本、onCreate→首帧→重型就绪耗时与采样通道说明。
+
+### 修改
+
+- `manager/app/src/main/cpp/jni.cc`：新增 `nativeSnapshotCached` 桥；`aurora_snapshot`
+  复用同一 `write_cstr` 写缓冲逻辑。
+- `ui/component/aurora/AuroraDeviceMonitor.kt`：新增 `readSnapshot()` 分发 +
+  `readSnapshotRust()` 轻路径；原实现保留为 `readSnapshotLegacy()` 作兼容回退。
+  Rust 主通道跳过 shellBatch/thermalZones 重扫；新增 `engineSampleNanos` StateFlow
+  （IO 线程写入、UI 只读，绝不触发主线程采样）；`refreshNow()` 强制刷新引擎缓存。
+- `ui/screen/home/AuroraHomeSections.kt`：硬件卡显示引擎版本与单帧采样耗时；
+  「复制诊断报告」附 `AuroraStartup.report()`。
+- `ARCHITECTURE.md`：补 v45 增量章节。
+
+### 边界
+
+- 引擎未链入或帧无效时自动回落 Kotlin 全量路径，任何设备行为不退化。
+- 诊断报告不触发同步采样，避免主线程 I/O；采样耗时由 IO 线程写入 StateFlow。
+- 帧率与冷/热启动收益仍是构建期与代码路径验证，真机逐帧对比未做。

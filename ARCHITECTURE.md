@@ -60,3 +60,29 @@ nightly + `-Z build-std=std,panic_abort` 方案。
   通道由既有 Kotlin 层补充。
 - 帧率与启动收益目前是构建期与代码路径验证，**未做真机逐帧/冷启动计时对比**；
   诊断可用 `AuroraStartup.report()` 查看 onCreate→首帧→重型就绪的耗时。
+
+
+## v45 增量：引擎接管主通道
+
+v44 把引擎层做出来后，UI 监控仍走 `AuroraDeviceMonitor` 的 Kotlin 重路径
+（数十次 sysfs 直读、每 3 次一次 `shellBatch()` 起 su/Shizuku、`synchronized(this)`
+覆盖整段采样）。v45 让它真正接管：
+
+```
+首页 1s 循环 / 挂件 / 看门狗 / 通知动作
+        ↓ 同一秒内复用
+AuroraCore.snapshotCached(minIntervalMs)   ← Rust 侧 Mutex<Option<(ts, String)>>
+        ↓ 单次 JNI，引擎内扫 sysfs（含 skin_temp / cores / gpu_node）
+readSnapshotRust(r)                        ← 只补 BatteryAPI 电量 + ActivityManager 内存
+        ↓
+HardwareSnapshot → StateFlow 一帧推送 → 硬件卡 / 挂件
+```
+
+- **完全跳过** `shellBatch()`、`refreshThermalZones()`、Kotlin 逐节点读取；
+  `synchronized(this)` 内只剩一次 JNI 与少量补充，锁竞争与后台广播 goAsync 压力消失
+- 引擎不可用时自动回落 `readSnapshotLegacy()`，原功能不退化
+- `refreshNow()` 用 `snapshotCached(0)` 强制重算引擎缓存
+- 启动延迟队列改**逐帧一项**，消除首帧后连续长帧
+- 可观测：硬件卡显示「引擎 v1 (x.x ms) · 采样通道」，复制诊断报告附启动耗时分段
+- Rust 帧扩为完整快照：`skin_temp`、`cores`（各核 MHz）、`gpu_node`（命中节点），
+  展开区功能不因换引擎而丢失
