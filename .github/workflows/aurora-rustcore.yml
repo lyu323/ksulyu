@@ -26,9 +26,15 @@ jobs:
       - uses: actions/checkout@v7
       - name: Run cargo test
         run: |
-          set -euo pipefail
+          set -o pipefail
           rustup update stable
-          cargo test --manifest-path userspace/aurora-core/Cargo.toml --release
+          cargo test --manifest-path userspace/aurora-core/Cargo.toml --release 2>&1 | tee cargo-test.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E '^(error|warning: unused)|^ *-->|^error\[' cargo-test.log | head -40 |
+              while IFS= read -r line; do echo "::error::$line"; done
+            exit "$rc"
+          fi
       - name: Assert pure-Rust engine invariants
         run: |
           set -euo pipefail

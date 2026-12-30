@@ -44,5 +44,12 @@ jobs:
           rustup target add x86_64-linux-android
           source .github/scripts/setup-rust-build.sh aarch64-linux-android 26
           source .github/scripts/setup-rust-build.sh x86_64-linux-android 26
-          cargo clippy --target aarch64-linux-android --release
-          cargo clippy --target x86_64-linux-android --release
+          set -o pipefail
+          cargo clippy --target aarch64-linux-android --release 2>&1 | tee clippy.log
+          rc=${PIPESTATUS[0]}
+          cargo clippy --target x86_64-linux-android --release 2>&1 | tee -a clippy.log || rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E '^(error|warning:)|^ *-->|^error\[' clippy.log | head -40 |
+              while IFS= read -r line; do echo "::error::$line"; done
+            exit "$rc"
+          fi
