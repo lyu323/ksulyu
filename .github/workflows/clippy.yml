@@ -19,9 +19,6 @@ on:
 env:
   RUSTFLAGS: '-Dwarnings'
 
-permissions:
-  contents: write
-
 jobs:
   clippy:
     runs-on: ubuntu-latest
@@ -47,50 +44,5 @@ jobs:
           rustup target add x86_64-linux-android
           source .github/scripts/setup-rust-build.sh aarch64-linux-android 26
           source .github/scripts/setup-rust-build.sh x86_64-linux-android 26
-          set -o pipefail
-          cargo clippy --target aarch64-linux-android --release 2>&1 | tee clippy.log
-          rc=${PIPESTATUS[0]}
-          cargo clippy --target x86_64-linux-android --release 2>&1 | tee -a clippy.log || rc=${PIPESTATUS[0]}
-          if [ "$rc" -ne 0 ]; then
-            grep -E '^(error|warning:)|^ *-->|^error\[' clippy.log | head -40 |
-              while IFS= read -r line; do echo "::error::$line"; done
-            exit "$rc"
-          fi
-      - name: Publish diagnostic log
-        if: failure()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          python3 - <<'PY'
-          import os, json, base64, urllib.request
-          B = "https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"]
-          H = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
-               "Accept": "application/vnd.github+json",
-               "Content-Type": "application/json", "User-Agent": "diag"}
-          def api(path, method="GET", data=None):
-              r = urllib.request.Request(B + path, method=method,
-                  data=(json.dumps(data).encode() if data is not None else None), headers=H)
-              with urllib.request.urlopen(r, timeout=120) as x:
-                  return x.status, (json.load(x) if x.status != 204 else None)
-          log = open("clippy.log").read()[-60000:]
-          _, blob = api("/git/blobs", "POST",
-              {"content": base64.b64encode(log.encode()).decode(), "encoding": "base64"})
-          try:
-              _, ref = api("/git/refs/heads/diag-rustcore")
-              _, cm = api("/git/commits/" + ref["object"]["sha"])
-              base_tree = cm["tree"]["sha"]; parent = ref["object"]["sha"]
-          except Exception:
-              base_tree = None; parent = None
-          tree = {"tree": [{"path": "clippy.log", "mode": "100644", "type": "blob", "sha": blob["sha"]}]}
-          if base_tree: tree["base_tree"] = base_tree
-          _, nt = api("/git/trees", "POST", tree)
-          commit = {"message": "diag: clippy.log", "tree": nt["sha"]}
-          if parent: commit["parents"] = [parent]
-          _, nc = api("/git/commits", "POST", commit)
-          try:
-              api("/git/refs/heads/diag-rustcore", "PATCH", {"sha": nc["sha"], "force": True})
-          except Exception:
-              api("/git/refs", "POST", {"ref": "refs/heads/diag-rustcore", "sha": nc["sha"]})
-          print("diag published")
-          PY
-
+          cargo clippy --target aarch64-linux-android --release
+          cargo clippy --target x86_64-linux-android --release

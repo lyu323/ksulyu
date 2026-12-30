@@ -15,7 +15,7 @@
 
 use std::ffi::c_char;
 use std::fs;
-use std::io::Write;
+use std::fmt::Write;
 use std::os::raw::c_int;
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;

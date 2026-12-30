@@ -379,6 +379,9 @@ enum PolicyObject {
     None,
 }
 
+// Rust 1.101 clippy::try_from_instead_of_from_str：上游保留 TryFrom<&str> 的调用契约，
+// 额外实现 FromStr 会改变错误类型与调用点，故仅对此 lint 放行。
+#[allow(clippy::try_from_instead_of_from_str)]
 impl TryFrom<&str> for PolicyObject {
     type Error = anyhow::Error;
     fn try_from(s: &str) -> Result<Self> {

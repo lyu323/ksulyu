@@ -12,7 +12,7 @@ on:
       - '.github/workflows/aurora-rustcore.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: aurora-rustcore-${{ github.ref }}
@@ -26,15 +26,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Run cargo test
         run: |
-          set -o pipefail
+          set -euo pipefail
           rustup update stable
-          cargo test --manifest-path userspace/aurora-core/Cargo.toml --release 2>&1 | tee cargo-test.log
-          rc=${PIPESTATUS[0]}
-          if [ "$rc" -ne 0 ]; then
-            grep -E '^(error|warning: unused)|^ *-->|^error\[' cargo-test.log | head -40 |
-              while IFS= read -r line; do echo "::error::$line"; done
-            exit "$rc"
-          fi
+          cargo test --manifest-path userspace/aurora-core/Cargo.toml --release
       - name: Assert pure-Rust engine invariants
         run: |
           set -euo pipefail
@@ -43,43 +37,6 @@ jobs:
           grep -q 'panic = "abort"' userspace/aurora-core/Cargo.toml
           ! grep -qE '^\[dependencies\]' userspace/aurora-core/Cargo.toml
           echo "Rust core: 零依赖 / panic=abort / 快照与单调时钟导出齐全"
-      - name: Publish diagnostic log
-        if: failure()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          python3 - <<'PY'
-          import os, json, base64, urllib.request
-          B = "https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"]
-          H = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
-               "Accept": "application/vnd.github+json",
-               "Content-Type": "application/json", "User-Agent": "diag"}
-          def api(path, method="GET", data=None):
-              r = urllib.request.Request(B + path, method=method,
-                  data=(json.dumps(data).encode() if data is not None else None), headers=H)
-              with urllib.request.urlopen(r, timeout=120) as x:
-                  return x.status, (json.load(x) if x.status != 204 else None)
-          log = open("cargo-test.log").read()[-60000:]
-          _, blob = api("/git/blobs", "POST",
-              {"content": base64.b64encode(log.encode()).decode(), "encoding": "base64"})
-          try:
-              _, ref = api("/git/refs/heads/diag-rustcore")
-              _, cm = api("/git/commits/" + ref["object"]["sha"])
-              base_tree = cm["tree"]["sha"]; parent = ref["object"]["sha"]
-          except Exception:
-              base_tree = None; parent = None
-          tree = {"tree": [{"path": "cargo-test.log", "mode": "100644", "type": "blob", "sha": blob["sha"]}]}
-          if base_tree: tree["base_tree"] = base_tree
-          _, nt = api("/git/trees", "POST", tree)
-          commit = {"message": "diag: cargo-test.log", "tree": nt["sha"]}
-          if parent: commit["parents"] = [parent]
-          _, nc = api("/git/commits", "POST", commit)
-          try:
-              api("/git/refs/heads/diag-rustcore", "PATCH", {"sha": nc["sha"], "force": True})
-          except Exception:
-              api("/git/refs", "POST", {"ref": "refs/heads/diag-rustcore", "sha": nc["sha"]})
-          print("diag published")
-          PY
 
 
   build:

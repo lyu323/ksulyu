@@ -1164,3 +1164,10 @@ APPWIDGET 更新 / 划卡 / 服务 onCreate / 服务每帧 / 挂件刷新按钮 
 - 既有 12 套启动动画、桌面挂件、Shizuku / 无线调试、隐藏环境、18 份 LKM、
   固定证书发布链全部保留。
 - 真机帧率与冷/热启动计时未做对比验证；诊断入口 `AuroraStartup.report()`。
+
+### 构建链附带修复
+
+- `userspace/ksud/src/sepolicy.rs`：Rust 1.101 新增 `clippy::try_from_instead_of_from_str`
+  在 `#![deny(clippy::all, clippy::pedantic)]` 下让 Clippy 工作流失败；保留上游
+  `TryFrom<&str>` 调用契约，仅对该 impl 加 `#[allow(...)]`，不改变任何行为。
+- Rust core 单测主机跑通用 `std::fmt::Write`（写 String），与交叉编译口径一致。
