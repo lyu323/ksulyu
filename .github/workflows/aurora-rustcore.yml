@@ -12,7 +12,7 @@ on:
       - '.github/workflows/aurora-rustcore.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: aurora-rustcore-${{ github.ref }}
@@ -77,7 +77,10 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: |
-          set -o pipefail
+          set -euo pipefail
+          # 独立 workspace 的 target 默认落在 crate 目录下；统一到仓库根，
+          # 与 ksud 工作流及 CMake/发布链约定的产物布局一致。
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target"
           TRIPLE="${{ matrix.triple }}"
           if [ "$TRIPLE" = riscv64-linux-android ]; then
             source .github/scripts/setup-rust-build.sh "$TRIPLE" 35
@@ -85,58 +88,15 @@ jobs:
               --config .github/riscv64-cargo.toml \
               -Z build-std=std,panic_abort \
               --target "$TRIPLE" --release \
-              --manifest-path ./userspace/aurora-core/Cargo.toml 2>&1 | tee build.log
+              --manifest-path ./userspace/aurora-core/Cargo.toml
           else
             source .github/scripts/setup-rust-build.sh "$TRIPLE" "${{ matrix.api }}"
             cargo build --target "$TRIPLE" --release \
-              --manifest-path ./userspace/aurora-core/Cargo.toml 2>&1 | tee build.log
-          fi
-          rc=${PIPESTATUS[0]}
-          if [ "$rc" -ne 0 ]; then
-            grep -E '^(error|warning:)|^ *-->|error:' build.log | head -30 |
-              while IFS= read -r line; do echo "::error::$line"; done
-            exit "$rc"
+              --manifest-path ./userspace/aurora-core/Cargo.toml
           fi
           mkdir -p "out/${{ matrix.abi }}"
           cp "target/$TRIPLE/release/libaurora_core.a" "out/${{ matrix.abi }}/"
           ls -l "out/${{ matrix.abi }}/libaurora_core.a"
-
-      - name: Publish build diagnostic
-        if: failure()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          python3 - <<'PY'
-          import os, json, base64, urllib.request
-          B = "https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"]
-          H = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
-               "Accept": "application/vnd.github+json",
-               "Content-Type": "application/json", "User-Agent": "diag"}
-          def api(path, method="GET", data=None):
-              r = urllib.request.Request(B + path, method=method,
-                  data=(json.dumps(data).encode() if data is not None else None), headers=H)
-              with urllib.request.urlopen(r, timeout=120) as x:
-                  return x.status, (json.load(x) if x.status != 204 else None)
-          log = open("build.log").read()[-40000:] if os.path.exists("build.log") else "no build.log"
-          _, blob = api("/git/blobs", "POST",
-              {"content": base64.b64encode(log.encode()).decode(), "encoding": "base64"})
-          try:
-              _, ref = api("/git/refs/heads/diag-rustcore")
-              _, cm = api("/git/commits/" + ref["object"]["sha"])
-              tree = {"base_tree": cm["tree"]["sha"], "tree": [
-                  {"path": "BUILD-${{ matrix.abi }}.log", "mode": "100644", "type": "blob", "sha": blob["sha"]}]}
-              parent = ref["object"]["sha"]
-          except Exception:
-              tree = {"tree": [{"path": "BUILD-${{ matrix.abi }}.log", "mode": "100644", "type": "blob", "sha": blob["sha"]}]}
-              parent = None
-          _, nt = api("/git/trees", "POST", tree)
-          commit = {"message": "diag: BUILD-${{ matrix.abi }}", "tree": nt["sha"]}
-          if parent: commit["parents"] = [parent]
-          _, nc = api("/git/commits", "POST", commit)
-          try: api("/git/refs/heads/diag-rustcore", "PATCH", {"sha": nc["sha"], "force": True})
-          except Exception: api("/git/refs", "POST", {"ref": "refs/heads/diag-rustcore", "sha": nc["sha"]})
-          PY
-
       - uses: actions/upload-artifact@v7
         with:
           name: aurora-core-${{ matrix.abi }}
