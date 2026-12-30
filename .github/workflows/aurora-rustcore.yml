@@ -67,7 +67,15 @@ jobs:
             rustup update stable
             rustup target add "${{ matrix.triple }}"
           fi
+      # CI runner 不保证预装 NDK；与 ksud 工作流一致显式安装 r29
+      - uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r29
+
       - name: Build Rust staticlib
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: |
           set -euo pipefail
           TRIPLE="${{ matrix.triple }}"
