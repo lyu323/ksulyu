@@ -562,18 +562,19 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
         ) {
             Row {
                 chars.forEachIndexed { idx, ch ->
-                    val t by animateFloatAsState(
+                    // 新架构：不再用 `by` 在组合阶段解包，避免每个字符每帧重组
+                    val t = animateFloatAsState(
                         targetValue = if (shown) 1f else 0f,
-                        animationSpec = tween(460, delayMillis = 42 * idx, easing = FastOutSlowInEasing),
+                        animationSpec = tween(460, delayMillis = 38 * idx, easing = FastOutSlowInEasing),
                         label = "fly-char-$idx",
                     )
                     BasicText(
                         text = ch.toString(),
                         modifier = Modifier.graphicsLayer {
-                            alpha = t
-                            translationX = (1f - t) * 220f
-                            translationY = (1f - t) * 26f
-                            scaleX = 0.72f + 0.28f * t
+                            alpha = t.value
+                            translationX = (1f - t.value) * 220f
+                            translationY = (1f - t.value) * 26f
+                            scaleX = 0.72f + 0.28f * t.value
                             scaleY = scaleX
                         },
                         style = TextStyle(
@@ -591,14 +592,14 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
                 }
             }
             Spacer(Modifier.height(9.dp))
-            val sub by animateFloatAsState(
+            val sub = animateFloatAsState(
                 targetValue = if (shown) 1f else 0f,
                 animationSpec = tween(650, delayMillis = 1150, easing = FastOutSlowInEasing),
                 label = "fly-sub",
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.graphicsLayer { alpha = sub },
+                modifier = Modifier.graphicsLayer { alpha = sub.value },
             ) {
                 Box(
                     Modifier
@@ -629,7 +630,7 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
                 Modifier
                     .width(96.dp)
                     .height(2.dp)
-                    .graphicsLayer { alpha = sub * 0.9f }
+                    .graphicsLayer { alpha = sub.value * 0.9f }
                     .background(
                         Brush.horizontalGradient(
                             listOf(Color.Transparent, accent, SplashPink, Color.Transparent)
@@ -1702,12 +1703,12 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
         animationSpec = tween(if (perf) 460 else 780, easing = LinearEasing),
         label = "despair-master",
     )
-    val sub by animateFloatAsState(
+    val sub = animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
         animationSpec = tween(700, delayMillis = if (perf) 380 else 980, easing = FastOutSlowInEasing),
         label = "despair-sub",
     )
-    val shimmer by rememberInfiniteTransition(label = "despair-shimmer").animateFloat(
+    val shimmer = rememberInfiniteTransition(label = "despair-shimmer").animateFloat(
         initialValue = -1f, targetValue = 1f,
         animationSpec = infiniteRepeatable(
             tween(if (perf) 1800 else 2600, easing = LinearEasing), RepeatMode.Restart,
@@ -1727,7 +1728,7 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
                 Modifier
                     .width(220.dp)
                     .height(2.dp)
-                    .graphicsLayer { alpha = sub * (0.35f + 0.25f * sin(shimmer * 6.2831853f)) }
+                    .graphicsLayer { alpha = sub.value * (0.35f + 0.25f * sin(shimmer.value * 6.2831853f)) }
                     .background(
                         Brush.horizontalGradient(
                             listOf(Color.Transparent, DespairRed, DespairViolet, DespairIce, Color.Transparent)
@@ -1744,7 +1745,7 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
                     Modifier
                         .width(280.dp)
                         .height(34.dp)
-                        .graphicsLayer { alpha = sub * 0.30f }
+                        .graphicsLayer { alpha = sub.value * 0.30f }
                         .background(
                             Brush.radialGradient(
                                 listOf(DespairViolet.copy(alpha = 0.55f), Color.Transparent),
@@ -1758,7 +1759,7 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
                     Modifier
                         .width(88.dp)
                         .height(30.dp)
-                        .graphicsLayer { translationX = shimmer * 520f; alpha = sub * 0.22f }
+                        .graphicsLayer { translationX = shimmer.value * 520f; alpha = sub.value * 0.22f }
                         .background(
                             Brush.horizontalGradient(
                                 listOf(Color.Transparent, Color.White.copy(alpha = 0.9f), Color.Transparent)
@@ -1770,7 +1771,7 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
                     Modifier
                         .width(230.dp)
                         .height(1.dp)
-                        .graphicsLayer { translationX = shimmer * 260f; alpha = sub * 0.42f }
+                        .graphicsLayer { translationX = shimmer.value * 260f; alpha = sub.value * 0.42f }
                         .background(
                             Brush.horizontalGradient(
                                 listOf(Color.Transparent, DespairIce, DespairRed, Color.Transparent)
@@ -1783,7 +1784,7 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
                 Modifier
                     .width(220.dp)
                     .height(16.dp)
-                    .graphicsLayer { alpha = sub * 0.34f }
+                    .graphicsLayer { alpha = sub.value * 0.34f }
                     .background(
                         Brush.verticalGradient(
                             listOf(DespairViolet.copy(alpha = 0.45f), Color.Transparent)
@@ -1793,7 +1794,7 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
             Spacer(Modifier.height(10.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.graphicsLayer { alpha = sub },
+                modifier = Modifier.graphicsLayer { alpha = sub.value },
             ) {
                 Box(
                     Modifier
@@ -1824,7 +1825,7 @@ private fun DespairSplashText(replayToken: Int, accent: Color) {
                 Modifier
                     .width(150.dp)
                     .height(2.dp)
-                    .graphicsLayer { alpha = sub * 0.9f }
+                    .graphicsLayer { alpha = sub.value * 0.9f }
                     .background(
                         Brush.horizontalGradient(
                             listOf(Color.Transparent, DespairEmber, DespairRed, DespairViolet, Color.Transparent)

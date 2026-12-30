@@ -68,6 +68,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
+import me.weishu.kernelsu.ui.core.AuroraStartup
 import me.weishu.kernelsu.ui.component.aurora.AuroraPageBackdrop
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
@@ -151,6 +152,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
+        AuroraStartup.onActivityCreate()
         super.onCreate(savedInstanceState)
         // 系统 SplashScreen 只作为纯色底：图标透明、动画时长 0；
         // Compose 首帧后立刻移除，用户第一眼就是 Aurora 动画，不再先弹官方启动界面。

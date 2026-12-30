@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import me.weishu.kernelsu.data.repository.SettingsRepositoryImpl
+import me.weishu.kernelsu.ui.core.AuroraStartup
 import me.weishu.kernelsu.ui.viewmodel.SuperUserViewModel
 import okhttp3.Cache
 import okhttp3.Dispatcher
@@ -35,7 +36,18 @@ class KernelSUApplication : Application(), ViewModelStoreOwner {
         }
     }
 
-    lateinit var okhttpClient: OkHttpClient
+    // 新架构：OkHttp 改懒加载。旧版在 Application.onCreate 同步构造，
+    // 冷启动首帧前平白付出连接池 / 缓存目录 / 拦截器初始化成本。
+    val okhttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder().cache(Cache(File(cacheDir, "okhttp"), 10 * 1024 * 1024))
+            .addInterceptor { block ->
+                block.proceed(
+                    block.request().newBuilder()
+                        .header("User-Agent", "KernelSU/${BuildConfig.VERSION_CODE}")
+                        .header("Accept-Language", Locale.getDefault().toLanguageTag()).build()
+                )
+            }.build()
+    }
     val updateHttpClient: OkHttpClient by lazy {
         okhttpClient.newBuilder().dispatcher(Dispatcher()).build()
     }
@@ -52,6 +64,14 @@ class KernelSUApplication : Application(), ViewModelStoreOwner {
             return
         }
 
+        // 首帧前只做三件极轻的事：环境量、Rust 启动打点、注册首帧回调。
+        Os.setenv("TMPDIR", cacheDir.absolutePath, true)
+        AuroraStartup.onApplicationCreate(this)
+        AuroraStartup.deferAfterFirstFrame { heavyInit() }
+    }
+
+    /** 重型初始化：全部排到首帧之后，热启动（进程存活）时不再重复拖慢首帧。 */
+    private fun heavyInit() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val enable = SettingsRepositoryImpl().enablePredictiveBack
             HiddenApiBypass.addHiddenApiExemptions("Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback")
@@ -65,19 +85,6 @@ class KernelSUApplication : Application(), ViewModelStoreOwner {
         if (!webroot.exists()) {
             webroot.mkdir()
         }
-
-        // Provide working env for rust's temp_dir()
-        Os.setenv("TMPDIR", cacheDir.absolutePath, true)
-
-        okhttpClient =
-            OkHttpClient.Builder().cache(Cache(File(cacheDir, "okhttp"), 10 * 1024 * 1024))
-                .addInterceptor { block ->
-                    block.proceed(
-                        block.request().newBuilder()
-                            .header("User-Agent", "KernelSU/${BuildConfig.VERSION_CODE}")
-                            .header("Accept-Language", Locale.getDefault().toLanguageTag()).build()
-                    )
-                }.build()
     }
 
     override val viewModelStore: ViewModelStore

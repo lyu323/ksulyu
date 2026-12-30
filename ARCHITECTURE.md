@@ -1,0 +1,62 @@
+# KSUYU Aurora 新架构（v3.3.2-aurora.44）
+
+目标：解决冷/热启动卡顿、滑动与动画掉帧、性能跟不上的老问题。核心思路是
+**把热路径从 Kotlin 组合层下沉到 Rust 引擎层，并把启动开销全部推到首帧之后**。
+
+## 分层
+
+```
+┌──────────────────────────────────────────────┐
+│ UI 层（Kotlin / Compose / Miuix，保留）        │
+│  首页 / 设置 / 12 套启动动画 / 桌面挂件         │
+│  · 只订阅「一帧一个不可变快照」                 │
+│  · 动画相位在 graphicsLayer / draw 阶段读取      │
+├──────────────────────────────────────────────┤
+│ 架构层（ui/core，新增）                        │
+│  AuroraCore      JNI 门面 + AuroraSnapshot      │
+│  AuroraStartup   分级启动 / 首帧后延迟队列      │
+│  AuroraFrameClock 单调时钟 / draw 阶段相位      │
+├──────────────────────────────────────────────┤
+│ 引擎层（Rust，新增， userspace/aurora-core）    │
+│  aurora_snapshot      一次扫完 sysfs → 键值串   │
+│  aurora_clock_nanos   单调时钟（OnceLock）       │
+│  aurora_startup_mark  启动打点（固定数组）       │
+│  零依赖 / panic=abort / 无线程 / 无堆缓存       │
+├──────────────────────────────────────────────┤
+│ JNI 桥（C++，扩展 manager/app/src/main/cpp）    │
+│  libaurora_core.a 链进既有 libkernelsu.so        │
+│  CMake 检测不到静态库时自动降级，不破坏任何构建  │
+└──────────────────────────────────────────────┘
+```
+
+## 为什么这样改
+
+**冷/热启动**：旧 `KernelSUApplication.onCreate` 同步跑 HiddenApiBypass、
+`SuperUserViewModel.loadAppList()`（扫全部应用包）、建 webroot、构造 OkHttpClient；
+这些都在首帧之前。新版 onCreate 只做 TMPDIR、一次 Rust 打点、注册
+`Choreographer.postFrameCallback`，其余全部 `deferAfterFirstFrame` 排到首帧后；
+OkHttpClient 改 `by lazy`。热启动时进程已存活，延迟队列为空，接近零成本。
+
+**动画掉帧**：`animateFloatAsState` 的 `by` 解包会让每个字符/每行每帧重组。新版
+把 `State<Float>` 直接传进 `graphicsLayer { ... .value }`，并新增
+`AuroraFrameClock`（Rust 单调时钟）供 draw 阶段取相位，零重组；逐字延迟 42→38ms。
+
+**采样抖动**：旧路径多个 ViewModel 各自起 su / 多次 JNI / 多次 StateFlow，主线程被
+拖。新引擎一次 `aurora_snapshot` 在 Rust 里扫完 CPU/GPU/thermal/电池/内存/负载，
+Kotlin 在 IO 线程一次 JNI 取回不可变 `AuroraSnapshot`，一帧推送；读不到的项为 null，
+绝不臆造数值。
+
+**构建链**：`.github/workflows/aurora-rustcore.yml` 按 ABI（arm64-v8a / x86_64 /
+riscv64）交叉编译 staticlib；`aurora-build.yml` 的 build-manager 下载到
+`manager/app/rust-prebuilt/<abi>/`，CMake 链入。riscv64 沿用仓库既有的
+nightly + `-Z build-std=std,panic_abort` 方案。
+
+## 诚实边界
+
+- Android UI 层仍是 Kotlin/Compose：Rust 重写的是**核心引擎与热路径**，不是把整个
+  管理器换成 Rust（Android 应用框架、Compose 运行时、系统 API 都要求 JVM 侧）。
+- Rust 静态库只做只读 sysfs 采样与时钟，不写系统分区、不改 SELinux/温控、不联网、
+  不开线程、不装二进制；无 root 时被 SELinux 挡住的节点仍返回空，Shizuku/adb
+  通道由既有 Kotlin 层补充。
+- 帧率与启动收益目前是构建期与代码路径验证，**未做真机逐帧/冷启动计时对比**；
+  诊断可用 `AuroraStartup.report()` 查看 onCreate→首帧→重型就绪的耗时。

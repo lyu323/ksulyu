@@ -7,7 +7,9 @@
 #include <sys/wait.h>
 
 #include <android/log.h>
+#include <cstdint>
 #include <cstring>
+#include <ctime>
 
 #include "ksu.h"
 #include "logging.h"
@@ -420,4 +422,72 @@ Java_me_weishu_kernelsu_magica_AppZygotePreload_forkDontCareAndExecKsud(JNIEnv *
     fork_dont_care_and_exec_ksud(path, pkg);
     env->ReleaseStringUTFChars(ksud_path, path);
     env->ReleaseStringUTFChars(pkg_name, pkg);
+}
+
+// ---------------- Aurora Rust core（新架构引擎层 / JNI 桥） ----------------
+// 这些符号来自 userspace/aurora-core 生成的 libaurora_core.a；未链入时走
+// 轻量降级实现，保证任何构建配置都能编译、App 不崩。
+#ifdef AURORA_CORE
+extern "C" {
+uint64_t aurora_clock_nanos(void);
+uint64_t aurora_startup_mark(int32_t phase);
+uint64_t aurora_startup_read(int32_t phase);
+int32_t aurora_snapshot(char *buf, size_t cap);
+uint32_t aurora_core_version(void);
+}
+#endif
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_me_weishu_kernelsu_ui_core_AuroraCore_nativeSnapshot(JNIEnv *env, jclass) {
+    char buf[2048] = {0};
+#ifdef AURORA_CORE
+    if (aurora_snapshot(buf, sizeof(buf) - 1) < 0) return nullptr;
+#else
+    // 降级：引擎未链入时返回空串，Kotlin 侧展示「—」，绝不伪造数值
+    buf[0] = 0;
+#endif
+    return env->NewStringUTF(buf);
+}
+
+extern "C"
+JNIEXPORT jlong JNICALL
+Java_me_weishu_kernelsu_ui_core_AuroraCore_nativeClockNanos(JNIEnv *, jclass) {
+#ifdef AURORA_CORE
+    return static_cast<jlong>(aurora_clock_nanos());
+#else
+    struct timespec ts = {};
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return static_cast<jlong>(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+#endif
+}
+
+extern "C"
+JNIEXPORT jlong JNICALL
+Java_me_weishu_kernelsu_ui_core_AuroraCore_nativeMark(JNIEnv *, jclass, jint phase) {
+#ifdef AURORA_CORE
+    return static_cast<jlong>(aurora_startup_mark(phase));
+#else
+    return 0;
+#endif
+}
+
+extern "C"
+JNIEXPORT jlong JNICALL
+Java_me_weishu_kernelsu_ui_core_AuroraCore_nativeReadMark(JNIEnv *, jclass, jint phase) {
+#ifdef AURORA_CORE
+    return static_cast<jlong>(aurora_startup_read(phase));
+#else
+    return 0;
+#endif
+}
+
+extern "C"
+JNIEXPORT jint JNICALL
+Java_me_weishu_kernelsu_ui_core_AuroraCore_nativeCoreVersion(JNIEnv *, jclass) {
+#ifdef AURORA_CORE
+    return static_cast<jint>(aurora_core_version());
+#else
+    return 0;
+#endif
 }

@@ -1,0 +1,22 @@
+[package]
+name = "aurora-core"
+version = "1.0.0"
+edition = "2021"
+description = "KSUYU Aurora core: Rust engine for hardware snapshots, monotonic animation clock and startup tracing"
+license = "GPL-3.0"
+
+# Standalone workspace: the repository root workspace intentionally does not
+# list this crate, so the release chain can build it with a minimal toolchain
+# (no crates.io dependencies, no Cargo.lock churn).
+[workspace]
+
+[lib]
+crate-type = ["staticlib"]
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1

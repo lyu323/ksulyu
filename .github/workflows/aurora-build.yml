@@ -120,9 +120,13 @@ jobs:
       pack_lkm: true
       pack_ksuinit: true
 
+  build-rustcore:
+    name: Build Aurora Rust core engine
+    uses: ./.github/workflows/aurora-rustcore.yml
+
   build-manager:
     name: Build Aurora manager APK
-    needs: prepare-signing
+    needs: [prepare-signing, build-rustcore]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -155,6 +159,30 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+
+      - name: Download arm64 Rust core
+        uses: actions/download-artifact@v8
+        with:
+          name: aurora-core-arm64-v8a
+          path: manager/app/rust-prebuilt/arm64-v8a
+      - name: Download x86_64 Rust core
+        uses: actions/download-artifact@v8
+        with:
+          name: aurora-core-x86_64
+          path: manager/app/rust-prebuilt/x86_64
+      - name: Download RISC-V Rust core
+        uses: actions/download-artifact@v8
+        with:
+          name: aurora-core-riscv64
+          path: manager/app/rust-prebuilt/riscv64
+      - name: Verify Rust engine artifacts
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a x86_64 riscv64; do
+            f="manager/app/rust-prebuilt/$abi/libaurora_core.a"
+            test -s "$f"
+            echo "$abi: $(stat -c%s "$f") bytes"
+          done
 
       - name: Configure signing
         shell: bash

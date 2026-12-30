@@ -1123,3 +1123,44 @@ vivo / OriginOS 冻结前台服务后，守护广播的 `goAsync()` 协程只有
 `MainActivity` / 首页可见 / `onEnabled` / `onUpdate` / 开机 / 应用替换 /
 APPWIDGET 更新 / 划卡 / 服务 onCreate / 服务每帧 / 挂件刷新按钮 全部续上看门狗；
 用户主动关闭实时或删除最后一个挂件时取消看门狗，不留后台唤醒。
+
+## v3.3.2-aurora.44 — Rust 引擎与新架构（性能专项）
+
+完整分层、动机与边界见 `ARCHITECTURE.md`。本轮修改清单：
+
+### 新增
+
+- `userspace/aurora-core/`（独立 Rust workspace，`staticlib`，零 crates.io 依赖，
+  `panic = "abort"`）：`aurora_snapshot` 单次 sysfs 批量采样、`aurora_clock_nanos`
+  单调时钟、`aurora_startup_mark/read` 启动打点、`aurora_core_version`；含 4 个
+  纯逻辑单元测试（温度/频率量级归一、快照字段、时钟单调性）。
+- `manager/app/src/main/java/me/weishu/kernelsu/ui/core/AuroraCore.kt`：JNI 门面 +
+  不可变 `AuroraSnapshot`，`snapshot()` 在 `Dispatchers.IO` 一次完成。
+- `.../ui/core/AuroraStartup.kt`：分级启动、首帧后延迟队列、启动诊断报告。
+- `.../ui/core/AuroraFrameClock.kt`：Rust 单调时钟驱动的 draw 阶段相位、
+  濒死心跳包络、硬件层 Modifier。
+- `.github/workflows/aurora-rustcore.yml`：主机单测 + 三 ABI 交叉编译 + 产物上传。
+- `ARCHITECTURE.md`：新架构说明。
+
+### 修改
+
+- `manager/app/src/main/cpp/CMakeLists.txt`：按 ABI 查找
+  `rust-prebuilt/<abi>/libaurora_core.a`，存在则链进 `libkernelsu.so` 并定义
+  `AURORA_CORE=1`；不存在自动降级，普通 CI / 本地源码构建不受影响。
+- `manager/app/src/main/cpp/jni.cc`：新增 5 个 JNI 桥（快照/时钟/打点/读取/版本），
+  降级路径返回空串或 CLOCK_MONOTONIC，绝不崩。
+- `KernelSUApplication.kt`：`okhttpClient` 改 `by lazy`；HiddenApiBypass、
+  超级用户列表扫描、webroot 全部移到首帧后；onCreate 只做 TMPDIR + Rust 打点。
+- `ui/MainActivity.kt`：`installSplashScreen()` 后记录 Activity 启动打点。
+- `ui/component/aurora/AuroraSplash.kt`：逐字/副标题/`shimmer` 由组合阶段
+  `by` 解包改为 `State<Float>` 传进 `graphicsLayer { .value }`（draw 阶段读取，
+  零重组）；逐字延迟 42→38ms。
+- `.github/workflows/aurora-build.yml`：新增 `build-rustcore` job；
+  `build-manager` 下载三份 staticlib 到 `manager/app/rust-prebuilt/` 后编译。
+
+### 未改动 / 边界
+
+- UI 框架仍是 Kotlin + Compose + Miuix；Rust 重写的是核心引擎与热路径。
+- 既有 12 套启动动画、桌面挂件、Shizuku / 无线调试、隐藏环境、18 份 LKM、
+  固定证书发布链全部保留。
+- 真机帧率与冷/热启动计时未做对比验证；诊断入口 `AuroraStartup.report()`。

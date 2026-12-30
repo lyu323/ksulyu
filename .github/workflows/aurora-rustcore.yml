@@ -1,0 +1,92 @@
+name: Aurora Rust Core
+
+# 新架构引擎层：零依赖 Rust staticlib，按 ABI 预编译后由 CMake 链进
+# 既有 libkernelsu.so（不新增 so、不增加冷启动 loadLibrary 开销）。
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'userspace/aurora-core/**'
+      - '.github/workflows/aurora-rustcore.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurora-rustcore-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  unit-test:
+    name: Rust core unit tests (host)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run cargo test
+        run: |
+          set -euo pipefail
+          rustup update stable
+          cargo test --manifest-path userspace/aurora-core/Cargo.toml --release
+      - name: Assert pure-Rust engine invariants
+        run: |
+          set -euo pipefail
+          grep -q 'aurora_snapshot' userspace/aurora-core/src/lib.rs
+          grep -q 'aurora_clock_nanos' userspace/aurora-core/src/lib.rs
+          grep -q 'panic = "abort"' userspace/aurora-core/Cargo.toml
+          ! grep -qE '^\[dependencies\]' userspace/aurora-core/Cargo.toml
+          echo "Rust core: 零依赖 / panic=abort / 快照与单调时钟导出齐全"
+
+  build:
+    name: Build ${{ matrix.abi }}
+    needs: unit-test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+            triple: aarch64-linux-android
+            api: 26
+          - abi: x86_64
+            triple: x86_64-linux-android
+            api: 26
+          - abi: riscv64
+            triple: riscv64-linux-android
+            api: 35
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup rustup
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.triple }}" = riscv64-linux-android ]; then
+            rustup toolchain install nightly-2026-09-23 --profile minimal --component rust-src
+          else
+            rustup update stable
+            rustup target add "${{ matrix.triple }}"
+          fi
+      - name: Build Rust staticlib
+        run: |
+          set -euo pipefail
+          TRIPLE="${{ matrix.triple }}"
+          if [ "$TRIPLE" = riscv64-linux-android ]; then
+            source .github/scripts/setup-rust-build.sh "$TRIPLE" 35
+            cargo +nightly-2026-09-23 build \
+              --config .github/riscv64-cargo.toml \
+              -Z build-std=std,panic_abort \
+              --target "$TRIPLE" --release \
+              --manifest-path ./userspace/aurora-core/Cargo.toml
+          else
+            source .github/scripts/setup-rust-build.sh "$TRIPLE" "${{ matrix.api }}"
+            cargo build --target "$TRIPLE" --release \
+              --manifest-path ./userspace/aurora-core/Cargo.toml
+          fi
+          mkdir -p "out/${{ matrix.abi }}"
+          cp "target/$TRIPLE/release/libaurora_core.a" "out/${{ matrix.abi }}/"
+          ls -l "out/${{ matrix.abi }}/libaurora_core.a"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aurora-core-${{ matrix.abi }}
+          path: out/${{ matrix.abi }}/libaurora_core.a
+          if-no-files-found: error
