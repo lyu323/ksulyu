@@ -395,7 +395,7 @@ val CHUNQIU_ENTRIES: List<ChunqiuEntry> = listOf(
 
     // 三、进程类：异常进程 cgroup + PPID
     ChunqiuEntry("abnormal_process", "异常进程0000（pid）", 3,
-        "审计日志泄露 + cgroup 内进程组扫描 / PPID 聚类：先枚举 cgroup 进程归属，再按 PPid 聚成父子组，同组出现 uid / 父进程 / cgroup 层级与预期不符时对每个异常 tgid 逐条生成「异常进程 %1$s」；命中常为有 root 权限的守护进程（lspd、Tricky-Store）",
+        "审计日志泄露 + cgroup 内进程组扫描 / PPID 聚类：先枚举 cgroup 进程归属，再按 PPid 聚成父子组，同组出现 uid / 父进程 / cgroup 层级与预期不符时对每个异常 tgid 逐条生成「异常进程 %1\$s」；命中常为有 root 权限的守护进程（lspd、Tricky-Store）",
         "用 su -c ps -ef | grep <pid> 反查；更新安全补丁到 2026/01/01 可显著降低检出率但无法完全解决（Android 17 正式发布才彻底修），不想升系统可忽略且有误报；只改进程名或只隐藏单个 cgroup 目录消不掉整组，复验同时看 Tgid / PPid / cgroup 归属是否自洽；双开应用不应视为可行方法",
         "具有ROOT权限的进程；环境伪造；Current-app-root-domain-trace", "abnormal_proc"),
     ChunqiuEntry("zygote_anomaly", "Zygote 存在异常（GID 3009）", 3,
