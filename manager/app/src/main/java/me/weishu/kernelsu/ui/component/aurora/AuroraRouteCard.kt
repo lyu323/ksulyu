@@ -63,15 +63,8 @@ private val ROUTE_STEPS = listOf(
 
 private data class Conflict(val a: String, val b: String, val note: String)
 
-/** 与词条模块 channels.tsv 同源；文档明确未给出缩写表，仅作定位参考。 */
-private val CHANNELS = listOf(
-    "dir / pm" to "风险应用双通道；只压一条无效，目录名夹零宽字符会被归一化",
-    "gpi / intent / receiver" to "包可见性 / Intent 查询类，HMA-OSS 黑名单主要拦截面",
-    "cgroup / ppid / avc" to "异常进程聚类与审计日志泄露通道",
-    "keystore / tee" to "证书链与密钥属性比对，误报与偶发命中较多",
-    "dex2oat-flags" to "LSP / Xposed 类模块常改（Misc(a)）",
-    "side-channel / soft-reboot" to "时序侧信道与热重启残留，先排除偶发",
-)
+/** 与词条模块 channels.tsv 同源，唯一数据源见 ChunqiuChannels。 */
+private val CHANNELS = ChunqiuChannels.ITEMS
 
 private val ROUTE_CONFLICTS = listOf(
     Conflict("Vold隔离已开启", "Miscellaneous Check(3)", "开 Vold 隔离可能解 Misc(3)，但会写属性触发前者，按更优先一条取舍"),

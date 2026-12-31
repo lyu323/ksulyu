@@ -124,6 +124,7 @@ fun AuroraChunqiuHideCard() {
     var panel by remember { mutableIntStateOf(0) }   // 0 收起 / 1 体检 / 2 词条库 / 3 一键隐藏 / 4 配置清单
     var cat by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
+    var showChannels by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(AuroraChunqiuEngine.recommendedKeys(device)) }
 
     suspend fun refresh() {
@@ -254,6 +255,14 @@ fun AuroraChunqiuHideCard() {
             // ---------- 面板 2：词条库（按类分页，一次一类） ----------
             if (panel == 2) {
                 CqPanel {
+                    CqChip("通道释义", showChannels, CqAmber) { showChannels = !showChannels }
+                    if (showChannels) {
+                        CqLine("4.7.1 说明页通道标记 · 文档未给缩写表，社区实测整理", CqAmber, true)
+                        ChunqiuChannels.ITEMS.forEach { (tag, note) -> CqLine("▸ $tag — $note") }
+                        CqChip("复制通道释义", false, CqCyan) {
+                            cqCopy(context, "通道释义", ChunqiuChannels.text())
+                        }
+                    } else {
                     BasicTextField(
                         value = query,
                         onValueChange = { query = it },
@@ -281,7 +290,11 @@ fun AuroraChunqiuHideCard() {
                         (q.isEmpty() || it.title.contains(q, true) || it.detect.contains(q, true) || it.fix.contains(q, true)) &&
                             (q.isNotEmpty() || it.category == ChunqiuCategory.IDS[cat])
                     }
-                    CqLine("【${ChunqiuCategory.NAMES[cat]}】共 ${list.size} 条 · 文档 ${ChunqiuGuide.VERSION}", bold = true)
+                    CqLine(
+                        if (q.isNotEmpty()) "【全库搜索】共 ${list.size} 条 · 不受分类限制 · 文档 ${ChunqiuGuide.VERSION}"
+                        else "【${ChunqiuCategory.NAMES[cat]}】共 ${list.size} 条 · 文档 ${ChunqiuGuide.VERSION}",
+                        bold = true,
+                    )
                     Column(
                         modifier = Modifier.heightIn(max = 300.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -294,12 +307,13 @@ fun AuroraChunqiuHideCard() {
                         }
                         if (list.size > 14) CqLine("  … 其余 ${list.size - 14} 条可用搜索缩小范围")
                     }
-                    CqChip("复制该类词条", false, CqCyan) {
+                    CqChip(if (q.isNotEmpty()) "复制搜索结果" else "复制该类词条", false, CqCyan) {
                         val text = list.joinToString("\n\n") { e ->
                             "${e.title}\n检测：${e.detect}\n办法：${e.fix}" +
                                 (if (e.related.isNotBlank()) "\n关联：${e.related}" else "")
                         }
                         cqCopy(context, "词条库", text + "\n" + ChunqiuGuide.DISCLAIMER)
+                    }
                     }
                 }
             }
