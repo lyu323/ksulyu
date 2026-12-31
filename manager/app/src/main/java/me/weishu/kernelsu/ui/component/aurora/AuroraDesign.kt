@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
@@ -95,12 +97,12 @@ object AuroraHubSpec {
 
     fun summary(root: Boolean): String = buildString {
         val visible = forCapabilities(root)
-        appendLine("KSUYU · 设计架构摘要（v56）")
+        appendLine("KSUYU · 设计架构摘要")
         appendLine("能力：${if (root) "root" else "无 root（只读）"} · 可见页面 ${visible.size} / 注册 ${pages.size}")
         appendLine("设计令牌：卡片 ${AuroraTokens.Card} / 面板 ${AuroraTokens.Panel} / 标签 ${AuroraTokens.Chip} / 间距 ${AuroraTokens.Gap}")
         appendLine("渲染：状态行 + 横滑标签 + 单页挂载；选择态按标签而非下标，能力切换不串页")
         appendLine("页面：" + visible.joinToString(" / ") { it.label })
-        appendLine("架构：AuroraTokens 设计系统 / AuroraSection 统一壳 / AuroraHubSpec 声明式注册表 / AuroraHubCard 单一状态源")
+        appendLine("架构：AuroraSystem 底层四层 / AuroraTokens 设计系统 / AuroraSection 统一壳 / AuroraHubSpec 声明式注册表")
         appendLine("文字：统一跟随 AuroraTextPrefs.fg() / fs() / sub()，自定义颜色字号强度不失效")
     }
 }
@@ -183,12 +185,24 @@ private fun AuroraSectionChip(text: String, primary: Boolean, onClick: () -> Uni
     }
 }
 
-/** 「设计」页：把新架构本身做成可见、可复制的自检卡。 */
+/** 「设计」页：把 UI 架构与底层系统架构都做成可见、可复制的自检卡。 */
 @Composable
 fun AuroraArchitectureCard() {
     val context = LocalContext.current
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val fg = AuroraTextPrefs.fg()
+    val adbGranted = remember(cap.shizuku, cap.root) {
+        AuroraWirelessAdb.secureSettingsGranted(context)
+    }
+    val capability = AuroraSystem.Capability(cap.root, cap.shizuku, adbGranted)
+
+    fun copyOut(label: String, text: String) {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText("KSUYU · $label", text))
+        Toast.makeText(context, "$label 已复制", Toast.LENGTH_SHORT).show()
+    }
+
     AuroraGlassCard(cornerRadius = AuroraTokens.Card, contentPadding = AuroraTokens.CardPadding) {
         Column(
             modifier = Modifier
@@ -200,14 +214,14 @@ fun AuroraArchitectureCard() {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "设计架构 · v56",
+                    text = "系统架构 · v57",
                     fontSize = AuroraTextPrefs.fs(AuroraTokens.TitleFs),
                     fontWeight = FontWeight.Bold,
                     color = fg,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "统一设计系统 / 单页渲染",
+                    text = capability.level,
                     fontSize = AuroraTextPrefs.fs(AuroraTokens.StatusFs),
                     color = AuroraTextPrefs.sub(0.85f),
                 )
@@ -218,27 +232,44 @@ fun AuroraArchitectureCard() {
             AuroraArchLine("选择", "按标签名持有，不按下标；root 状态切换不串页、不重置")
             AuroraArchLine("文字", "统一 fg() / fs() / sub()，主题感知墨色与自定义强度照常生效")
             AuroraArchLine("性能", "注册表置于顶层不随重组重建；静态渐变不逐帧重绘")
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(AuroraTokens.Chip))
-                    .background(AuroraTokens.chipBrush(true, fg))
-                    .clickable {
-                        val text = AuroraHubSpec.summary(cap.root)
-                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        cm?.setPrimaryClip(ClipData.newPlainText("KSUYU · 设计架构摘要", text))
-                        Toast.makeText(context, "架构摘要已复制", Toast.LENGTH_SHORT).show()
+            AuroraArchLine("底层", "AuroraSystem 四层：能力快照 → 能力门控 → 启动引导 → 诊断聚合")
+            AuroraSystem.LAYERS.forEach { (name, desc) -> AuroraArchLine(name, desc) }
+            AuroraArchLine("门控", AuroraSystem.Gate.reason(capability))
+            AuroraArchLine("启动", AuroraSystem.bootstrapState())
+            AuroraArchLine("采样", "设备类型 / 能力变化触发重算；单页挂载不做全量重绘")
+            Row(horizontalArrangement = Arrangement.spacedBy(AuroraTokens.InnerGap)) {
+                AuroraArchAction("复制架构摘要") {
+                    copyOut("设计架构摘要", AuroraHubSpec.summary(capability.root))
+                }
+                AuroraArchAction("复制完整诊断") {
+                    scope.launch {
+                        copyOut(
+                            "完整系统诊断",
+                            AuroraSystem.Diagnostics.fullReport(context, capability, ChunqiuDevice.REAL_UNLOCK),
+                        )
                     }
-                    .padding(horizontal = AuroraTokens.ChipPaddingH, vertical = AuroraTokens.ChipPaddingV),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "复制架构摘要",
-                    fontSize = AuroraTextPrefs.fs(AuroraTokens.ChipFs),
-                    fontWeight = FontWeight.Medium,
-                    color = auroraAccentInk(),
-                )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun AuroraArchAction(text: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(AuroraTokens.Chip))
+            .background(AuroraTokens.chipBrush(true, AuroraTextPrefs.fg()))
+            .clickable(onClick = onClick)
+            .padding(horizontal = AuroraTokens.ChipPaddingH, vertical = AuroraTokens.ChipPaddingV),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            fontSize = AuroraTextPrefs.fs(AuroraTokens.ChipFs),
+            fontWeight = FontWeight.Medium,
+            color = auroraAccentInk(),
+        )
     }
 }
 

@@ -10,41 +10,32 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
- * 工具中心 · v56 新架构：单一状态源 + 声明式注册表 + 统一分段壳。
+ * 工具中心 · v57：UI 层只取能力快照并交给统一壳，能力判定与启动引导
+ * 全部下沉到 AuroraSystem（见该文件四层架构说明）。
  *
- * 以前 root / 非 root 各写一份 header、标签行与 when 映射，且 tab 下标
- * 分别 remember 在分支里：能力切换时状态被销毁、下标还可能指向另一套页面。
- * 现在选择态按「标签名」提到函数顶层持有，页面由 AuroraHubSpec 按能力过滤，
- * 渲染统一交给 AuroraSection，新增入口只需在注册表登记一次。
+ * v56 已把 root / 非 root 两套重复实现收敛为声明式注册表 + 统一壳；
+ * v57 进一步把状态文案、写门控、单次启动引导从 Composable 里移走。
  */
 @Composable
 fun AuroraHubCard() {
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { AuroraRootState.refresh(); AuroraRootState.watchAuthorization() }
+    LaunchedEffect(Unit) { AuroraSystem.bootstrap() }
 
     // 单一状态源：不在 if 分支里 remember，root 能力变化不会销毁选择态。
     var selectedLabel by remember { mutableStateOf("隐藏") }
-    val pages = AuroraHubSpec.forCapabilities(cap.root)
 
     val context = LocalContext.current
-    // secureSettingsGranted 是跨进程查询，不在每次重组里反复跑；能力变化时才重取。
+    // secureSettingsGranted 是跨进程查询，能力变化时才重取，不随重组反复跑。
     val adbGranted = remember(cap.shizuku, cap.root) {
         AuroraWirelessAdb.secureSettingsGranted(context)
     }
-
-    val status = when {
-        cap.root -> "KSU 驱动工作中 · 全部能力可用"
-        cap.shizuku && adbGranted -> "Shizuku / adb 已授权"
-        cap.shizuku -> "Shizuku 已授权"
-        adbGranted -> "adb 已授权"
-        else -> "Shizuku / adb 未授权"
-    }
-    val statusOk = cap.root || cap.shizuku || adbGranted
+    val capability = AuroraSystem.Capability(cap.root, cap.shizuku, adbGranted)
+    val pages = AuroraHubSpec.forCapabilities(capability.root)
 
     AuroraSection(
-        title = if (cap.root) "环境工具" else "工具中心",
-        status = if (cap.root) "KSU 驱动工作中 · 单页渲染" else status,
-        statusOk = statusOk,
+        title = if (capability.root) "环境工具" else "工具中心",
+        status = AuroraSystem.Gate.statusText(capability),
+        statusOk = AuroraSystem.Gate.statusOk(capability),
         pages = pages,
         selectedLabel = selectedLabel,
         onSelect = { selectedLabel = it },

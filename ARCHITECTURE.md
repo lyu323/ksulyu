@@ -173,3 +173,23 @@ AuroraHubCard        单一状态源（能力 → 状态文案 → selectedLabel
 - 选择态按标签名而非下标：两套可见页面集合不同也不会串页、不重置。
 - 设计值集中后，各卡只需引用令牌；主题感知文字仍统一走 `AuroraTextPrefs`。
 - 单页挂载保证滑动时只有一张卡参与组合，静态渐变不逐帧重绘。
+
+## v57 底层系统架构
+
+```
+UI 层       AuroraHubCard → AuroraSection → AuroraHubSpec.pages[i].content
+设计系统     AuroraTokens（圆角 / 间距 / 字号 / 色板）
+─────────────────────────────────────────────
+底层         AuroraSystem
+  能力层      Capability（不可变快照 L0~L3 + 通道）
+  门控层      Gate（写动作判定 / 状态文案 / 状态色）
+  启动层      bootstrap()（双检锁单次刷新与授权监听）
+  采样层      Sampling（纯判定，不持有状态）
+  诊断层      Diagnostics（系统报告 / 完整只读诊断聚合）
+─────────────────────────────────────────────
+执行          AuroraChunqiuEngine（IO 线程只读探测）/ 既有 ksud 通道
+```
+
+- 底层不持有 Context、不执行 shell、不联网；UI 只取快照并展示。
+- 启动引导单次门控消除 HubCard 与 HideCard 各自的刷新与授权注册。
+- 诊断聚合只在用户主动点击时触发一次 IO 探测，不参与重组与首帧路径。

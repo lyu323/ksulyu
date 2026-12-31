@@ -1437,3 +1437,15 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
   `secureSettingsGranted` 每次重组重复跨进程查询（改 remember 缓存）
 - 既有功能全保留，未引入新依赖、未改导航 / ViewModel / Natives / jni.cc / cli.rs
 - 新增 `BUGFIX_v56.md`；配套模块升级 v1.9.0（脚本结构修复 + 嵌套定义门禁）
+
+## v3.3.2-aurora.57 — 新的底层系统架构
+
+- 新增 `AuroraSystem.kt`：能力快照（L0~L3）/ 能力门控 / 单次启动引导 /
+  采样重算判定 / 诊断聚合 五层单一入口 + 分层清单数据
+- `AuroraHubCard` 状态文案、门控、启动 bootstrap 全部下沉到底层；
+  「设计」页升级为「系统架构」页，新增能力等级 / 门控结论 / 启动状态 / 六层清单
+  与「复制完整系统诊断」（IO 线程一次只读词条评估 + 系统报告合并）
+- 修 `AuroraChunqiuHideCard` 首次组合双 LaunchedEffect 重复完整采样；
+  `AuroraRootState.refresh()` / `watchAuthorization()` 收敛为全进程单次
+- 修 `AuroraHubSpec.summary()` 的 v56 版本硬编码；未引入新依赖、未改底层 native
+- 新增 `BUGFIX_v57.md`；配套模块升级 v1.10.0（system 结构自检 + MODPROP 修复）
