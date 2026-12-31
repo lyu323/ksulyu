@@ -27,6 +27,7 @@ KernelSU v3.3.2 管理器。所以「移植 AppProfile.kt」的**主体不需要
 |---|---|---|
 | `Natives.isVersionLessThan` 版本段比较 | `AuroraAppProfileCard.NovaVersionCompare` | 纯 Kotlin 等价重写，无 JNI |
 | `TemporaryRoot` 授权时长模型 / 分钟偏好 | `AuroraTemporaryRoot` | SharedPreferences + `RootGrant` 选项（10 秒 / 10 分钟 / 自定义 / 直到重启） |
+| `TemporaryRoot.saveProfile` 的 apply 命令面 | `AuroraTemporaryRoot.applyGrant` | 等价 `ksud temporary-root apply <selfUid> <mode> <expectedRoot> <json>`，`mode=seconds/permanent`，所选时长真正生效 |
 | 内核无关预览（preview mode）等价判定 | `AuroraAppProfileCard` | 只读探测 + 状态展示 |
 | AppProfile 文件级同源清单 | 复制移植报告 | 8 条路径 |
 
@@ -36,9 +37,11 @@ KernelSU v3.3.2 管理器。所以「移植 AppProfile.kt」的**主体不需要
   `isAvcSpoofEnabled` / `setAvcSpoofEnabled`、`isMountHideEnabled` / `setMountHideEnabled`。
   这些要 `manager/app/src/main/cpp/jni.cc` 里的 JNI 符号，KSUYU 的 `libkernelsu` 没有，
   直接声明会 `UnsatisfiedLinkError`。
-- `TemporaryRoot.saveProfile/status` 依赖 `ksud temporary-root apply/status`；
-  本仓库 `userspace/ksud/src/cli.rs` 的 `enum Commands` **无此子命令**。
-  故卡上做运行时探测，不支持时只给只读状态与报告，不写入任何配置。
+- `TemporaryRoot.status` 仍依赖 ksud；本仓库 `userspace/ksud/src/cli.rs` 的
+  `enum Commands` **无 `temporary-root` 变体**，因此卡上默认探测不通过，
+  只给只读状态与报告、不写入任何配置。探测与提交现已同走一条通道：
+  一旦设备上的 ksud 支持该子命令，apply 即按 Nova 等价参数执行，不再用
+  `setAppProfile` 顶替（v52 修正）。
 - Nova `AppProfileUiState.temporaryRoot` / `AppProfileActions` 的新增回调、
   `LocalUiMode` / `navigation3` / `SuperUserViewModel` 差异属于整体架构耦合，
   不改动既有导航与 ViewModel，避免破坏可覆盖安装与既有页面。

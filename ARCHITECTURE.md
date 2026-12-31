@@ -133,3 +133,9 @@ AuroraHideInstall.run  GitHub 官方 Release → ksud module install → 完整�
   `setAppProfile` 不再互相暗示，避免用户误以为获得了内核级临时租约。
 - 发布文档与代码版本解耦：下载入口改 `releases/latest`，APK 文件名不再硬编码进 README，
   避免每次发版产生失效直链。
+
+## v52 通道一致性
+
+- AppProfile 的探测与写动作统一到 `ksud temporary-root` 一条通道，避免"探测 A、
+  执行 B"的语义错配；时长参数从 UI 选项透传到 `mode`，不再落空。
+- 面板内所有异步动作在点击瞬间捕获索引/命令快照，协程内只读快照，消除 chip 连点竞态。

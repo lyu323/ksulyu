@@ -1388,3 +1388,14 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
   纠正顶部「先卸载同包名管理器」的过时要求
 - 新增 `BUGFIX_v51.md` 记录本轮检查与修复清单
 - 配套模块同步升级 v1.4.0（字面搜索、WebUI 引号转义、独立计数、动态版本）
+
+## v3.3.2-aurora.52 — apply 通道打通与统计定序
+
+- 修 `AuroraAppProfileCard`：v51 把探测 `ksud temporary-root` 与提交
+  `Natives.setAppProfile` 判为不等价并把时长降级为"仅本地偏好"；本版改为等价重写 Nova
+  `TemporaryRoot.saveProfile` 的 apply 命令面（`mode=seconds/permanent`、JSON 序列化
+  `Natives.Profile`），探测与提交同走一条通道，所选时长真正生效；卡内文案、按钮名、
+  移植报告与 `NOVA_PORT_REPORT.md` 同步更新
+- 修协程内直接读 `options[armed]` 的竞态，改为点击时捕获索引
+- 新增 `BUGFIX_v52.md` 记录本轮检查与修复清单
+- 配套模块同步升级 v1.5.0（stats 定序、usage 去重、check 拆分、WebUI 参数统一转义）

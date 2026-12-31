@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.Natives
@@ -52,7 +53,8 @@ import java.io.File
  * libkernelsu 没有对应符号，直接声明会 UnsatisfiedLinkError。
  * TemporaryRoot.saveProfile 依赖 ksud temporary-root 子命令，本仓库 ksud
  * （userspace/ksud/src/cli.rs 的 enum Commands）也没有，故做运行时探测后
- * 才允许动作，不支持时只给只读状态与复制报告。
+ * 才允许动作；探测通过时按 Nova 等价参数调用 apply 让所选时长真正生效，
+ * 不支持时只给只读状态与复制报告。探测与提交同走一条通道，不再语义错配。
  */
 private object NovaVersionCompare {
     /** 源自 SukiSU-Nova/Natives.kt，等价重写并保留语义。 */
@@ -88,10 +90,23 @@ private object AuroraTemporaryRoot {
         (r.isSuccess && text.isNotBlank() && !text.contains("unrecognized", true)) to text.take(300)
     }.getOrDefault(false to "探测失败（无 root 或 ksud 不可用）")
 
-    /** 仅在探测通过后由用户二次确认调用。profile 用既有 Natives.setAppProfile，不新增 JNI。 */
-    fun applyGrant(key: String, uid: Int, allowSu: Boolean): Boolean = runCatching {
-        val current = Natives.getAppProfile(key, uid)
-        Natives.setAppProfile(current.copy(allowSu = allowSu))
+    private val profileJson = Json { encodeDefaults = true }
+
+    /**
+     * 等价重写 Nova 的 TemporaryRoot.saveProfile：探测通过后用同一条
+     * `ksud temporary-root apply <selfUid> <mode> <expectedRoot> <json>` 通道提交，
+     * 所选时长（seconds / 直到重启 0 / permanent）写入 mode 真正生效。
+     * 仅在用户「选中 → 确认」两步后调用；不新增 JNI、不改 jni.cc。
+     */
+    fun applyGrant(seconds: Long?, expectedRoot: Boolean): Boolean = runCatching {
+        fun quote(value: String) = "'" + value.replace("'", "'\''") + "'"
+        val mode = seconds?.toString() ?: "permanent"
+        val uid = android.os.Process.myUid()
+        val profile = Natives.getAppProfile(ksuApp.packageName, uid)
+        val json = profileJson.encodeToString(Natives.Profile.serializer(), profile)
+        getRootShell().newJob().add(
+            "${quote(ksudPath())} temporary-root apply $uid $mode $expectedRoot ${quote(json)}"
+        ).exec().isSuccess
     }.getOrDefault(false)
 }
 
@@ -199,7 +214,7 @@ fun AuroraAppProfileCard() {
                     sb.append("  · getFullVersion / getHookType / isAvcSpoofEnabled / setAvcSpoofEnabled\n")
                     sb.append("  · isMountHideEnabled / setMountHideEnabled（manager/app/src/main/cpp/jni.cc）\n")
                     sb.append("  · ksud temporary-root status/apply（userspace/ksud/src/cli.rs 无该子命令）\n")
-                    sb.append("  · 时长模型仅为本地偏好；探测 temporary-root 与提交 setAppProfile 不等价\n")
+                    sb.append("  · 时长对齐 Nova 的 mode=seconds/permanent；探测与提交同走 ksud temporary-root apply\n")
                     sb.append("\n探测结论：").append(probeText).append("\n")
                     sb.append("许可：SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，保留上游署名\n")
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -210,7 +225,7 @@ fun AuroraAppProfileCard() {
 
             if (open) {
                 ApLine("探测：$probeText", if (supported) ApMint else ApAmber, true)
-                ApLine("注：探测的是 ksud temporary-root 可用性；实际提交走既有 setAppProfile，两者不等价", ApAmber)
+                ApLine("探测与提交同走 ksud temporary-root；不支持时只给只读状态，不执行任何写动作", ApAmber)
                 ApLine("版本比较示例：v2.9.9 < v3.0.0 = " +
                     NovaVersionCompare.isVersionLessThan("v2.9.9", "v3.0.0"))
                 ApLine("默认时长 $minutes 分钟（1~10080）", bold = true)
@@ -222,22 +237,25 @@ fun AuroraAppProfileCard() {
                         }
                     }
                 }
-                ApLine("授权时长模型（点一次选中，再点一次「确认提交」；仅本地偏好，不产生内核租约）", ApAmber)
+                ApLine("授权时长（点一次选中，再点「确认提交」；探测通过时写入 ksud 租约，否则不执行）", ApAmber)
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     options.forEachIndexed { i, g ->
                         ApChip(g.label, armed == i) { armed = if (armed == i) -1 else i }
                     }
                     if (armed >= 0) {
-                        ApChip("确认提交(setAppProfile)", false, ApMint) {
+                        ApChip("确认提交(temporary-root apply)", false, ApMint) {
                             if (!supported) {
                                 resultText = "未执行：ksud 无 temporary-root 子命令，本仓库只做只读探测"
                             } else {
+                                val idx = armed
                                 scope.launch {
+                                    val sec = options[idx].seconds
                                     val ok = withContext(Dispatchers.IO) {
-                                        AuroraTemporaryRoot.applyGrant("${context.packageName}", android.os.Process.myUid(), true)
+                                        AuroraTemporaryRoot.applyGrant(sec, true)
                                     }
-                                    resultText = if (ok) "已用 Natives.setAppProfile 提交一次授权；所选时长仅为本地偏好记录，非内核级临时租约（ksud 无 temporary-root apply）" else "提交失败"
+                                    val mode = sec?.toString() ?: "permanent"
+                                    resultText = if (ok) "已提交 ksud temporary-root apply（mode=$mode），所选时长生效" else "提交失败：ksud 拒绝或 shell 不可用"
                                     armed = -1
                                 }
                             }
