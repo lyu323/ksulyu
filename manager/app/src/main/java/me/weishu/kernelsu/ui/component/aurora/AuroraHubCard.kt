@@ -72,12 +72,14 @@ fun AuroraHubCard() {
                     }
                 }
             }
+            // 每个标签显式映射；新增标签若漏配不会静默落到别的卡
             when (current) {
                 "隐藏" -> AuroraChunqiuHideCard()
                 "路线" -> AuroraRouteCard()
                 "对照" -> AuroraNovaCard()
                 "Profile" -> AuroraAppProfileCard()
-                else -> AuroraKpmCard()
+                "KPM" -> AuroraKpmCard()
+                else -> Unit
             }
         }
         return
@@ -133,7 +135,8 @@ fun AuroraHubCard() {
             "路线" -> AuroraRouteCard()
             "Profile" -> AuroraAppProfileCard()
             "KPM" -> AuroraKpmCard()
-            else -> AuroraShizukuCard()
+            "Shizuku" -> AuroraShizukuCard()
+            else -> Unit
         }
     }
 }

@@ -1399,3 +1399,12 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - 修协程内直接读 `options[armed]` 的竞态，改为点击时捕获索引
 - 新增 `BUGFIX_v52.md` 记录本轮检查与修复清单
 - 配套模块同步升级 v1.5.0（stats 定序、usage 去重、check 拆分、WebUI 参数统一转义）
+
+## v3.3.2-aurora.53 — 标签显式化、版本文案解耦、通道释义同步
+
+- 修 `AuroraHubCard` 两处 `when (current)` 用 `else` 承载真实标签（KPM / Shizuku），
+  改为逐标签显式映射 + `else -> Unit` 兜底
+- 修 `AuroraRouteCard` 四处写死「v1.3.0 同源」的过期文案，改为不绑定版本号的表述
+- 新增 `CHANNELS` 常量与复制索引「四、通道标记」段、「复测」分页展示，与词条模块
+  `channels.tsv` 对齐；明确标注文档未给缩写表
+- 新增 `BUGFIX_v53.md`；配套模块升级 v1.6.0（通道释义、编号格式、空结果提示、覆盖一致性断言）

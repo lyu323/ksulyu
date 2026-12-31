@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
- * 与春秋词条模块 v1.3.0 对齐的只读排查引导：
+ * 与春秋词条模块实测映射对齐的只读排查引导：
  * 6 项实测异常 → 7 步路线 → 9 组牵制 → 复测节奏。
  * 不含任何写操作、不联网、不改内核与模块配置，仅作为管理器内随手可查的索引。
  */
@@ -62,6 +62,16 @@ private val ROUTE_STEPS = listOf(
 )
 
 private data class Conflict(val a: String, val b: String, val note: String)
+
+/** 与词条模块 channels.tsv 同源；文档明确未给出缩写表，仅作定位参考。 */
+private val CHANNELS = listOf(
+    "dir / pm" to "风险应用双通道；只压一条无效，目录名夹零宽字符会被归一化",
+    "gpi / intent / receiver" to "包可见性 / Intent 查询类，HMA-OSS 黑名单主要拦截面",
+    "cgroup / ppid / avc" to "异常进程聚类与审计日志泄露通道",
+    "keystore / tee" to "证书链与密钥属性比对，误报与偶发命中较多",
+    "dex2oat-flags" to "LSP / Xposed 类模块常改（Misc(a)）",
+    "side-channel / soft-reboot" to "时序侧信道与热重启残留，先排除偶发",
+)
 
 private val ROUTE_CONFLICTS = listOf(
     Conflict("Vold隔离已开启", "Miscellaneous Check(3)", "开 Vold 隔离可能解 Misc(3)，但会写属性触发前者，按更优先一条取舍"),
@@ -124,7 +134,7 @@ private fun RtBlock(content: @Composable () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(3.dp)) { content() }
 }
 
-/** 默认收起、一次只渲染一组；纯只读索引，与模块 v1.3.0 数据同源。 */
+/** 默认收起、一次只渲染一组；纯只读索引，与词条模块实测映射同源。 */
 @Composable
 fun AuroraRouteCard() {
     val context = LocalContext.current
@@ -148,13 +158,13 @@ fun AuroraRouteCard() {
                     Text(text = "6 项 / 7 步 / 9 牵制", fontSize = AuroraTextPrefs.fs(10f), color = RtViolet)
                 }
             }
-            RtLine("与词条模块 v1.3.0 同源 · 只读引导，不含写操作、不自动隐藏", RtAmber)
+            RtLine("与词条模块实测映射同源 · 只读引导，不含写操作、不自动隐藏", RtAmber)
 
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 RtChip(if (open) "收起" else "展开", open, RtViolet) { open = !open }
                 RtChip("复制索引", false, RtMint) {
-                    val sb = StringBuilder("KSUYU · 环境排查路线（对齐春秋词条模块 v1.3.0）\n")
+                    val sb = StringBuilder("KSUYU · 环境排查路线（对齐春秋词条模块实测映射）\n")
                     sb.append("\n一、4.7.1 实测异常（6 项）\n")
                     HITS.forEach { (n, d) -> sb.append("  · ").append(n).append(" — ").append(d).append("\n") }
                     sb.append("\n二、排查路线（7 步）\n")
@@ -163,7 +173,9 @@ fun AuroraRouteCard() {
                     sb.append("\n三、互相牵制（9 组）\n")
                     ROUTE_CONFLICTS.forEach { sb.append("  · ").append(it.a).append(" ↔ ").append(it.b)
                         .append("：").append(it.note).append("\n") }
-                    sb.append("\n四、复测节奏\n  每次只改一个变量 → 重启 → 复扫；密钥/TEE 类必须重启复测；")
+                    sb.append("\n四、通道标记（文档未给缩写表，释义由社区实测整理）\n")
+                    CHANNELS.forEach { (tag, note) -> sb.append("  · ").append(tag).append(" — ").append(note).append("\n") }
+                    sb.append("\n五、复测节奏\n  每次只改一个变量 → 重启 → 复扫；密钥/TEE 类必须重启复测；")
                     sb.append("侧信道先排除偶发；文档方案不保证完全生效。\n")
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     cm?.setPrimaryClip(ClipData.newPlainText("KSUYU · 环境排查路线", sb.toString()))
@@ -193,6 +205,10 @@ fun AuroraRouteCard() {
                             }
                         }
                         else -> {
+                            RtBlock {
+                                RtLine("通道标记（文档未给缩写表，社区实测释义）", RtCyan, true)
+                                CHANNELS.forEach { (t, n) -> RtLine("$t — $n") }
+                            }
                             RtBlock {
                                 RtLine("复测节奏", RtMint, true)
                                 RtLine("每次只改一个变量 → 重启 → 复扫；密钥 / TEE 类改完必须重启再复测")
