@@ -214,7 +214,8 @@ fun AuroraNovaCard() {
                         NovaLine("仅调研参考，不复制代码、不合并内核；各分支许可与兼容性以各自仓库为准", NovaAmber)
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // 「分支参考」页已在上面单独渲染，避免再挂一个空的特性 Column
+                if (current != "分支参考") Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     NOVA_FEATURES.filter { current == "全部" || it.state == current }.forEach { f ->
                         Column(
                             modifier = Modifier

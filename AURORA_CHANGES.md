@@ -1377,3 +1377,14 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 
 纯只读引导：不写属性、不删目录、不改权限、不刷模块、不重启、不注入；
 本地自查 ≠ 检测器结果，文档方案不保证完全生效。
+
+## v3.3.2-aurora.51 — bug 修复与文档一致性
+
+- 修 `AuroraNovaCard`「分支参考」页的多余空 Column 与重复页脚
+- 修 `AuroraAppProfileCard` 探测 `ksud temporary-root` 却执行 `setAppProfile` 的语义误导，
+  明确时长模型仅为本地偏好、不产生内核租约
+- 修 6 份仓库文档版本过期（停在 aurora.43）与 README 下载直链失效：
+  统一改用 `releases/latest` 稳定入口，更新「当前正式版」功能清单，
+  纠正顶部「先卸载同包名管理器」的过时要求
+- 新增 `BUGFIX_v51.md` 记录本轮检查与修复清单
+- 配套模块同步升级 v1.4.0（字面搜索、WebUI 引号转义、独立计数、动态版本）

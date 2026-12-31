@@ -124,3 +124,12 @@ AuroraHideInstall.run  GitHub 官方 Release → ksud module install → 完整�
   4 张玻璃卡，减少首屏测量与滑动重组。
 - 新增 `AuroraRouteCard` 复用 v49 的玻璃卡 / 文字偏好 / 静态渐变 / 状态分页模式，
   不引入新依赖、不新增 JNI 与 ksud 子命令、不改导航框架与签名。
+
+## v51 稳定性与一致性
+
+- 状态分页渲染统一为「分支独占渲染 + 特性列条件挂载」，消除空 Column 与重复页脚；
+  所有卡仍保持默认收起、静态渐变、文字跟随 AuroraTextPrefs、绘制调用恒定。
+- 写动作语义与探测目标解耦并显式标注：探测 `ksud temporary-root` 与提交
+  `setAppProfile` 不再互相暗示，避免用户误以为获得了内核级临时租约。
+- 发布文档与代码版本解耦：下载入口改 `releases/latest`，APK 文件名不再硬编码进 README，
+  避免每次发版产生失效直链。

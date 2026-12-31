@@ -199,6 +199,7 @@ fun AuroraAppProfileCard() {
                     sb.append("  · getFullVersion / getHookType / isAvcSpoofEnabled / setAvcSpoofEnabled\n")
                     sb.append("  · isMountHideEnabled / setMountHideEnabled（manager/app/src/main/cpp/jni.cc）\n")
                     sb.append("  · ksud temporary-root status/apply（userspace/ksud/src/cli.rs 无该子命令）\n")
+                    sb.append("  · 时长模型仅为本地偏好；探测 temporary-root 与提交 setAppProfile 不等价\n")
                     sb.append("\n探测结论：").append(probeText).append("\n")
                     sb.append("许可：SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，保留上游署名\n")
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -209,6 +210,7 @@ fun AuroraAppProfileCard() {
 
             if (open) {
                 ApLine("探测：$probeText", if (supported) ApMint else ApAmber, true)
+                ApLine("注：探测的是 ksud temporary-root 可用性；实际提交走既有 setAppProfile，两者不等价", ApAmber)
                 ApLine("版本比较示例：v2.9.9 < v3.0.0 = " +
                     NovaVersionCompare.isVersionLessThan("v2.9.9", "v3.0.0"))
                 ApLine("默认时长 $minutes 分钟（1~10080）", bold = true)
@@ -220,14 +222,14 @@ fun AuroraAppProfileCard() {
                         }
                     }
                 }
-                ApLine("授权时长（点一次选中，再点一次「确认」才执行）", ApAmber)
+                ApLine("授权时长模型（点一次选中，再点一次「确认提交」；仅本地偏好，不产生内核租约）", ApAmber)
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     options.forEachIndexed { i, g ->
                         ApChip(g.label, armed == i) { armed = if (armed == i) -1 else i }
                     }
                     if (armed >= 0) {
-                        ApChip("确认授权", false, ApMint) {
+                        ApChip("确认提交(setAppProfile)", false, ApMint) {
                             if (!supported) {
                                 resultText = "未执行：ksud 无 temporary-root 子命令，本仓库只做只读探测"
                             } else {
@@ -235,7 +237,7 @@ fun AuroraAppProfileCard() {
                                     val ok = withContext(Dispatchers.IO) {
                                         AuroraTemporaryRoot.applyGrant("${context.packageName}", android.os.Process.myUid(), true)
                                     }
-                                    resultText = if (ok) "已通过既有 Natives.setAppProfile 提交一次授权" else "提交失败"
+                                    resultText = if (ok) "已用 Natives.setAppProfile 提交一次授权；所选时长仅为本地偏好记录，非内核级临时租约（ksud 无 temporary-root apply）" else "提交失败"
                                     armed = -1
                                 }
                             }
