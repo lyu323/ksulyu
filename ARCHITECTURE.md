@@ -116,3 +116,11 @@ AuroraHideInstall.run  GitHub 官方 Release → ksud module install → 完整�
   命令统一单引号转义，模块 ID 做安全字符校验。
 - 门控：任何写动作需「选中 → 确认」，且必须先探测 ksud 子命令可用；
   不新增 JNI、不改 `jni.cc` / `cli.rs` / `Natives`，保持同证书可覆盖安装。
+
+## v50 首页分页架构
+
+- `AuroraHubCard` 统一 root / 非 root 两条分支为同一模式：状态行 + `LazyRow` 标签 +
+  `when(current)` 单页渲染。Compose 在切换标签时只重组一张卡，首页不再同时挂载
+  4 张玻璃卡，减少首屏测量与滑动重组。
+- 新增 `AuroraRouteCard` 复用 v49 的玻璃卡 / 文字偏好 / 静态渐变 / 状态分页模式，
+  不引入新依赖、不新增 JNI 与 ksud 子命令、不改导航框架与签名。

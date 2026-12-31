@@ -175,7 +175,7 @@ fun AuroraChunqiuHideCard() {
                     )
                 }
             }
-            CqLine("文档 ${ChunqiuGuide.VERSION} · ${if (rootMode) "可一键隐藏" else "无 root：仅只读自查"}")
+            CqLine("文档 ${ChunqiuGuide.VERSION} · 检测器 4.7.1 实测 6 项 · ${if (rootMode) "可一键隐藏" else "无 root：仅只读自查"}")
 
             // 设备类型（文档用语说明四型）
             Row(

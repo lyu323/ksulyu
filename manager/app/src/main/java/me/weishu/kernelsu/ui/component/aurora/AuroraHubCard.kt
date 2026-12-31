@@ -33,21 +33,52 @@ import top.yukonga.miuix.kmp.basic.Text
 
 
 /**
- * 工具中心：root 设备完全不渲染（无标题、无状态、无任何提示）；
- * 非 root 显示 Shizuku / adb 授权状态与分页，一次只渲染一页。
+ * 工具中心：root 与非 root 都走「状态行 + 横滑标签 + 一次只渲染一页」，
+ * 避免首页多张卡竖排撑长、降低滑动时的重组开销；文字跟随 AuroraTextPrefs。
  */
 @Composable
 fun AuroraHubCard() {
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { AuroraRootState.refresh(); AuroraRootState.watchAuthorization() }
 
-    // root 权限：整块工具中心隐藏，不留任何提示文字；隐藏环境走词条驱动的紧凑卡片。
+    // root 分支：默认「隐藏」页，其余卡按需切换，一次只渲染一张。
     if (cap.root) {
+        val tabs = listOf("隐藏", "路线", "对照", "Profile", "KPM")
+        var tab by remember { mutableIntStateOf(0) }
+        val current = tabs[tab.coerceIn(0, tabs.lastIndex)]
+        val rootFg = AuroraTextPrefs.fg()
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            AuroraChunqiuHideCard()
-            AuroraNovaCard()
-            AuroraAppProfileCard()
-            AuroraKpmCard()
+            AuroraGlassCard(cornerRadius = 22.dp, contentPadding = 12.dp) {
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(auroraReadablePanel())
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = "环境工具", fontSize = AuroraTextPrefs.fs(13f),
+                            fontWeight = FontWeight.Bold, color = rootFg)
+                        Spacer(Modifier.width(8.dp))
+                        Text(text = "一次只渲染一页 · 点标签切换",
+                            fontSize = AuroraTextPrefs.fs(10f), color = AuroraTextPrefs.sub(0.85f))
+                    }
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        contentPadding = PaddingValues(horizontal = 1.dp),
+                    ) {
+                        itemsIndexed(tabs) { i, name -> HubChip(name, name == current) { tab = i } }
+                    }
+                }
+            }
+            when (current) {
+                "隐藏" -> AuroraChunqiuHideCard()
+                "路线" -> AuroraRouteCard()
+                "对照" -> AuroraNovaCard()
+                "Profile" -> AuroraAppProfileCard()
+                else -> AuroraKpmCard()
+            }
         }
         return
     }
@@ -60,7 +91,7 @@ fun AuroraHubCard() {
         adb -> "adb 已授权"
         else -> "Shizuku / adb 未授权"
     }
-    val tabs = listOf("调试", "外观", "检查", "Shizuku", "对照", "Profile", "KPM")
+    val tabs = listOf("调试", "外观", "检查", "Shizuku", "对照", "路线", "Profile", "KPM")
     var tab by remember { mutableIntStateOf(0) }
     val current = tabs[tab.coerceIn(0, tabs.lastIndex)]
     val fg = AuroraTextPrefs.fg()
@@ -99,6 +130,7 @@ fun AuroraHubCard() {
             "外观" -> AuroraPersonalizeCard()
             "检查" -> AuroraChunqiuHideCard()
             "对照" -> AuroraNovaCard()
+            "路线" -> AuroraRouteCard()
             "Profile" -> AuroraAppProfileCard()
             "KPM" -> AuroraKpmCard()
             else -> AuroraShizukuCard()
@@ -115,9 +147,9 @@ private fun HubChip(text: String, primary: Boolean, onClick: () -> Unit) {
             .clip(RoundedCornerShape(13.dp))
             .background(
                 if (primary) Brush.horizontalGradient(
-                    listOf(accent.copy(alpha = 0.30f), Color(0xFF43D9A3).copy(alpha = 0.20f))
+                    listOf(accent.copy(alpha = 0.34f), Color(0xFF43D9A3).copy(alpha = 0.18f))
                 ) else Brush.horizontalGradient(
-                    listOf(fg.copy(alpha = 0.09f), fg.copy(alpha = 0.06f))
+                    listOf(fg.copy(alpha = 0.08f), fg.copy(alpha = 0.05f))
                 )
             )
             .clickable(onClick = onClick)
