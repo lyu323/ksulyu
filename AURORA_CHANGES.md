@@ -1287,3 +1287,32 @@ APPWIDGET 更新 / 划卡 / 服务 onCreate / 服务每帧 / 挂件刷新按钮 
 
 本地自查 ≠ 检测器结果；不内置 keybox / 闭源模块 / 指纹，不 resetprop、不删目录、
 不改权限、不刷 boot、不做反作弊绕过；文档方案的用途约束照旧。
+
+## v3.3.2-aurora.48 — 分支特性对照 / UI 精修 / 词条实测映射
+
+### 与「杂鱼」源码逐条对比（SukiSU-Ultra → SukiSU-Nova/SukiSU-Nova）
+
+官方仓库现重定向为 `SukiSU-Nova/SukiSU-Nova`（GPL-3.0 / kernel GPL-2.0-only，
+main 1379 文件，549 个 manager Java/Kotlin 文件，190 个 kernel 文件）。
+按官方 README 的 8 条 Features 逐条对照，落地为 `AuroraNovaCard.kt`：
+
+- 状态分三类：`已对齐`（内核 su / App Profile、双 UI Miuix / Material3 + 玻璃主题）、
+  `索引`（主题商店、临时 root / 内核无关预览）、`需驱动`（KPM、内置 Zygisk NyaZygisk、
+  内核扩展中心、内置 SUSFS 管理）
+- 每条附官方核心源码路径（app_profile.c / allowlist.c / supercall.c /
+  susfs_extension.c / kpm.c / SuSFSScreen.kt / KpmRepository.kt /
+  ThemeStoreRepository.kt / WebUIScreen.kt / InstallScreen.kt 等 14 条）
+- 「复制清单」输出完整对照 + 源码索引 + 仓库地址；「源码仓库」直达
+- 只读索引：不改内核、不注入 Zygote、不伪造 KPM / SUSFS 能力
+
+### UI 与流畅度
+
+- 新卡默认收起、状态分页一次只渲染一组、横滑 chip、文字跟随 AuroraTextPrefs、
+  背景为静态渐变不逐帧重绘，绘制调用恒定
+- 工具中心 root 分支改为两张卡间距 9dp 的 Column；非 root 新增「对照」分页
+- 面板圆角 16→18dp、chip 圆角 11→13dp 与内边距微增，主色渐变保持双层高光
+
+### 边界
+
+内核侧能力依赖驱动与 CONFIG_KPM / SUSFS 内核补丁，管理器 APK 无法单独提供；
+本版只对齐管理器侧可落地部分并给出源码索引，不宣称已合并内核源码。

@@ -43,7 +43,10 @@ fun AuroraHubCard() {
 
     // root 权限：整块工具中心隐藏，不留任何提示文字；隐藏环境走词条驱动的紧凑卡片。
     if (cap.root) {
-        AuroraChunqiuHideCard()
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            AuroraChunqiuHideCard()
+            AuroraNovaCard()
+        }
         return
     }
 
@@ -55,7 +58,7 @@ fun AuroraHubCard() {
         adb -> "adb 已授权"
         else -> "Shizuku / adb 未授权"
     }
-    val tabs = listOf("调试", "外观", "检查", "Shizuku")
+    val tabs = listOf("调试", "外观", "检查", "Shizuku", "对照")
     var tab by remember { mutableIntStateOf(0) }
     val current = tabs[tab.coerceIn(0, tabs.lastIndex)]
     val fg = AuroraTextPrefs.fg()
@@ -64,7 +67,7 @@ fun AuroraHubCard() {
         AuroraGlassCard(cornerRadius = 22.dp, contentPadding = 12.dp) {
             Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .background(auroraReadablePanel())
                     .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -93,6 +96,7 @@ fun AuroraHubCard() {
             "调试" -> AuroraWirelessAdbCard()
             "外观" -> AuroraPersonalizeCard()
             "检查" -> AuroraChunqiuHideCard()
+            "对照" -> AuroraNovaCard()
             else -> AuroraShizukuCard()
         }
     }
@@ -104,7 +108,7 @@ private fun HubChip(text: String, primary: Boolean, onClick: () -> Unit) {
     val accent = Color(0xFF58CDE4)
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(11.dp))
+            .clip(RoundedCornerShape(13.dp))
             .background(
                 if (primary) Brush.horizontalGradient(
                     listOf(accent.copy(alpha = 0.30f), Color(0xFF43D9A3).copy(alpha = 0.20f))
@@ -113,7 +117,7 @@ private fun HubChip(text: String, primary: Boolean, onClick: () -> Unit) {
                 )
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 7.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
