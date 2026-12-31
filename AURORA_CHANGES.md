@@ -1248,3 +1248,42 @@ APPWIDGET 更新 / 划卡 / 服务 onCreate / 服务每帧 / 挂件刷新按钮 
 - 文档推荐但未核对到公开 Release 资产的模块（TEESimulator-RS、OhMyKeymint、
   Hybrid-Mount、NoMount、NoHello.kpm、SELinux_Hook.kpm 等）只作词条与清单索引，不提供一键刷入
 - 刷完模块仍需完整重启；keybox / target.txt / HMA 模板仍由用户手动配置
+
+## v3.3.2-aurora.47 — 词条库按 4.7.1 实测与文档全文补齐
+
+### 新增词条（80 条，v46 为 57 条）
+
+- 第八类：风险应用 / Risk apps（pm + `/sdcard/Android/data` 双通道、Unicode 零宽字符归一化、
+  FuseFixer、限制 zygote 权限除 INET_GID 外全开）、双通道不可单压、隐藏应用列表生效2、
+  找到了Fgetpriority、实验性环境一致性判定（输入法预设）、发现 ROOT 管理器、
+  HMA或许存在 / 容器多开、SU binary detected
+- 第三类：异常进程0000（cgroup 进程组扫描 + PPID 聚类、审计日志泄露、安全补丁 2026/01/01、
+  ps -ef 反查、Android 17 才彻底修）、Zygote 存在异常（GID 3009 / INET_GID）、
+  zygote test (1)、OBB 目录存在异常、具有ROOT权限的进程 / 环境伪造、
+  Current-app-root-domain-trace
+- 第七类：TrickyStore Hook/2、Tee伪造3 / Tee伪造(2-c) / TEE 伪造(2)、
+  找到了 TEESimulator、Tampered Attestation Key(X)、L1 不符
+- 第九类：zygote数值过大（软重启残留，文档无该词条，按侧信道 / 热重启残留归类）、
+  发现APatch 的鉴权密钥
+- 第六类：ROOT进程 / 伪装成特权应用的root进程；第十类：检测到Scene端口占用
+
+### 数据补齐
+
+- `ChunqiuGuide.RISK_PACKAGES`：附录 A 85 个风险包名全量内置
+- `RISK_PACKAGES_EXTRA`：4.7.1 实测新增的 3 个包名（KSU / Shizuku / HMA-OSS）
+- `SUSPICIOUS_PATHS`：附录 B 可疑路径高频 25 条（只读比对）
+- `NO_AUTO_FIX`：文档明确「待补充 / 无解决方案 / 误报 / 不提供解决方案 / 不稳定」10 类条目
+- `CONFLICTS`：7 组配置牵制项（Vold 隔离、限制 zygote 权限、仅还原挂载、
+  审计日志补丁、输入法预设、伪装安装来源等互相触发）
+
+### 引擎
+
+- 新增 7 组只读信号：`risk_pm` / `risk_dir`（双通道分别判定、目录名零宽归一化）、
+  `hma_state`、`zygote_gid`、`su_binary`、`abnormal_proc`（cgroup 格式）、`sus_paths_b`
+- 配置清单增加牵制项、无解条目、附录 A/B 全量输出；体检报告标注词条数与附录规模
+- 所有新增信号均标 `reliable=false`，只算「疑似」不伪造成命中
+
+### 边界不变
+
+本地自查 ≠ 检测器结果；不内置 keybox / 闭源模块 / 指纹，不 resetprop、不删目录、
+不改权限、不刷 boot、不做反作弊绕过；文档方案的用途约束照旧。

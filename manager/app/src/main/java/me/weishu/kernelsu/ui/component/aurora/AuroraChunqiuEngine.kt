@@ -210,6 +210,38 @@ object AuroraChunqiuEngine {
         val serviceD = runCatching { File("/data/adb/service.d").listFiles()?.map { it.name } ?: emptyList() }.getOrDefault(emptyList())
         add("service_d", "service.d 自启脚本", serviceD.isNotEmpty(), serviceD.joinToString().ifBlank { "未见" }, root)
 
+        // ===== v47：风险应用双通道 / zygote GID / 异常进程 / 附录 B =====
+        val pmSet = runCatching {
+            context.packageManager.getInstalledPackages(0).map { it.packageName }.toSet()
+        }.getOrDefault(emptySet())
+        val riskAll = ChunqiuGuide.RISK_PACKAGES + ChunqiuGuide.RISK_PACKAGES_EXTRA
+        val pmRisk = riskAll.filter { it in pmSet }
+        add("risk_pm", "pm 通道风险包", pmRisk.isNotEmpty(),
+            "pm 通道命中 ${pmRisk.size} 个：${pmRisk.joinToString().ifBlank { "无" }}", false)
+        val androidData = runCatching {
+            File("/sdcard/Android/data").listFiles()?.map { it.name }?.toSet() ?: emptySet()
+        }.getOrDefault(emptySet())
+        val dirRisk = riskAll.filter { pkg -> androidData.any { it.replace(Regex("[\\u200B\\u200C\\u200D\\uFEFF]"), "") == pkg } }
+        add("risk_dir", "目录通道风险包", dirRisk.isNotEmpty(),
+            "Android/data 通道命中 ${dirRisk.size} 个：${dirRisk.joinToString().ifBlank { "无" }} · 目录名零宽字符会归一化", false)
+        val hmaDirs = listOf("/data/adb/modules/hma_oss", "/data/adb/modules/hma", "/data/adb/modules/hide_my_applist")
+        val hmaInstalled = hmaDirs.any { exists(it) }
+        add("hma_state", "应用隐藏模块", hmaInstalled,
+            "HMA-OSS 目录可见=" + hmaInstalled + " · 伪装安装来源与输入法预设需在模块内自查", false)
+        val groupsTxt = if (root) shell("id") else ""
+        add("zygote_gid", "GID 3009", root && !groupsTxt.contains("3009"),
+            "id 输出含 3009=" + groupsTxt.contains("3009") + "（应用进程与 shell 不同域，仅记录）", false)
+        val suPaths = listOf("/apex/com.android.virt/bin/su", "/system/bin/su", "/system/xbin/su")
+        val suHit = suPaths.filter { exists(it) }
+        add("su_binary", "su 二进制", suHit.isNotEmpty(), suHit.joinToString().ifBlank { "未见" })
+        val cgroupSelf = read("/proc/self/cgroup")
+        val cgroupBad = cgroupSelf.isNotBlank() && !Regex("0::/(apps/)?uid_\\d+/pid_\\d+").containsMatchIn(cgroupSelf)
+        add("abnormal_proc", "cgroup / 进程拓扑", cgroupBad,
+            "/proc/self/cgroup=$cgroupSelf · 格式异常=$cgroupBad（进程组 PPID 聚类需检测器）", false)
+        val susHit2 = ChunqiuGuide.SUSPICIOUS_PATHS.filter { exists(it) }
+        add("sus_paths_b", "附录 B 可疑路径", susHit2.isNotEmpty(),
+            susHit2.joinToString().ifBlank { "未命中附录 B 节选路径" })
+
         return out
     }
 
@@ -239,6 +271,7 @@ object AuroraChunqiuEngine {
         appendLine()
         appendLine(ChunqiuGuide.SAFETY)
         appendLine(ChunqiuGuide.DISCLAIMER)
+        appendLine("v47 词条：${CHUNQIU_ENTRIES.size} 条 · 附录A ${ChunqiuGuide.RISK_PACKAGES.size} 包名 · 牵制项已列于配置清单")
         appendLine("文档：${ChunqiuGuide.DOC_URL}")
     }
 
@@ -257,6 +290,17 @@ object AuroraChunqiuEngine {
         appendLine()
         appendLine("三、通用排查方法")
         ChunqiuGuide.TROUBLESHOOT.forEachIndexed { i, s -> appendLine("  ${i + 1}. $s") }
+        appendLine()
+        appendLine("三·补、配置牵制项（不要同时开，按更优先一条取舍）")
+        appendLine("  " + ChunqiuGuide.CONFLICTS)
+        appendLine()
+        appendLine("三·补、文档明确无自动解的条目（只作定位 / 忽略）")
+        ChunqiuGuide.NO_AUTO_FIX.forEach { appendLine("  · $it") }
+        appendLine()
+        appendLine("三·补、附录 A 风险包名 ${ChunqiuGuide.RISK_PACKAGES.size} 个 + 4.7.1 扩充 ${ChunqiuGuide.RISK_PACKAGES_EXTRA.size} 个")
+        appendLine("  " + (ChunqiuGuide.RISK_PACKAGES + ChunqiuGuide.RISK_PACKAGES_EXTRA).joinToString(", "))
+        appendLine("三·补、附录 B 可疑路径节选 ${ChunqiuGuide.SUSPICIOUS_PATHS.size} 条（只读比对，不要删 /proc /sys /dev /system）")
+        appendLine("  " + ChunqiuGuide.SUSPICIOUS_PATHS.joinToString(", "))
         appendLine()
         appendLine("四、顺序与验证")
         appendLine("  每层刷完做【完整重启】，软重启不重跑模块挂载阶段")
