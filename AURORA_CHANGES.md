@@ -1449,3 +1449,4 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
   `AuroraRootState.refresh()` / `watchAuthorization()` 收敛为全进程单次
 - 修 `AuroraHubSpec.summary()` 的 v56 版本硬编码；未引入新依赖、未改底层 native
 - 新增 `BUGFIX_v57.md`；配套模块升级 v1.10.0（system 结构自检 + MODPROP 修复）
+- 发布链编译修复：补齐 `AuroraDesign.kt` 缺失的 `remember` import，并做全包 Compose import 扫描

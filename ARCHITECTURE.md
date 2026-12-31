@@ -193,3 +193,4 @@ UI 层       AuroraHubCard → AuroraSection → AuroraHubSpec.pages[i].content
 - 底层不持有 Context、不执行 shell、不联网；UI 只取快照并展示。
 - 启动引导单次门控消除 HubCard 与 HideCard 各自的刷新与授权注册。
 - 诊断聚合只在用户主动点击时触发一次 IO 探测，不参与重组与首帧路径。
+- 跨进程查询结果用 remember 按能力键缓存，不随每次重组重取。

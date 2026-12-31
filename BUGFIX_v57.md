@@ -47,3 +47,12 @@ usage 声明与 case 分发同步扩到 20 个，集合一致性断言继续生�
   两张卡在真机默认显示"不支持/只读"，属硬边界。
 - 文档方案仅供技术学习、环境研究与自查定位；通道释义由社区实测整理，文档未给缩写表；
   本地自查 ≠ 检测器结果。
+
+## 五、发布链编译修复（本轮实测）
+
+首次 v57 发布链 `:app:compileReleaseKotlin` 报
+`AuroraDesign.kt:195 Unresolved reference 'remember'`：设计页新增的
+`remember(cap.shizuku, cap.root)` 缓存没补 `androidx.compose.runtime.remember` 的 import
+（只加了 `rememberCoroutineScope`）。已补齐，并对 aurora 包全量做了一遍
+「常用 Compose 符号 ↔ import」一致性扫描，无其他缺失项。
+临时诊断工作流与日志已从仓库清理，不作为交付内容。
