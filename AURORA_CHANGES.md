@@ -1204,3 +1204,47 @@ APPWIDGET 更新 / 划卡 / 服务 onCreate / 服务每帧 / 挂件刷新按钮 
 - 引擎未链入或帧无效时自动回落 Kotlin 全量路径，任何设备行为不退化。
 - 诊断报告不触发同步采样，避免主线程 I/O；采样耗时由 IO 线程写入 StateFlow。
 - 帧率与冷/热启动收益仍是构建期与代码路径验证，真机逐帧对比未做。
+
+
+## v3.3.2-aurora.46 — 按春秋检测项文档重做「一键隐藏环境」
+
+依据公开文档《春秋检测项解决方案（跟进最新版本）中文版》
+`https://mingzun09.github.io/Chunqiu-Detector-Problem-solution/#/language/answer_zh`
+（核对版本 4.6.6 / 79，更新 2026-12-12）重新制作内置环境隐藏功能。
+文档声明：仅面向 Android 技术爱好者用于技术学习、环境研究与探讨；
+严禁用于绕过应用反作弊、规避风控机制、游戏作弊等违法违规场景。
+
+### 新增
+
+- `ui/component/aurora/AuroraChunqiuCatalog.kt`：离线词条库
+  - `ChunqiuCategory` 十类 + 附类，`ChunqiuEntry`（标题 / 检测方式 / 文档办法 / 关联 / 本地信号 / 设备适用）
+  - 57 条词条，覆盖属性、挂载、进程、内核接口、内存映射、SELinux/AVC、Keystore/KeyMint/TEE、
+    包管理、时序侧信道、本地服务与附录未归类词条
+  - `ChunqiuDevice` 四型术语（真解锁 / 假回锁 / 免解 / 自签）与「最小完美隐藏环境」组合
+  - `ChunqiuGuide`：模块推荐、模块正确配置、通用排查七步、安全提示与合规声明
+- `ui/component/aurora/AuroraChunqiuEngine.kt`：词条驱动的只读自查引擎
+  - 28 组本地只读信号（属性 / uname 三路一致性 / mountinfo peer-group 连续性 / tmp 元数据 /
+    高危路径 / fdinfo / maps / SELinux / TEE 目录 / 包可见性 / service.d）
+  - 词条 → 信号映射产出 命中 / 疑似 / 本地未见 / 需检测器复验 四态；低置信度只算疑似
+  - `buildReport()` / `buildFixPlan(device)` / `buildModuleCatalog()` 只生成可复制文本，不执行
+  - `recommendedKeys(device)` 把文档最小栈映射到已核对 GitHub 官方 Release 的可直刷模块
+- `ui/component/aurora/AuroraChunqiuHideCard.kt`：新的「一键隐藏环境」主卡
+  - 设备类型选择、环境体检、词条库（搜索 + 按类分页一次一类）、一键隐藏、配置清单五面板收起式
+  - 一键隐藏复用上游 `flashModule()` 从 GitHub 官方 Release 顺序刷入，含失败项重试 / 完整重启 /
+    教程直达 / 清除结果；无 root 时不渲染隐藏、刷入、重启
+  - 全部面板横滑 chip + 可读玻璃底板，延续文字颜色 / 字号 / 强度自定义
+
+### 修改
+
+- `ui/component/aurora/AuroraHubCard.kt`：root 分支与「检查」分页改用 `AuroraChunqiuHideCard()`；
+  旧的 `AuroraHideEnvCard` 保留在仓库作兼容实现但不再挂载
+- `ui/screen/home/HomeMiuix.kt`：移除未使用的旧卡 import
+
+### 边界
+
+- 本地只读自查 ≠ 检测器实际结果，仅供定位参考；文档标注「待补充 / 未知 / 侧信道」的项
+  一律归为需复验，不伪造命中
+- 不内置 keybox / 闭源模块 / 指纹，不 resetprop、不删目录、不改权限、不刷 boot、不做反作弊绕过
+- 文档推荐但未核对到公开 Release 资产的模块（TEESimulator-RS、OhMyKeymint、
+  Hybrid-Mount、NoMount、NoHello.kpm、SELinux_Hook.kpm 等）只作词条与清单索引，不提供一键刷入
+- 刷完模块仍需完整重启；keybox / target.txt / HMA 模板仍由用户手动配置

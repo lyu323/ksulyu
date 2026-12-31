@@ -41,9 +41,9 @@ fun AuroraHubCard() {
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { AuroraRootState.refresh(); AuroraRootState.watchAuthorization() }
 
-    // root 权限：整块工具中心隐藏，不留任何提示文字；隐藏环境功能独立走紧凑卡片。
+    // root 权限：整块工具中心隐藏，不留任何提示文字；隐藏环境走词条驱动的紧凑卡片。
     if (cap.root) {
-        AuroraHideEnvCard()
+        AuroraChunqiuHideCard()
         return
     }
 
@@ -92,7 +92,7 @@ fun AuroraHubCard() {
         when (current) {
             "调试" -> AuroraWirelessAdbCard()
             "外观" -> AuroraPersonalizeCard()
-            "检查" -> AuroraHideEnvCard()
+            "检查" -> AuroraChunqiuHideCard()
             else -> AuroraShizukuCard()
         }
     }

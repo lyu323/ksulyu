@@ -86,3 +86,22 @@ HardwareSnapshot → StateFlow 一帧推送 → 硬件卡 / 挂件
 - 可观测：硬件卡显示「引擎 v1 (x.x ms) · 采样通道」，复制诊断报告附启动耗时分段
 - Rust 帧扩为完整快照：`skin_temp`、`cores`（各核 MHz）、`gpu_node`（命中节点），
   展开区功能不因换引擎而丢失
+
+
+## v46：隐藏环境改为词条驱动架构
+
+旧的隐藏环境卡是「固定分层体检 + 固定模块栈」；v46 按公开检测项文档改成
+**词条库 → 只读信号 → 四态评估 → 按设备类型的最小栈 → 用户确认式刷入**：
+
+```
+AuroraChunqiuCatalog   离线词条 / 十类 / 四型设备 / 配置与排查索引
+        ↓
+AuroraChunqiuEngine    28 组只读信号（IO 线程）→ 命中/疑似/本地未见/需复验
+        ↓
+AuroraChunqiuHideCard  五面板收起式 UI（横滑 chip、按类分页）
+        ↓ 用户点按
+AuroraHideInstall.run  GitHub 官方 Release → ksud module install → 完整重启
+```
+
+诊断与刷入彻底分离：诊断层零写入、零联网；写操作只发生在用户点「一键隐藏」
+之后，且全部走上游既有 `flashModule()`。无 root 时 UI 与能力双双降级为只读检查。

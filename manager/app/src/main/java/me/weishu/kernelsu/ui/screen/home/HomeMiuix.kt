@@ -51,7 +51,6 @@ import me.weishu.kernelsu.ui.screen.home.AuroraUpstreamCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraLkmLocalCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraWirelessAdbCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraPersonalizeCard
-import me.weishu.kernelsu.ui.component.aurora.AuroraHideEnvCard
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.WarningLevel
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
