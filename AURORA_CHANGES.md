@@ -1416,3 +1416,12 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - 抽 `AuroraChunqiuChannels.kt` 作唯一数据源，RouteCard 改为引用；
   词条库加「通道释义」chip，可展开查看 6 组释义并一键复制
 - 新增 `BUGFIX_v54.md`；配套模块升级 v1.7.0（安装脚本修复 + zip 内条目门禁）
+
+## v3.3.2-aurora.55 — 报告自包含与配置清单编号整理
+
+- 修 `buildReport()` 写死的「v47 词条」版本标记，改不带版本号口径；报告追加
+  `ChunqiuChannels.text()` 与本地信号总数，复制一份即自包含通道释义
+- 修 `buildFixPlan()` 三个连续「三·补、」章节，顺序重排为一~八
+- 清理探测段版本标记注释；新增 `BUGFIX_v55.md`
+- 本轮实测数据一致性：80 词条 / 35 信号 / 34 引用 key，引用但引擎未产出 = 0
+- 配套模块升级 v1.8.0（usage 补 safety 声明 + 子命令登记一致性门禁）

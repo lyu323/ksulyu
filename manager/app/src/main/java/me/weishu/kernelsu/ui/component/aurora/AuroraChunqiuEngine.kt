@@ -210,7 +210,7 @@ object AuroraChunqiuEngine {
         val serviceD = runCatching { File("/data/adb/service.d").listFiles()?.map { it.name } ?: emptyList() }.getOrDefault(emptyList())
         add("service_d", "service.d 自启脚本", serviceD.isNotEmpty(), serviceD.joinToString().ifBlank { "未见" }, root)
 
-        // ===== v47：风险应用双通道 / zygote GID / 异常进程 / 附录 B =====
+        // ===== 风险应用双通道 / zygote GID / 异常进程 / 附录 B =====
         val pmSet = runCatching {
             context.packageManager.getInstalledPackages(0).map { it.packageName }.toSet()
         }.getOrDefault(emptySet())
@@ -266,12 +266,15 @@ object AuroraChunqiuEngine {
             }
             appendLine()
         }
+        appendLine("本地只读信号：${r.signals.size} 组（与词条 probe 映射，未覆盖项标需复验）")
+        appendLine()
         appendLine("通用排查：")
         ChunqiuGuide.TROUBLESHOOT.forEach { appendLine("  · $it") }
         appendLine()
+        appendLine(ChunqiuChannels.text())
         appendLine(ChunqiuGuide.SAFETY)
         appendLine(ChunqiuGuide.DISCLAIMER)
-        appendLine("v47 词条：${CHUNQIU_ENTRIES.size} 条 · 附录A ${ChunqiuGuide.RISK_PACKAGES.size} 包名 · 牵制项已列于配置清单")
+        appendLine("词条库：${CHUNQIU_ENTRIES.size} 条 · 附录A ${ChunqiuGuide.RISK_PACKAGES.size} 包名 · 牵制项与配方见配置清单 / 排查路线")
         appendLine("文档：${ChunqiuGuide.DOC_URL}")
     }
 
@@ -291,18 +294,18 @@ object AuroraChunqiuEngine {
         appendLine("三、通用排查方法")
         ChunqiuGuide.TROUBLESHOOT.forEachIndexed { i, s -> appendLine("  ${i + 1}. $s") }
         appendLine()
-        appendLine("三·补、配置牵制项（不要同时开，按更优先一条取舍）")
+        appendLine("四、配置牵制项（不要同时开，按更优先一条取舍）")
         appendLine("  " + ChunqiuGuide.CONFLICTS)
         appendLine()
-        appendLine("三·补、文档明确无自动解的条目（只作定位 / 忽略）")
+        appendLine("五、文档明确无自动解的条目（只作定位 / 忽略）")
         ChunqiuGuide.NO_AUTO_FIX.forEach { appendLine("  · $it") }
         appendLine()
-        appendLine("三·补、附录 A 风险包名 ${ChunqiuGuide.RISK_PACKAGES.size} 个 + 4.7.1 扩充 ${ChunqiuGuide.RISK_PACKAGES_EXTRA.size} 个")
+        appendLine("六、附录 A 风险包名 ${ChunqiuGuide.RISK_PACKAGES.size} 个 + 4.7.1 扩充 ${ChunqiuGuide.RISK_PACKAGES_EXTRA.size} 个")
         appendLine("  " + (ChunqiuGuide.RISK_PACKAGES + ChunqiuGuide.RISK_PACKAGES_EXTRA).joinToString(", "))
-        appendLine("三·补、附录 B 可疑路径节选 ${ChunqiuGuide.SUSPICIOUS_PATHS.size} 条（只读比对，不要删 /proc /sys /dev /system）")
+        appendLine("七、附录 B 可疑路径节选 ${ChunqiuGuide.SUSPICIOUS_PATHS.size} 条（只读比对，不要删 /proc /sys /dev /system）")
         appendLine("  " + ChunqiuGuide.SUSPICIOUS_PATHS.joinToString(", "))
         appendLine()
-        appendLine("四、顺序与验证")
+        appendLine("八、顺序与验证")
         appendLine("  每层刷完做【完整重启】，软重启不重跑模块挂载阶段")
         appendLine("  密钥 / TEE 类改动后必须重启再复测")
         appendLine("  最后用检测器自行复验，结果仅作调试参考")
