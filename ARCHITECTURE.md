@@ -105,3 +105,14 @@ AuroraHideInstall.run  GitHub 官方 Release → ksud module install → 完整�
 
 诊断与刷入彻底分离：诊断层零写入、零联网；写操作只发生在用户点「一键隐藏」
 之后，且全部走上游既有 `flashModule()`。无 root 时 UI 与能力双双降级为只读检查。
+
+## v49 增量架构
+
+- UI 层：新增 `AuroraAppProfileCard` / `AuroraKpmCard` 两张默认收起的玻璃卡，
+  走 `AuroraGlassCard` + `auroraReadablePanel()` + `AuroraTextPrefs`，静态渐变、
+  横滑 chip、状态分页，不引入新依赖、不改导航框架。
+- 探测层：两个 `private object`（`AuroraTemporaryRoot` / `AuroraKpmCli`）统一
+  `getRootShell().newJob().add(...).to(out, err).exec()`，只在 `Dispatchers.IO` 调用；
+  命令统一单引号转义，模块 ID 做安全字符校验。
+- 门控：任何写动作需「选中 → 确认」，且必须先探测 ksud 子命令可用；
+  不新增 JNI、不改 `jni.cc` / `cli.rs` / `Natives`，保持同证书可覆盖安装。

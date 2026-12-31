@@ -63,9 +63,24 @@ private val NOVA_FEATURES = listOf(
     NovaFeature("双 UI / Miuix / Material 3", "已对齐",
         "Miuix 玻璃卡、启动动画、模块横幅与排序；Aurora 文字颜色/字号/强度自定义",
         "InstallMiuix.kt · WebUIMiuix.kt · AuroraGlassCard"),
-    NovaFeature("临时 root / 内核无关预览", "索引",
-        "本仓库有 18 份内置 LKM 自动适配与只读预览能力；临时授权由管理器与内核共同决定",
-        "InstallScreen.kt · InstallUtils.kt · assets/lkm"),
+    NovaFeature("临时 root / 内核无关预览", "已移植",
+        "AuroraAppProfileCard 等价重写 isVersionLessThan、授权时长模型与只读预览判定；ksud temporary-root 子命令本仓库没有，运行时探测后才允许动作",
+        "TemporaryRoot.kt · Natives.kt · AppProfileUiState.kt · AuroraAppProfileCard.kt"),
+    NovaFeature("KPM 管理器控制台", "已整合",
+        "AuroraKpmCard 对齐 KpmRepository / KpmKernelModule 的 ksud kpm 命令面：只读探测、命令复制、写动作二次确认；内核侧仍依赖 CONFIG_KPM=y",
+        "KpmRepositoryImpl.kt · KpmKernelModule.kt · kpmUtils.kt · AuroraKpmCard.kt"),
+)
+
+/** 类似的「杂鱼系」分支（GitHub + 玩机社区调研，仅作参考，不复制代码）。 */
+private val RELATED_FORKS = listOf(
+    Triple("KazeSU", "Nova 下游", "KPM + 内置 Zygisk + 可选挂载引擎，主题商店、KazeGuard 模块审计、防卡开机"),
+    Triple("BakaSU / ReSukiSU", "SukiSU 系下游", "最小 hook、多管理器、SUSFS 内置管理、非 GKI 手动 hook"),
+    Triple("TsukiSU", "Nova 直接下游", "模块商店多源、模块投稿生态、AI 助手、隐藏环境一键向导、云端快照"),
+    Triple("FinaSU", "独立分支", "FolkZygisk + 内置 Sui(Shizuku) + NoMount VFS、.fpt 主题商店"),
+    Triple("YukiSU", "独立分支", "C++ 重写 userspace、YukiZygisk、Kasumi 隐藏规则、Lua 插件"),
+    Triple("SakiSU", "vivo/iQOO 专向", "Vermagic 运行时适配、vendor_boot 预载 ko 清理"),
+    Triple("RKSU / MKSU", "老设备 / 实验", "RKSU 覆盖 4.4~6.18 与 arm32；MKSU 为 Magic Mount API 源头"),
+    Triple("KernelSU Next / APatch", "旁系参照", "Next 面向 GKI 与 SUSFS 优化；APatch 原生 KPM 与 SuperKey"),
 )
 
 private const val NOVA_REPO = "https://github.com/SukiSU-Nova/SukiSU-Nova"
@@ -125,7 +140,7 @@ fun AuroraNovaCard() {
     var open by remember { mutableStateOf(false) }
     var tab by remember { mutableIntStateOf(0) }
     val fg = AuroraTextPrefs.fg()
-    val tabs = listOf("全部", "已对齐", "索引", "需驱动")
+    val tabs = listOf("全部", "已对齐", "已移植", "已整合", "索引", "需驱动", "分支参考")
     val current = tabs[tab]
 
     AuroraGlassCard(cornerRadius = 22.dp, contentPadding = 12.dp) {
@@ -150,7 +165,7 @@ fun AuroraNovaCard() {
                         )
                         .padding(horizontal = 9.dp, vertical = 4.dp),
                 ) {
-                    Text(text = "SukiSU Nova · 8 项", fontSize = AuroraTextPrefs.fs(10f), color = NovaViolet)
+                    Text(text = "SukiSU Nova · 10 项", fontSize = AuroraTextPrefs.fs(10f), color = NovaViolet)
                 }
             }
             NovaLine("官方 README Features 逐条对照 · 只读索引，不改内核、不注入 Zygote", NovaAmber)
@@ -166,6 +181,8 @@ fun AuroraNovaCard() {
                         sb.append("[").append(f.state).append("] ").append(f.name).append("\n  ")
                             .append(f.note).append("\n  源码: ").append(f.src).append("\n")
                     }
+                    sb.append("\n类似分支参考（仅调研，不复制代码）:\n")
+                    RELATED_FORKS.forEach { (n, r, note) -> sb.append("  · ").append(n).append(" [").append(r).append("] ").append(note).append("\n") }
                     sb.append("\n核心源码路径索引:\n")
                     NOVA_SOURCES.forEach { sb.append("  ").append(it).append("\n") }
                     sb.append("\n仓库: ").append(NOVA_REPO)
@@ -183,6 +200,20 @@ fun AuroraNovaCard() {
                 ) {
                     tabs.forEachIndexed { i, name -> NovaChip(name, name == current, NovaCyan) { tab = i } }
                 }
+                if (current == "分支参考") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        RELATED_FORKS.forEach { (name, rel, note) ->
+                            Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                                .background(Brush.horizontalGradient(listOf(fg.copy(alpha = 0.07f), fg.copy(alpha = 0.03f))))
+                                .padding(horizontal = 9.dp, vertical = 7.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                NovaLine("$name · $rel", NovaCyan, true)
+                                NovaLine(note)
+                            }
+                        }
+                        NovaLine("仅调研参考，不复制代码、不合并内核；各分支许可与兼容性以各自仓库为准", NovaAmber)
+                    }
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     NOVA_FEATURES.filter { current == "全部" || it.state == current }.forEach { f ->
                         Column(
@@ -199,6 +230,8 @@ fun AuroraNovaCard() {
                         ) {
                             val c = when (f.state) {
                                 "已对齐" -> NovaMint
+                                "已移植" -> NovaMint
+                                "已整合" -> NovaCyan
                                 "索引" -> NovaCyan
                                 else -> NovaAmber
                             }

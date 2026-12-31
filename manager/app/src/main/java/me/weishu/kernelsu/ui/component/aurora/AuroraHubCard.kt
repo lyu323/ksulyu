@@ -46,6 +46,8 @@ fun AuroraHubCard() {
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             AuroraChunqiuHideCard()
             AuroraNovaCard()
+            AuroraAppProfileCard()
+            AuroraKpmCard()
         }
         return
     }
@@ -58,7 +60,7 @@ fun AuroraHubCard() {
         adb -> "adb 已授权"
         else -> "Shizuku / adb 未授权"
     }
-    val tabs = listOf("调试", "外观", "检查", "Shizuku", "对照")
+    val tabs = listOf("调试", "外观", "检查", "Shizuku", "对照", "Profile", "KPM")
     var tab by remember { mutableIntStateOf(0) }
     val current = tabs[tab.coerceIn(0, tabs.lastIndex)]
     val fg = AuroraTextPrefs.fg()
@@ -97,6 +99,8 @@ fun AuroraHubCard() {
             "外观" -> AuroraPersonalizeCard()
             "检查" -> AuroraChunqiuHideCard()
             "对照" -> AuroraNovaCard()
+            "Profile" -> AuroraAppProfileCard()
+            "KPM" -> AuroraKpmCard()
             else -> AuroraShizukuCard()
         }
     }

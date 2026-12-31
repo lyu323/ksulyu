@@ -1316,3 +1316,37 @@ main 1379 文件，549 个 manager Java/Kotlin 文件，190 个 kernel 文件）
 
 内核侧能力依赖驱动与 CONFIG_KPM / SUSFS 内核补丁，管理器 APK 无法单独提供；
 本版只对齐管理器侧可落地部分并给出源码索引，不宣称已合并内核源码。
+
+## v3.3.2-aurora.49 — AppProfile 移植 / KPM 命令面整合 / 分支调研
+
+### AppProfile（SukiSU-Nova 移植）
+
+- 逐字节比对确认 `Capabilities.kt` / `Groups.kt` / `ProfileConfig.kt` 与 Nova
+  **仅包名不同**；AppProfileScreen / UiState / TemplateConfig / SuperUserViewModel
+  等整棵结构 KSUYU 与 Nova 同源于 KernelSU v3.3.2，主体无需移植
+- 新增 `AuroraAppProfileCard.kt`：等价重写 `Natives.isVersionLessThan`（纯 Kotlin）、
+  `TemporaryRoot` 授权时长模型（10 秒 / 10 分钟 / 自定义 / 直到重启）与偏好存储、
+  内核无关预览的等价只读判定；附 8 条同源文件清单与「复制移植报告」
+- 运行时探测 `ksud temporary-root`；本仓库 ksud 无该子命令，不支持时只给只读状态，
+  写动作需「选中 → 确认」两步；不新增 JNI、不改 `jni.cc`、不自动授权
+
+### KPM（管理器侧命令面）
+
+- 新增 `AuroraKpmCard.kt`：对齐 Nova `KpmRepository` / `KpmKernelModule` 的
+  `ksud kpm` 命令面，含 `version` 探针、7 条只读命令、6 条需二次确认的写动作、
+  模块 ID 安全字符校验、shell 单引号转义、复制完整命令面
+- 默认判定「不支持：需 CONFIG_KPM=y」；仅探测通过才开放写动作
+- 不内置 KPM 载荷、不自动加载、不刷内核、不改 CONFIG_*
+
+### 分支调研与对照卡升级
+
+- 调研 8 组类似分支（KazeSU / BakaSU·ReSukiSU / TsukiSU / FinaSU / YukiSU /
+  SakiSU / RKSU·MKSU / KernelSU Next·APatch），写入 `NOVA_PORT_REPORT.md` 与卡内「分支参考」分页
+- `AuroraNovaCard` 扩为 10 项，新增「已移植 / 已整合 / 分支参考」状态；复制清单附分支参考
+- 工具中心 root 分支加两张卡（间距 9dp），非 root 加「Profile」「KPM」分页
+
+### 许可与边界
+
+SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；含动漫人物的
+`ic_launcher*` 有专项许可，**未复制其图标资源**。内核侧能力依赖驱动与 ksud 子命令，
+管理器 APK 不单独提供；未做真机 KPM 加载与临时 root 授权验证。
