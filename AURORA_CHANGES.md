@@ -1425,3 +1425,15 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - 清理探测段版本标记注释；新增 `BUGFIX_v55.md`
 - 本轮实测数据一致性：80 词条 / 35 信号 / 34 引用 key，引用但引擎未产出 = 0
 - 配套模块升级 v1.8.0（usage 补 safety 声明 + 子命令登记一致性门禁）
+
+## v3.3.2-aurora.56 — 新架构 UI（设计系统 / 统一壳 / 声明式注册表）
+
+- 新增 `AuroraDesign.kt`：`AuroraTokens` 统一圆角 / 间距 / 字号 / 色板，
+  `AuroraSection` 统一分段壳（状态行 + 横滑标签 + 单页挂载），
+  `AuroraHubSpec` 声明式注册表（10 页，按能力过滤），
+  `AuroraArchitectureCard`「设计」页可查看并复制架构摘要
+- 重写 `AuroraHubCard`：单一状态源 + 按标签名持有（原先两套重复实现约 90 行删除）
+- 修 3 处真 bug：选择态写在分支内被销毁、下标跨两套列表串页、
+  `secureSettingsGranted` 每次重组重复跨进程查询（改 remember 缓存）
+- 既有功能全保留，未引入新依赖、未改导航 / ViewModel / Natives / jni.cc / cli.rs
+- 新增 `BUGFIX_v56.md`；配套模块升级 v1.9.0（脚本结构修复 + 嵌套定义门禁）
