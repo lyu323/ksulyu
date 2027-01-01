@@ -180,7 +180,7 @@ fun HomePagerMiuix(
                 // 既让首屏被长页头挤满，又让滚动越往下越重。
                 items(sections, key = { it.slot }) { sec ->
                     AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
-                        AuroraSectionBody(sec.slot, state, actions, monitorActive)
+                        AuroraSectionBody(sec.slot, state, actions, monitorActive, updateViewModel = updateViewModel)
                     }
                 }
                 // v69：画圈的两张卡（快捷功能 / 设备与安全信息）固定放主页
@@ -215,13 +215,14 @@ fun AuroraSectionBody(
     actions: HomeActions,
     monitorActive: Boolean,
     skipPinned: Set<String> = emptySet(),
+    updateViewModel: AuroraUpdateViewModel? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AuroraShellV2.GAP)) {
                         when (slot) {
                                 "authorize" -> AuroraShizukuCard()
                                 "hardware" -> {
                                     if (state.checkUpdateEnabled) {
-                                        UpdateCard(state = state, updateViewModel = updateViewModel)
+                                        updateViewModel?.let { UpdateCard(state = state, updateViewModel = it) }
                                     }
                                     if (state.showManagerPrBuildWarning) {
                                         WarningCard(stringResource(id = R.string.home_pr_build_warning), level = WarningLevel.Notice)
