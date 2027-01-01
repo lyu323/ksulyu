@@ -57,9 +57,7 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraShellV2
 import me.weishu.kernelsu.ui.component.aurora.AuroraWirelessAdb
 import me.weishu.kernelsu.ui.component.aurora.auroraV2ShellReport
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard

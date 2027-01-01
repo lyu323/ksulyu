@@ -12,7 +12,6 @@ object AuroraDeckArch {
 
     private const val PREFS = "settings"
     /** v66 曾把展开集合写进这个 key；v67 起不再读取，避免旧数据把功能继续收起来。 */
-    @Deprecated("v67 不再折叠分区")
     private const val KEY = "aurora_deck_expanded_v66"
 
     const val DEFAULT_OPEN_ALL = true
