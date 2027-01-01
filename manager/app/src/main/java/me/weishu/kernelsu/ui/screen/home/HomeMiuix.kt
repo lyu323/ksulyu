@@ -47,6 +47,7 @@ import me.weishu.kernelsu.KernelVersion
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
 import me.weishu.kernelsu.ui.component.aurora.AuroraCoreV2
+import me.weishu.kernelsu.ui.component.aurora.AuroraDeckArch
 import me.weishu.kernelsu.ui.component.aurora.AuroraSchedulerV2
 import me.weishu.kernelsu.ui.component.aurora.AuroraRootState
 import me.weishu.kernelsu.ui.component.aurora.AuroraV2Deck
@@ -56,6 +57,9 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraShellV2
 import me.weishu.kernelsu.ui.component.aurora.AuroraWirelessAdb
 import me.weishu.kernelsu.ui.component.aurora.auroraV2ShellReport
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard
@@ -133,6 +137,14 @@ fun HomePagerMiuix(
         isInDarkTheme(),
         compact = AuroraUiStyle.isCompact,
     )
+    // v66 分区展示契约：默认只展开前 N 个，其余收起为标题行；
+    // 展开集合随点随存，首页不再需要滑很久才看到后面的功能卡。
+    val slots = blueprint.sections.map { it.slot }
+    var openSlots by remember(slots) { mutableStateOf(AuroraDeckArch.expanded(slots)) }
+    fun setOpen(next: Set<String>) {
+        openSlots = next
+        AuroraDeckArch.save(next)
+    }
     Scaffold(
         topBar = {
             TopBar(
@@ -159,13 +171,26 @@ fun HomePagerMiuix(
                 overscrollEffect = null,
             ) {
                 item(key = "aurora-header") {
-                    AuroraV2Header(blueprint)
+                    AuroraV2Header(
+                        blueprint,
+                        openSlots = openSlots,
+                        onToggleAll = {
+                            setOpen(if (openSlots.size >= slots.size) AuroraDeckArch.none() else AuroraDeckArch.all(slots))
+                        },
+                    )
                 }
                 // v65：每个分区独立 item，LazyColumn 才真正按需组合、按需回收。
                 // v63 把所有 Deck 塞进单个 item + 外层 Column，等于全页一次性组合，
                 // 既让首屏被长页头挤满，又让滚动越往下越重。
                 items(blueprint.sections, key = { it.slot }) { sec ->
-                    AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
+                    AuroraV2Deck(
+                        sec.id,
+                        sec.title,
+                        sec.hint,
+                        blueprint.style,
+                        collapsed = sec.slot !in openSlots,
+                        onToggle = { setOpen(AuroraDeckArch.toggle(openSlots, sec.slot)) },
+                    ) {
                             when (sec.slot) {
                                 "authorize" -> AuroraShizukuCard()
                                 "hardware" -> {

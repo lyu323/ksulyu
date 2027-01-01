@@ -74,6 +74,9 @@ object AuroraCoreV2 {
         val headline: String,
         val nav: AuroraNavArch.Policy,
         val power: AuroraPowerArch.Mode,
+        val wallpaper: String,
+        val deck: String,
+        val boot: String,
         val sections: List<Section>,
     ) {
         val trackLabel: String get() = directive.track.label
@@ -129,6 +132,9 @@ object AuroraCoreV2 {
             headline = if (root) "内核控制台" else "只读诊断台",
             nav = AuroraNavArch.forRoot(root),
             power = AuroraPowerArch.current(),
+            wallpaper = AuroraWallpaperArch.stateLine(dark),
+            deck = "默认展开前 ${AuroraDeckArch.DEFAULT_OPEN} 个分区 / 共 ${(if (root) ROOT_SECTIONS else READ_ONLY_SECTIONS).size} 个",
+            boot = AuroraBootArch.stateLine(),
             sections = if (compact) all.dropLast(1) else all,
         )
     }
@@ -150,6 +156,9 @@ object AuroraCoreV2 {
         appendLine("Render：${b.chrome} / ${b.style.name} / ${b.sections.size} 分区（slot 驱动装配）")
         appendLine("Nav：${b.nav.summary}")
         appendLine("Power：${AuroraPowerArch.stateLine(b.power)}")
+        appendLine("Wallpaper：${b.wallpaper}")
+        appendLine("Deck：${b.deck}")
+        appendLine("Boot：${b.boot}")
         b.sections.forEach { appendLine("  ${it.id} [${it.slot}] ${it.title} · ${it.hint}") }
         append(actSurface(b))
         appendLine("说明：Blueprint 真实驱动 AuroraV2Shell 分区骨架，不是纯说明文本")

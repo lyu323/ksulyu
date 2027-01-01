@@ -28,7 +28,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
 
 /**
- * v61 全新 UI 视觉层：直接接管首页根底与全部卡片壳，不再依赖壁纸透出。
+ * v61 全新 UI 视觉层：接管首页根底与全部卡片壳。
+ * v66 修正：不透明实底把用户自定义背景图盖掉了（首页无图、App Profile 有图），
+ * 现在根层只画一次壁纸并叠半透明 scrim，卡片壳降为半透明。
  *
  * 与 v60 的区别：v60 的 Style 只作用于 AuroraSection（工具中心小壳）与报告文本，
  * 首页根层、监控卡、标题区、各功能卡仍走 AuroraGlass 的半透明玻璃，肉眼几乎无变化。
@@ -133,9 +135,10 @@ object AuroraUiV2 {
     }
 
     fun report(root: Boolean? = null): String = buildString {
-        appendLine("===== 全新 UI 视觉层（v61）=====")
+        appendLine("===== 全新 UI 视觉层（v66 · 壁纸层恢复）=====")
         appendLine("接管点：AuroraBackdrop（整页根底）/ AuroraGlassCard（全部卡片壳）")
-        appendLine("不再依赖壁纸透出；不透明实底覆盖根层自定义背景")
+        appendLine("根层唯一壁纸源：AuroraStaticBackdrop 一次解码 → 半透明 scrim → 几何层")
+        appendLine("卡片壳半透明：AuroraWallpaperArch.cardAlpha() 控制，描边与左竖条保留")
         listOf(ROOT_DARK, ROOT_LIGHT, NO_ROOT_LIGHT, NO_ROOT_DARK).forEach {
             appendLine("  ${it.name}：${it.desc}")
             appendLine("    底 ${it.baseTop} → ${it.baseBottom} · 卡 ${it.cardTop} → ${it.cardBottom} · 描边 ${it.rim}")
@@ -152,11 +155,28 @@ object AuroraUiV2 {
 fun AuroraV2Backdrop(modifier: Modifier = Modifier) {
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
     val s = AuroraUiV2.forRoot(cap.root, isInDarkTheme())
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(s.baseTop, s.base, s.baseBottom)))
-    ) {
+    val dark = isInDarkTheme()
+    val scrim = AuroraWallpaperArch.scrimAlpha(dark, AuroraBackgroundPrefs.backdrop)
+    Box(modifier = modifier.fillMaxSize()) {
+        // v66：根层唯一壁纸源。App Profile 等二级页走 AuroraPageBackdrop 用的
+        // 是同一份 AuroraBackgroundPrefs / AuroraImageCache，两页观感一致。
+        if (AuroraWallpaperArch.hasCustom()) {
+            AuroraStaticBackdrop(Modifier.matchParentSize())
+        }
+        // 半透明主题 scrim：保证文字对比，但不再把自定义图整张盖掉
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            s.baseTop.copy(alpha = scrim),
+                            s.base.copy(alpha = scrim * 0.92f),
+                            s.baseBottom.copy(alpha = scrim),
+                        )
+                    )
+                )
+        )
         // 几何层：root 走等距网格，无 root 走柔光同心弧，两者肉眼可辨
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (cap.root) {
@@ -214,9 +234,14 @@ fun AuroraV2Surface(
 ) {
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
     val s = AuroraUiV2.forRoot(cap.root, isInDarkTheme())
+    // v66：卡片半透明让自定义壁纸透出；描边与左竖条仍保证结构感
+    val alpha = AuroraWallpaperArch.cardAlpha(isInDarkTheme(), AuroraBackgroundPrefs.backdrop)
     var base = modifier
         .fillMaxWidth()
-        .background(Brush.verticalGradient(listOf(s.cardTop, s.cardBottom)), shape)
+        .background(
+            Brush.verticalGradient(listOf(s.cardTop.copy(alpha = alpha), s.cardBottom.copy(alpha = alpha * 0.94f))),
+            shape,
+        )
         .border(1.dp, s.rim, shape)
     if (onClick != null) base = base.clickable(role = Role.Button, onClick = onClick)
     Box(modifier = base) {

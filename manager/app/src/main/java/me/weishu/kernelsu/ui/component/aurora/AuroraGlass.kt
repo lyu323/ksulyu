@@ -44,15 +44,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
  */
 @Composable
 fun AuroraBackdrop(modifier: Modifier = Modifier) {
-    // v61 全新视觉层：整页不透明实底，直接覆盖根层壁纸 / 自定义背景。
-    // 之前 isNewFrame 分支只画一层薄雾，壁纸一直透到首页，换风格也看不出来。
-    if (AuroraUiV2.ENABLED) {
-        AuroraV2Backdrop(modifier)
-        return
-    }
-    // 新框架根层已铺满整屏壁纸，这里只补一层薄雾玻璃，不再重复画壁纸。
+    // v66：根层 AuroraV2Backdrop 是唯一壁纸源。新框架下这里只留渐变蒙层，
+    // 不再叠第二份模糊壁纸（旧注释「根层已铺满壁纸」在 v61 改成不透明实底后已失效）。
     if (AuroraUiStyle.isNewFrame) {
-        AuroraFrostVeil(modifier)
+        AuroraFrostVeil(modifier, wallpaperLayer = false)
         return
     }
     Box(modifier = modifier) {
@@ -67,11 +62,10 @@ fun AuroraBackdrop(modifier: Modifier = Modifier) {
  * 既解决设置页过于透明、图片细节直刺眼睛，也不盖住自定义背景。
  */
 @Composable
-fun AuroraFrostVeil(modifier: Modifier = Modifier) {
-    val dark = isInDarkTheme()
+fun AuroraFrostVeil(modifier: Modifier = Modifier, wallpaperLayer: Boolean = true) {
     val f = AuroraBackgroundPrefs.glassAlphaFactor()
     Box(modifier = modifier) {
-        if (!AuroraBackgroundPrefs.perfMode) {
+        if (wallpaperLayer && !AuroraBackgroundPrefs.perfMode) {
             val boost = when (AuroraBackgroundPrefs.frost) { 0 -> 1.0f; 2 -> 1.75f; else -> 1.35f }
             AuroraStaticBackdrop(
                 Modifier
@@ -127,20 +121,8 @@ fun AuroraGlassCard(
     contentPadding: Dp = 18.dp,
     content: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(cornerRadius)
-    // v61 全部卡片统一走新壳：实色渐变 + 细描边 + 左侧强调竖条。
-    // 首页 60+ 处调用点无需逐个改，视觉一次换干净。
-    if (AuroraUiV2.ENABLED) {
-        AuroraV2Surface(
-            modifier = modifier,
-            shape = shape,
-            onClick = onClick,
-            contentPadding = contentPadding,
-            content = content,
-        )
-        return
-    }
     val dark = isInDarkTheme()
+    val shape = RoundedCornerShape(cornerRadius)
     val solid = !AuroraUiStyle.isAurora
     val glass = AuroraBackgroundPrefs.glass
     val useLegacy = AuroraUiStyle.isAurora && AuroraBackgroundPrefs.glassEffect == 0

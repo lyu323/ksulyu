@@ -360,3 +360,24 @@ Blueprint.nav → 页头状态行 / 完整诊断 / 设计页（十三层报告�
 - 关键区分：`isFullFeatured` 决定轨道，`PowerArch.Mode` 决定降频，
   两者相乘才是真实采样间隔。
 - 页头与监控角标都读最终间隔，口径不打架。
+
+## v66 壁纸 / 分区 / 启动三层
+
+```
+壁纸    AuroraBackgroundPrefs.imageUri → AuroraImageCache（解码一次）
+        AuroraV2Backdrop（唯一绘制）→ scrimAlpha() → 几何层 → cardAlpha() 卡片壳
+        AuroraFrostVeil(wallpaperLayer=false)：首页不重复 blur 壁纸
+──────────────────────────────────────────────
+分区    AuroraDeckArch.expanded(slots) → 默认前 2 个
+        HomeMiuix.items(key=slot) → AuroraV2Deck(collapsed, onToggle)
+        收起 = 不组合内部卡片；展开集合持久化
+──────────────────────────────────────────────
+启动    MainActivity.SideEffect(contentReady) → AuroraSplashOverlay(ready)
+        AuroraBootArch.shouldDismiss / min / max / fade / reducedMotion
+        静态 Canvas 一次绘制 + 动态环 graphicsLayer.rotationZ
+──────────────────────────────────────────────
+容器    AuroraRuntime 十七层（含壁纸层 / 分区层 / 启动层）
+```
+
+- 关键区分：`isFullFeatured` 决定轨道，`PowerArch.Mode` 决定降频，
+  `DeckArch` 决定组合量，`BootArch` 决定首帧退出时机。

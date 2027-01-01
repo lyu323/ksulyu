@@ -47,7 +47,11 @@ object AuroraShellV2 {
 
 /** 全新页头：默认只占两行，点一下展开完整架构详情（v65 密度优化）。 */
 @Composable
-fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
+fun AuroraV2Header(
+    blueprint: AuroraCoreV2.Blueprint,
+    openSlots: Set<String> = emptySet(),
+    onToggleAll: (() -> Unit)? = null,
+) {
     val s = blueprint.style
     var expanded by remember { mutableStateOf(false) }
     Column(
@@ -110,6 +114,20 @@ fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
                 color = s.subInk,
             )
             Text(text = AuroraPowerArch.stateLine(), fontSize = 10.sp, color = s.subInk)
+            Text(
+                text = "分区 ${AuroraDeckArch.indexLine(blueprint.sections, openSlots)}",
+                fontSize = 10.sp,
+                color = s.accent,
+            )
+            if (onToggleAll != null) {
+                Text(
+                    text = if (openSlots.size >= blueprint.sections.size) "全部收起" else "全部展开",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = s.accent,
+                    modifier = Modifier.clickable { onToggleAll() },
+                )
+            }
         }
     }
 }
@@ -124,6 +142,8 @@ fun AuroraV2Deck(
     title: String,
     hint: String,
     style: AuroraUiV2.Scheme,
+    collapsed: Boolean = false,
+    onToggle: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -131,7 +151,13 @@ fun AuroraV2Deck(
         verticalArrangement = Arrangement.spacedBy(AuroraShellV2.DECK_GAP),
     ) {
         // v65：编号 + 标题 + 提示压到同一行，细线单独 1dp，Deck 头部少占一行
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // v66：整行可点折叠；收起时完全不组合内部卡片，首页滚动距离大幅缩短
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.then(
+                if (onToggle != null) Modifier.clickable { onToggle() } else Modifier
+            ),
+        ) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(5.dp))
@@ -150,6 +176,14 @@ fun AuroraV2Deck(
                 color = style.subInk,
                 modifier = Modifier.weight(1f),
             )
+            if (onToggle != null) {
+                Text(
+                    text = if (collapsed) "＋" else "－",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = style.accent,
+                )
+            }
         }
         Box(
             modifier = Modifier
@@ -157,8 +191,11 @@ fun AuroraV2Deck(
                 .height(1.dp)
                 .background(style.line.copy(alpha = 0.35f))
         )
-        Column(verticalArrangement = Arrangement.spacedBy(AuroraShellV2.GAP)) {
-            content()
+        // 收起 = 不组合：LazyColumn 该 item 只剩标题一行
+        if (!collapsed) {
+            Column(verticalArrangement = Arrangement.spacedBy(AuroraShellV2.GAP)) {
+                content()
+            }
         }
     }
 }
@@ -185,6 +222,9 @@ fun auroraV2ShellReport(b: AuroraCoreV2.Blueprint): String = buildString {
     appendLine("导航栏：${b.nav.summary}（v64 双轨架构，root / 无 root 均有栏可切页）")
     appendLine("密度：页头默认两行可展开 / Deck 头部单行 / 每分区独立 LazyColumn item")
     appendLine("电源态：${AuroraPowerArch.stateLine()}")
-    appendLine("旧层已停用：GlassTopAppBar progressiveBlur / blur backdrop / FrostVeil / 壁纸透出")
+    appendLine("分区折叠：AuroraDeckArch 默认展开前 ${AuroraDeckArch.DEFAULT_OPEN} 个，收起时不组合卡片")
+    appendLine("壁纸层：${AuroraWallpaperArch.stateLine(true)}")
+    appendLine("旧层已停用：GlassTopAppBar progressiveBlur / blur backdrop / FrostVeil 重复壁纸层")
+    appendLine("v66 恢复：根层唯一壁纸 + 半透明 scrim + 半透明卡片壳（与 App Profile 观感一致）")
     appendLine("说明：组件为真实渲染骨架，真机观感仍需用户确认")
 }

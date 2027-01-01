@@ -379,7 +379,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     SideEffect { contentReady = true }
-                    AuroraSplashOverlay()
+                    // v66：由首帧就绪 + 启动阶段契约驱动淡出，取代固定 1250ms 白等
+                    AuroraSplashOverlay(ready = contentReady)
                     }
                 }
             }
