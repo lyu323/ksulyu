@@ -373,8 +373,8 @@ Blueprint.nav → 页头状态行 / 完整诊断 / 设计页（十三层报告�
         收起 = 不组合内部卡片；展开集合持久化
 ──────────────────────────────────────────────
 启动    MainActivity.SideEffect(contentReady) → AuroraSplashOverlay(ready)
-        AuroraBootArch.shouldDismiss / min / max / fade / reducedMotion
-        静态 Canvas 一次绘制 + 动态环 graphicsLayer.rotationZ
+        AuroraBootArch.shouldDismiss / styleTargetMs / maxSplashMs / fadeMs / reducedMotion
+        12 套样式 draw 阶段读 State（只重绘不重组），退出由首帧就绪门控
 ──────────────────────────────────────────────
 容器    AuroraRuntime 十七层（含壁纸层 / 分区层 / 启动层）
 ```

@@ -41,23 +41,25 @@ v65 只把「单 item 全量组合」修成「每分区独立 LazyColumn item」
 
 ## 三、启动动画与首帧架构（新 `AuroraBootArch`）
 
-旧 `AuroraSplashOverlay` 用固定 `delay(1250) + fadeOut(420)`，与首页首帧无关：
-快机白等 1.25s，慢机动画先没、内容还没好；且动态值在 Canvas draw lambda
-里逐帧读取，启动期每帧重绘整块全屏 Canvas，与 MainActivity 内容组合抢主线程。
+旧 `AuroraSplashOverlay` 的 LaunchedEffect 用固定 `delay`（按样式
+2500 / 2700 / 3000ms、性能模式 1100ms），与首页首帧无关：快机白等 2.5~3 秒，
+慢机动画先没、内容还没好。12 套动画本身已是「draw 阶段读 State，只重绘不重组」，
+本轮不推翻该绘制链，只换退出时机并缩短时长。
 
 v66：
 - `MainActivity.SideEffect(contentReady=true)` → `AuroraSplashOverlay(ready)`
-- 阶段契约 `COLD / DRAW / READY / DISMISS`，最短 620ms、最长 1600ms、
-  淡出 260ms；`shouldDismiss(ready, elapsed)` 取代写死 delay
-- 静态层（底色 / 辉光 / 品牌环）一次绘制；动态环只画形状，
-  旋转交给 `graphicsLayer.rotationZ`（GPU 合成，不逐帧重绘全屏 Canvas）
-- `reducedMotion()`：性能模式或电源态 SUSPEND 时降到 220ms/140ms 并关无限动画
+- 阶段契约 `COLD / DRAW / READY / DISMISS`，`styleTargetMs` 按样式给
+  1500 / 1620 / 1800ms（性能模式 900ms），`maxSplashMs` 兜底 +600ms，
+  淡出 260ms；`shouldDismiss(ready, elapsed, style)` 取代写死 delay
+- `LaunchedEffect` 以 32ms 轮询阶段，不阻塞首帧；首页内容照常组合
+- 12 套样式绘制链、蝴蝶/绝望逐字标语、扫光与进度条全部保留
+- `reducedMotion()`：性能模式或电源态 SUSPEND 时缩短并降级
 
 ## 四、性能 / 耗电接续
 
 - 分区收起 = 少组合几十张卡，是本轮最大的滚动与耗电收益
 - 壁纸根层唯一解码，`AuroraImageCache` 复用；首页不再叠第二份 blur 壁纸
-- 启动期不再全屏 Canvas 逐帧重绘，冷启动与首帧争抢主线程的问题解除
+- 启动期不再白等 2.5~3 秒，且退出由首帧就绪驱动；draw 阶段重绘机制保留
 - v65 电源态四态契约、双轨调度、双轨导航栏、slot 装配全部保留
 - `AuroraRuntime` 扩到**十七层**（新增壁纸层 / 分区层 / 启动层），
   Blueprint 带 wallpaper / deck / boot 状态，设计页升级「系统架构 · v66」，
@@ -70,8 +72,8 @@ v66：
 | 1 | 首页不透明实底盖掉自定义壁纸，二级页有图 | 根层唯一壁纸源 + 半透明 scrim / 卡片壳 |
 | 2 | FrostVeil 在首页重复叠一份模糊壁纸 | `wallpaperLayer=false` |
 | 3 | v65 后 5~6 分区仍全展开，下滑很久 | Deck 折叠契约，收起不组合 |
-| 4 | 启动动画固定 1250ms 与首帧无关 | contentReady 阶段驱动 |
-| 5 | 启动期全屏 Canvas 逐帧重绘 | 静态/动态分层 + graphicsLayer |
+| 4 | 启动动画固定 2500~3000ms 与首帧无关 | contentReady 阶段驱动 |
+| 5 | 启动白等 2500~3000ms 且与首帧无关 | 阶段契约 + 样式目标时长 + ready 门控 |
 | 6 | 架构层数十四/十七不一致 | 统一十七层与报告链 |
 
 全包做了 Compose 符号 ↔ import、括号平衡扫描；

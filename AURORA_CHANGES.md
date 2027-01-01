@@ -1561,8 +1561,8 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
   修「首页自定义背景被不透明实底覆盖、App Profile 却有图」
 - 新增 `AuroraDeckArch.kt`：默认展开前 2 个分区，收起时不组合卡片，
   状态持久化；修「首页要滑很久才看到后面功能」
-- 新增 `AuroraBootArch.kt`：启动阶段由 contentReady 驱动，静态/动态分层，
-  动态环走 graphicsLayer 合成；`AuroraSplashOverlay(ready)` 重写
+- 新增 `AuroraBootArch.kt`：启动阶段由 contentReady 驱动、样式目标时长 + 兜底；
+  `AuroraSplashOverlay(ready)` 改造，12 套动画绘制链完整保留
 - `AuroraFrostVeil` 加 `wallpaperLayer` 参数，首页不再叠第二份模糊壁纸
 - `AuroraV2Header` 加分区状态与「全部展开/收起」；`AuroraV2Deck` 加折叠
 - `AuroraRuntime` 扩到十七层（壁纸 / 分区 / 启动）；设计页升级「系统架构 · v66」
