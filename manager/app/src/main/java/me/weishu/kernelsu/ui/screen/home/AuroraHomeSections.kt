@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.weishu.kernelsu.R
+import me.weishu.kernelsu.ui.component.aurora.AuroraSchedulerV2
 import me.weishu.kernelsu.ui.component.aurora.AuroraBadge
 import me.weishu.kernelsu.ui.component.aurora.AuroraDeviceMonitor
 import me.weishu.kernelsu.ui.component.aurora.AuroraGlassCard
@@ -1039,7 +1040,9 @@ fun AuroraHardwareMonitorCard(active: Boolean = true) {
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.aurora_hw_interval),
+                    // v63：与 AuroraSchedulerV2 的真实 delay 同源，不再硬编码「1s 采样」
+                    // 造成「页头 9000ms / 卡上 1s 采样」的口径矛盾。
+                    text = AuroraSchedulerV2.intervalLabel(),
                     fontSize = AuroraTextPrefs.fs(10f),
                     color = AuroraTextPrefs.sub(0.55f),
                 )

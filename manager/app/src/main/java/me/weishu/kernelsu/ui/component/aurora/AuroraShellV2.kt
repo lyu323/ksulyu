@@ -35,9 +35,8 @@ object AuroraShellV2 {
     val DECK_GAP = 8.dp
     val SHAPE: RoundedCornerShape = RoundedCornerShape(16.dp)
 
-    /** 顶栏标题：不再用 KSUYU 大字，改成控制台式小标题。 */
-    fun chromeTitle(root: Boolean): String =
-        if (root) "AURORA / 内核控制台" else "AURORA / 只读诊断台"
+    /** 顶栏短标题：页头才是完整 chrome，避免同文案在两处重复出现。 */
+    fun chromeTitle(root: Boolean): String = "AURORA"
 }
 
 /** 全新页头：能力徽标 + 轨道 + 档位 + 调度契约，取代旧 KSUYU 大标题的视觉地位。 */
@@ -62,13 +61,13 @@ fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(
-                    text = blueprint.chrome,
+                    text = blueprint.headline,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = s.ink,
                 )
                 Text(
-                    text = "${blueprint.sense.level} · ${blueprint.gate.status} · ${blueprint.directive.tier.label}",
+                    text = blueprint.statusLine,
                     fontSize = 11.sp,
                     color = s.subInk,
                 )
@@ -154,10 +153,10 @@ fun AuroraV2Layout(content: @Composable () -> Unit) {
 /** 分区蓝图报告，供设计页复制自检。 */
 fun auroraV2ShellReport(b: AuroraCoreV2.Blueprint): String = buildString {
     appendLine("===== 全新 UI 框架（v62 · 分区式控制台）=====")
-    appendLine("顶栏：${AuroraShellV2.chromeTitle(b.sense.root)}（不透明，无渐进模糊玻璃罩）")
+    appendLine("顶栏：${AuroraShellV2.chromeTitle(b.sense.root)}（短标题，无渐进模糊玻璃罩）")
     appendLine("页头：AuroraV2Header 能力徽标 / 轨道 / 档位 / 调度契约")
     appendLine("骨架：AuroraV2Layout + ${b.sections.size} 个 AuroraV2Deck（编号 / 细线 / 实色面板）")
-    b.sections.forEach { appendLine("  ${it.id} ${it.title} · ${it.hint}") }
+    b.sections.forEach { appendLine("  ${it.id} [${it.slot}] ${it.title} · ${it.hint}") }
     appendLine("样式：${b.style.name} · ${b.style.desc}")
     appendLine("旧层已停用：GlassTopAppBar progressiveBlur / blur backdrop / FrostVeil / 壁纸透出")
     appendLine("说明：组件为真实渲染骨架，真机观感仍需用户确认")

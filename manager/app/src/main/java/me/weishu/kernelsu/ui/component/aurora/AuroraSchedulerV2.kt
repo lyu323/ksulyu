@@ -82,6 +82,13 @@ object AuroraSchedulerV2 {
         return resolve(track).intervalMs
     }
 
+    /** 上屏文案：与真实采样间隔同源，不再硬编码「1s 采样」。 */
+    fun intervalLabel(): String {
+        val ms = intervalFor()
+        return if (ms % 1000L == 0L) "${ms / 1000L}s 采样"
+        else String.format(java.util.Locale.US, "%.1fs 采样", ms / 1000.0)
+    }
+
     /** 采样节流纯函数：调用方在起探测前先过这道门。 */
     fun shouldSample(lastMs: Long, nowMs: Long, d: Directive): Boolean =
         lastMs <= 0L || nowMs - lastMs >= d.intervalMs
@@ -101,6 +108,7 @@ object AuroraSchedulerV2 {
         appendLine("-- 真实接入 --")
         appendLine("  AuroraDeviceMonitor.acquire() → intervalFor() → delay(interval)")
         appendLine("  AuroraV2Header / Blueprint / 完整诊断 → resolve() 的 Directive")
+        appendLine("  AuroraHardwareMonitorCard → intervalLabel()（与 delay 同源，口径不再矛盾）")
         if (track != null) appendLine("本机轨道：${resolve(track).summary}")
         appendLine("说明：间隔与预算为调度契约，不是真机帧率测量；未做长时间续航验证")
     }

@@ -85,7 +85,7 @@ fun fmtTemp(v: Float?): String = if (v == null || v <= 0f) "—" else String.for
 fun fmtPower(v: Float?): String = if (v == null || v < 0f) "—" else String.format(Locale.US, "%.2f W", v)
 
 /**
- * 只读 sysfs + 官方 BatteryManager 的硬件监控：1 秒一次、全程 Dispatchers.IO、单例采样。
+ * 只读 sysfs + 官方 BatteryManager 的硬件监控：间隔由 AuroraSchedulerV2 双轨契约给出、全程 Dispatchers.IO、单例采样。
  * 采用引用计数，只有首页**当前可见**才采样，切到别的 pager 页或退到后台立刻停，
  * 不占用主线程、不每帧重组整页。
  */
@@ -160,7 +160,7 @@ object AuroraDeviceMonitor {
     private var rootSuFailAt = 0L
 
     /**
-     * 三态判定（5s 缓存，避免 1s 采样时反复起 shell 拖慢）：
+     * 三态判定（5s 缓存，避免短间隔采样时反复起 shell 拖慢）：
      *  - Natives.isFullFeatured()：KSU 内核 + 管理器证书被授信 → 完整
      *  - su id -u == 0：有 root 但不是 KSU 授信（越狱/临时提权）→ 临时
      *  - 其余：未获取 root，挂件给出提示
@@ -185,7 +185,7 @@ object AuroraDeviceMonitor {
         File(path).takeIf { it.isFile }?.bufferedReader()?.use { it.readLine()?.trim() }
     } catch (_: Exception) { null }
 
-    /** 供「重新采样」按钮调用：清掉缓存，下一次 1s 采样立即走完整兜底链。 */
+    /** 供「重新采样」按钮调用：清掉缓存，下一次调度采样立即走完整兜底链。 */
     @Synchronized
     fun refreshNow() {
         shellCache = emptyMap()

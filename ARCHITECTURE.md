@@ -304,3 +304,20 @@ UI 架构      AuroraUiScheme.Architecture 内核态 / 只读态（默认页/标
 - v61 视觉层只改「底 + 卡片壳」，v62 直接改**主渲染链与页面骨架**。
 - root 后与无 root 的分区蓝图、chrome、专属授权块均不同，不是同一套改文案。
 - 调度契约与 Blueprint 都是真实执行输入，不是报告文本。
+
+## v63 slot 装配契约
+
+```
+Blueprint.sections  每个 Section 带 slot
+   ↓ HomeMiuix 按 when(slot) 装卡片（不按 index）
+   ├ authorize → AuroraShizukuCard（无 root 专属 00）
+   ├ hardware  → 警告卡 + AuroraHardwareMonitorCard
+   ├ tools     → AuroraHubCard
+   ├ kernel    → Upstream / LkmLocal / DriverStatus
+   ├ status    → StatusCard / QuickActions
+   └ extras    → 信息 / 签名 / 内置模块 / 支持链接（compact 时整块去掉）
+口径统一    AuroraSchedulerV2.intervalFor() → delay / 页头 / intervalLabel() 角标
+```
+
+- 分区标题、提示、编号、内容全部由同一 `Section` 驱动，两套蓝图不再错位。
+- 顶栏短标题、页头 headline、去重 statusLine 三处文案分层，不重复。

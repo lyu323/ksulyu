@@ -1517,3 +1517,15 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - `AuroraRuntime` 扩到十二层，新增 Pipeline 层；设计页升级「系统架构 · v62」
 - 新增 `BUGFIX_v62.md`
 - 编译修复：AuroraShellV2 的 Dp 常量改普通 val（const val 不支持内联值类）
+
+## v3.3.2-aurora.63 — 分区装配错位修复与口径统一
+
+- `AuroraCoreV2.Section` 新增 slot 装配键；`HomeMiuix` 改按 slot 装卡片，
+  修掉无 root 下「标题与内容错位一位」与「授权路径重复两次」
+- 00 授权路径正式纳入蓝图、删除游离 Deck；compact 由 assemble 处理，
+  页头分区数与实际渲染数一致
+- 顶栏改短标题 AURORA、页头用 headline；Blueprint.statusLine 去重，
+  消除「只读」重复三次
+- `AuroraSchedulerV2.intervalLabel()` 与 delay 同源，修「页头 9000ms / 卡上 1s 采样」矛盾
+- 根底柔光改按尺寸比例；监控组件 3 处过时注释同步更新
+- 新增 `BUGFIX_v63.md`

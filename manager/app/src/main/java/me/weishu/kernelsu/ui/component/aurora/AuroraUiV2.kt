@@ -178,18 +178,18 @@ fun AuroraV2Backdrop(modifier: Modifier = Modifier) {
                 }
             }
         }
-        // 大面积柔光，避免实底过于死板
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        listOf(s.accent.copy(alpha = if (cap.root) 0.12f else 0.08f), Color.Transparent),
-                        center = Offset(800f, 260f),
-                        radius = 1400f,
-                    )
-                )
-        )
+        // 大面积柔光：中心与半径按实际尺寸计算，避免固定像素在不同分辨率上偏到边角
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(s.accent.copy(alpha = if (cap.root) 0.10f else 0.06f), Color.Transparent),
+                    center = Offset(size.width * 0.78f, size.height * 0.12f),
+                    radius = size.width * 1.35f,
+                ),
+                center = Offset(size.width * 0.78f, size.height * 0.12f),
+                radius = size.width * 1.35f,
+            )
+        }
         // 顶部能力色带：一眼区分当前是内核态还是只读态
         Box(
             modifier = Modifier
