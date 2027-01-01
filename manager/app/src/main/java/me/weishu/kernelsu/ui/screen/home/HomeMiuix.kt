@@ -289,6 +289,7 @@ private fun UpdateCard(
 ) {
     val newVersion = state.latestVersionInfo
     val up by updateViewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     // v69：再核一次本地版本与下载地址，避免覆盖安装后残留缓存继续误报
     val reallyNew = state.hasUpdate &&
         newVersion.versionCode > state.currentManagerVersionCode &&
