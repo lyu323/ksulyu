@@ -1463,3 +1463,4 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
   两个重复 Composable 合并
 - 全包 Compose 符号 ↔ import 一致性扫描；新增 `BUGFIX_v58.md`
 - 配套模块升级 v1.11.0（getprop 空值兜底 + system 结构标注）
+- 发布链编译修复：`AuroraKernelCard` 的 `ifEmpty` 类型推断改为显式字符串拼接

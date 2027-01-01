@@ -57,3 +57,12 @@ boot / init_boot 镜像，刷入属高风险不可逆操作，文档声明亦明
   两张卡在真机默认显示"不支持/只读"，属硬边界。
 - 文档方案仅供技术学习、环境研究与自查定位；本地自查 ≠ 检测器结果；
   加载 `.ko` 需匹配 KMI 并备份 boot/init_boot，未做真机加载验证。
+
+## 六、发布链编译修复（本轮实测）
+
+首次 v58 发布链 `:app:compileReleaseKotlin` 报
+`AuroraKernelCard.kt:120 Unresolved reference 'name' on receiver of type 'Any'`：
+`list.ifEmpty { listOf("（无）") }` 把 `List<Asset>` 的元素类型推成 `Any`，
+后面 `joinToString { it.name }` 就找不到 `name`。改为显式
+`if (list.isEmpty()) "（无）" else list.joinToString(" / ") { it.name }`。
+临时诊断工作流与日志已从仓库清理，不作为交付内容。

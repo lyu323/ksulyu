@@ -117,7 +117,8 @@ fun AuroraKernelCard() {
                         val (list, reason) = AuroraKernelArch.recommended(context)
                         picked = list.firstOrNull()
                         detectText = buildString {
-                            appendLine("命中 ${list.size} 份：${list.ifEmpty { listOf("（无）") }.joinToString(" / ") { it.name }}")
+                            val names = if (list.isEmpty()) "（无）" else list.joinToString(" / ") { it.name }
+                            appendLine("命中 ${list.size} 份：$names")
                             append("判定：$reason")
                         }.trimEnd()
                     }
