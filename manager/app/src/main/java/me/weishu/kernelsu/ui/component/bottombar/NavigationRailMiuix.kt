@@ -130,16 +130,15 @@ internal fun NavigationRailMiuix(
             }
         }
         GlassNavigationRail(
-            items = navPolicy.pages.mapIndexed { index, realPage ->
-                val destination = BottomBarDestination.entries[realPage]
+            items = navPolicy.destinations.map { d ->
                 GlassNavigationItem(
-                    icon = destination.icon,
-                    label = stringResource(destination.label),
-                    badge = rememberNavigationBadge(realPage, badgeState),
+                    icon = BottomBarDestination.entries[d.miuixOrdinal].icon,
+                    label = stringResource(d.labelRes),
+                    badge = rememberNavigationBadge(d.badgeIndex, badgeState),
                 )
             },
-            selectedIndex = AuroraNavArch.positionOf(mainState.selectedPage),
-            onSelect = { mainState.animateToPage(AuroraNavArch.pageAt(it)) },
+            selectedIndex = navPolicy.positionOf(mainState.selectedPage),
+            onSelect = { mainState.animateToPage(navPolicy.pageAt(it)) },
             backdrop = backdrop,
             modifier = Modifier.windowInsetsPadding(miuixSafeInsets()),
             defaultWindowInsetsPadding = false,

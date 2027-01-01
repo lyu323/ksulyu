@@ -76,8 +76,8 @@ internal fun NavigationRailMaterial(
         Triple(R.string.module, Icons.Filled.Extension, Icons.Outlined.Extension),
         Triple(R.string.settings, Icons.Filled.Settings, Icons.Outlined.Settings)
     )
-    val visible = navPolicy.pages
-    val items = visible.map { all[it] }
+    val destinations = navPolicy.destinations
+    val items = destinations.map { all[it.materialOrdinal] }
 
     val scope = rememberCoroutineScope()
     val expanded = state.targetValue == WideNavigationRailValue.Expanded
@@ -111,8 +111,8 @@ internal fun NavigationRailMaterial(
             }
         },
     ) {
-        items.forEachIndexed { index, (label, selectedIcon, unselectedIcon) ->
-            val realPage = visible[index]
+        items.forEachIndexed { index, (_, selectedIcon, unselectedIcon) ->
+            val realPage = destinations[index].pageIndex
             val selected = mainPagerState.selectedPage == realPage
             WideNavigationRailItem(
                 railExpanded = expanded,
@@ -125,11 +125,11 @@ internal fun NavigationRailMaterial(
                 icon = {
                     NavigationIconWithBadge(
                         icon = if (selected) selectedIcon else unselectedIcon,
-                        contentDescription = stringResource(label),
-                        badge = badgeFor(realPage, badgeState),
+                        contentDescription = stringResource(destinations[index].labelRes),
+                        badge = badgeFor(destinations[index].badgeIndex, badgeState),
                     )
                 },
-                label = { Text(stringResource(label)) }
+                label = { Text(stringResource(destinations[index].labelRes)) }
             )
         }
     }

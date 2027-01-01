@@ -381,3 +381,19 @@ Blueprint.nav → 页头状态行 / 完整诊断 / 设计页（十三层报告�
 
 - 关键区分：`isFullFeatured` 决定轨道，`PowerArch.Mode` 决定降频，
   `DeckArch` 决定组合量，`BootArch` 决定首帧退出时机。
+
+## v68 MVVM 与目的地分配
+
+```
+Model       AuroraCoreV2 / NavArch / PowerArch / WallpaperArch / DeckArch / BootArch
+ViewModel   AuroraMainViewModel : StateFlow<UiState>
+            ├ refresh(dark, compact, adbSecure) → IO 装配 Blueprint
+            ├ homeSlots / featureSlots        → 自动分配结果
+            └ buildDiagnostics()              → IO 生成完整报告
+View        HomePagerMiuix ┐
+            FeaturePager   ┘ 只 collect + 调方法，共用 AuroraSectionBody
+──────────────────────────────────────────────
+Destination HOME / FEATURE / SUPERUSER / MODULE / SETTINGS
+            pageIndex · labelRes · 图标索引 · badgeIndex
+            → 四个导航栏组件 · pager 分派 · 分区归属
+```

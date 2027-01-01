@@ -206,7 +206,7 @@ fun auroraV2ShellReport(b: AuroraCoreV2.Blueprint): String = buildString {
     appendLine("骨架：AuroraV2Layout + ${b.sections.size} 个 AuroraV2Deck（编号 / 细线 / 实色面板）")
     b.sections.forEach { appendLine("  ${it.id} [${it.slot}] ${it.title} · ${it.hint}") }
     appendLine("样式：${b.style.name} · ${b.style.desc}")
-    appendLine("导航栏：${b.nav.summary}（v64 双轨架构，root / 无 root 均有栏可切页）")
+    appendLine("导航栏：${b.nav.summary}（v68 双轨架构，目的地与分区自动分配）")
     appendLine("密度：页头默认两行可展开 / Deck 头部单行 / 每分区独立 LazyColumn item / 功能全展开")
     appendLine("电源态：${AuroraPowerArch.stateLine()}")
     appendLine("分区：全部展开、不折叠（v67 撤销 v66 默认收缩）")

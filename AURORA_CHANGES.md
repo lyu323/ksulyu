@@ -1577,3 +1577,14 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
   首页不显示 +/- 与「全部展开/收起」，功能可见性回到 v65
 - 保留每分区独立懒装配、壁纸层、启动阶段契约、电源态与调度架构
 - 新增 `BUGFIX_v67.md`
+
+## v3.3.2-aurora.68 — 无 root 三栏导航 / 目的地自动分配 / MVVM
+
+- `AuroraNavArch` 引入 Destination 唯一事实来源：只读态为
+  主页 / 功能 / 设置 3 项，内核态保持 4 项；四个导航栏组件统一按表取标签、图标、角标与 pageIndex
+- `Policy.homeSlots` / `featureSlots` 自动分配首页分区；
+  `MainActivity` 按 `destinationForPage()` 分派 FeaturePager / SuperUserPager
+- 新增 `AuroraMainViewModel`（StateFlow + IO 装配/诊断）与 `FeaturePager`，
+  `AuroraSectionBody` 共享装配；首页与功能页改为纯 View
+- 新增 `strings_aurora_nav.xml`、架构报告链对齐 v68
+- 新增 `BUGFIX_v68.md`

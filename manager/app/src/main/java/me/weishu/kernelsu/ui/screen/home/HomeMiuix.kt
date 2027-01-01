@@ -47,9 +47,8 @@ import me.weishu.kernelsu.KernelVersion
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
 import me.weishu.kernelsu.ui.component.aurora.AuroraCoreV2
-import me.weishu.kernelsu.ui.component.aurora.AuroraDeckArch
+import me.weishu.kernelsu.ui.viewmodel.AuroraMainViewModel
 import me.weishu.kernelsu.ui.component.aurora.AuroraSchedulerV2
-import me.weishu.kernelsu.ui.component.aurora.AuroraRootState
 import me.weishu.kernelsu.ui.component.aurora.AuroraV2Deck
 import me.weishu.kernelsu.ui.component.aurora.AuroraV2Header
 import me.weishu.kernelsu.ui.component.aurora.AuroraV2Layout
@@ -57,9 +56,10 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraShellV2
 import me.weishu.kernelsu.ui.component.aurora.AuroraWirelessAdb
 import me.weishu.kernelsu.ui.component.aurora.auroraV2ShellReport
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraHubCard
 import me.weishu.kernelsu.ui.screen.home.AuroraUpstreamCard
@@ -127,23 +127,22 @@ fun HomePagerMiuix(
     val scrollBehavior = MiuixScrollBehavior()
     // v62：彻底停用 Miuix 渐进模糊玻璃顶栏与 blur backdrop。
     // 截图里那块盖住标题/监控数值的白色弧罩，正是 progressiveBlur + layerBackdrop 造成的。
-    val cap by AuroraRootState.state.collectAsStateWithLifecycle()
+    // v68 MVVM：View 只观察状态并提交主题/偏好参数，蓝图装配与分区分配在 ViewModel 的 IO 线程
+    val archViewModel = viewModel<AuroraMainViewModel>()
+    val arch by archViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val adbGranted = AuroraWirelessAdb.secureSettingsGranted(context)
-    val blueprint = AuroraCoreV2.assemble(
-        AuroraCoreV2.sense(cap, adbGranted),
-        isInDarkTheme(),
-        compact = AuroraUiStyle.isCompact,
-    )
-    // v67：全部功能卡默认展开，不折叠、不显示 +/- 控件。
-    // 仍走每分区独立 item 的懒装配（v65 保留），但不再改变任何功能可见性。
-    // v67：清掉 v66 写入的折叠偏好（旧数据会让功能继续被收起）
-    remember(blueprint.sections.map { it.slot }) { AuroraDeckArch.expanded(blueprint.sections.map { it.slot }) }
+    LaunchedEffect(Unit) {
+        archViewModel.refresh(isInDarkTheme(), AuroraUiStyle.isCompact, adbGranted)
+    }
+    val blueprint = arch.blueprint
+    // 目的地自动分配：主页只渲染分给 HOME 的分区，其余由「功能」页承接
+    val sections = blueprint.sections.filter { it.slot in arch.homeSlots }
     Scaffold(
         topBar = {
             TopBar(
                 scrollBehavior = scrollBehavior,
-                root = cap.root,
+                root = blueprint.sense.root,
             )
         },
         popupHost = { },
@@ -170,9 +169,37 @@ fun HomePagerMiuix(
                 // v65：每个分区独立 item，LazyColumn 才真正按需组合、按需回收。
                 // v63 把所有 Deck 塞进单个 item + 外层 Column，等于全页一次性组合，
                 // 既让首屏被长页头挤满，又让滚动越往下越重。
-                items(blueprint.sections, key = { it.slot }) { sec ->
+                items(sections, key = { it.slot }) { sec ->
                     AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
-                            when (sec.slot) {
+                        AuroraSectionBody(sec.slot, state, actions, monitorActive)
+                    }
+                }
+                item(key = "aurora-footer") {
+                    Spacer(
+                        Modifier.height(
+                            bottomInnerPadding + if (!Natives.isFullFeatured())
+                                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * v68：分区内容装配抽成共享 Composable，首页与「功能」页按自动分配结果复用，
+ * 不再把同一份 when(slot) 复制到两处，也不会随版本漂移。
+ */
+@Composable
+fun AuroraSectionBody(
+    slot: String,
+    state: HomeUiState,
+    actions: HomeActions,
+    monitorActive: Boolean,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(AuroraShellV2.GAP)) {
+                        when (slot) {
                                 "authorize" -> AuroraShizukuCard()
                                 "hardware" -> {
                                     if (state.checkUpdateEnabled) {
@@ -232,18 +259,6 @@ fun HomePagerMiuix(
                                     )
                                 }
                             }
-                        }
-                }
-                item(key = "aurora-footer") {
-                    Spacer(
-                        Modifier.height(
-                            bottomInnerPadding + if (!Natives.isFullFeatured())
-                                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
-                        )
-                    )
-                }
-            }
-        }
     }
 }
 
