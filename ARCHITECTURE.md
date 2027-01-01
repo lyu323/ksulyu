@@ -412,3 +412,16 @@ View        AuroraV2Backdrop / AuroraV2Surface / auroraLiquidGlassTint /
            浏览器安装   : ACTION_VIEW(downloadUrl)
 分配       PINNED_HOME_CARDS → 主页固定卡；其余分区按 v68 规则
 ```
+
+## v70 分配终版与视觉适配
+
+```
+分配   homeSlots(all) = all           → 主页承载全部功能分区
+       featureSlots(all) = all(只读)  → 功能页只生成索引，不渲染卡片
+       点击索引 → requestSlot → animateToPage(0) → animateScrollToItem → consumeSlot
+视觉   sample(壁纸) → Adaptation(luminance, tint)（IO，去重）
+       ├ surfaceColors  → 卡面 / 页头（背景主色 72% 基底）
+       ├ rimColor       → 所有描边（同系低 alpha，0.6dp，无白边）
+       ├ cardAlpha/scrim→ 通透度与根底
+       └ ink/subInk     → 文字对比
+```

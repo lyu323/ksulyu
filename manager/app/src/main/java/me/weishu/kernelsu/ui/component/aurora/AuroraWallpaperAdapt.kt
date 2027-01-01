@@ -55,13 +55,20 @@ object AuroraWallpaperAdapt {
             lum += (0.2126f * cr + 0.7152f * cg + 0.0722f * cb) / 255f
         }
         val n = px.size.toFloat()
-        _state.value = Adaptation(
+        val next = Adaptation(
             hasCustom = true,
             luminance = (lum / n).coerceIn(0f, 1f),
             tint = Color(
                 (0xFF shl 24) or (((r / n).toInt()) shl 16) or (((g / n).toInt()) shl 8) or ((b / n).toInt()),
             ),
         )
+        // 首页与二级页都会调用 StaticBackdrop；结果一致时不写 StateFlow，避免无谓重组
+        val prev = _state.value
+        if (prev.hasCustom == next.hasCustom &&
+            kotlin.math.abs(prev.luminance - next.luminance) < 0.01f &&
+            prev.tint == next.tint
+        ) return@withContext
+        _state.value = next
     }
 
     /** 背景越亮，卡片越通透；背景越暗，卡片略加实度保证文字对比。 */
@@ -117,10 +124,46 @@ object AuroraWallpaperAdapt {
         }
     }
 
+
+    /**
+     * v70 表面色：自定义壁纸下不再用「纯白卡片」，而以背景主色为基底，
+     * 按亮度轻微提亮/压暗，混合少量原主题色，卡片直接融进背景。
+     */
+    fun surfaceColors(baseTop: Color, baseBottom: Color): Pair<Color, Color> {
+        val a = current()
+        if (!a.hasCustom) return baseTop to baseBottom
+        val t = a.tint
+        val lift = if (a.darkBg) 0.16f else 0.10f
+        fun mix(base: Color): Color = Color(
+            red = (t.red * 0.72f + base.red * 0.28f + lift).coerceIn(0f, 1f),
+            green = (t.green * 0.72f + base.green * 0.28f + lift).coerceIn(0f, 1f),
+            blue = (t.blue * 0.72f + base.blue * 0.28f + lift).coerceIn(0f, 1f),
+            alpha = base.alpha,
+        )
+        return mix(baseTop) to mix(baseBottom)
+    }
+
+    /** v70 描边色：自定义图下取消白边，改用背景主色的低对比同系色。 */
+    fun rimColor(base: Color, dark: Boolean): Color {
+        val a = current()
+        if (!a.hasCustom) return base.copy(alpha = base.alpha * 0.55f)
+        val t = a.tint
+        val target = if (a.darkBg) Color(
+            red = (t.red + 0.32f).coerceIn(0f, 1f),
+            green = (t.green + 0.32f).coerceIn(0f, 1f),
+            blue = (t.blue + 0.32f).coerceIn(0f, 1f),
+        ) else Color(
+            red = (t.red * 0.72f).coerceIn(0f, 1f),
+            green = (t.green * 0.72f).coerceIn(0f, 1f),
+            blue = (t.blue * 0.72f).coerceIn(0f, 1f),
+        )
+        return target.copy(alpha = 0.20f)
+    }
+
     fun stateLine(): String {
         val a = current()
         return if (!a.hasCustom) "背景适配 预设渐变 · 跟随系统主题"
-        else "背景适配 自定义图 · 亮度 ${"%.2f".format(a.luminance)} · ${if (a.darkBg) "深底浅字" else "浅底深字"} · 主色混入 18%"
+        else "背景适配 自定义图 · 亮度 ${"%.2f".format(a.luminance)} · ${if (a.darkBg) "深底浅字" else "浅底深字"} · 卡面融色 / 描边同系"
     }
 
     fun report(): String = buildString {
@@ -130,6 +173,7 @@ object AuroraWallpaperAdapt {
         appendLine("  cardAlpha 随背景亮度与 backdrop 档位自适应，背景越亮越通透")
         appendLine("  blendTint 把背景主色混入玻璃 18%，卡片不再与壁纸两张皮")
         appendLine("  ink / subInk 按背景明暗切浅字/深字，自动保证对比")
+        appendLine("  v70：surfaceColors 以背景主色为基底生成卡面，rimColor 取消白色描边")
         appendLine("当前：${stateLine()}")
         appendLine("说明：渲染参数为策略值，真机观感仍需用户确认")
     }

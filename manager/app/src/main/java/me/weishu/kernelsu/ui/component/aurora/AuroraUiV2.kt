@@ -159,7 +159,8 @@ fun AuroraV2Backdrop(modifier: Modifier = Modifier) {
     // v69：观察背景适配结论，换壁纸后根底 scrim 立即跟随
     val adapt by AuroraWallpaperAdapt.state.collectAsStateWithLifecycle()
     val scrim = AuroraWallpaperArch.scrimAlpha(dark, AuroraBackgroundPrefs.backdrop)
-    val scrimTint = AuroraWallpaperAdapt.blendTint(s.base)
+    // v70：自定义图下 scrim 用背景主色本身，不再盖一层主题色雾改变画面色调
+    val scrimTint = if (adapt.hasCustom) adapt.tint else AuroraWallpaperAdapt.blendTint(s.base)
     Box(modifier = modifier.fillMaxSize()) {
         // v66：根层唯一壁纸源。App Profile 等二级页走 AuroraPageBackdrop 用的
         // 是同一份 AuroraBackgroundPrefs / AuroraImageCache，两页观感一致。
@@ -239,16 +240,18 @@ fun AuroraV2Surface(
     val s = AuroraUiV2.forRoot(cap.root, isInDarkTheme())
     // v69：卡片色混入壁纸主色、通透度按背景亮度自适应；描边与左竖条保留
     val adapt by AuroraWallpaperAdapt.state.collectAsStateWithLifecycle()
-    val alpha = AuroraWallpaperArch.cardAlpha(isInDarkTheme(), AuroraBackgroundPrefs.backdrop)
-    val cardTop = AuroraWallpaperAdapt.blendTint(s.cardTop)
-    val cardBottom = AuroraWallpaperAdapt.blendTint(s.cardBottom)
+    val dark = isInDarkTheme()
+    val alpha = AuroraWallpaperArch.cardAlpha(dark, AuroraBackgroundPrefs.backdrop)
+    // v70：自定义壁纸下卡面直接以背景主色为基底，描边换同系低对比色，白边消失
+    val (cardTop, cardBottom) = AuroraWallpaperAdapt.surfaceColors(s.cardTop, s.cardBottom)
+    val rim = AuroraWallpaperAdapt.rimColor(s.rim, dark)
     var base = modifier
         .fillMaxWidth()
         .background(
             Brush.verticalGradient(listOf(cardTop.copy(alpha = alpha), cardBottom.copy(alpha = alpha * 0.94f))),
             shape,
         )
-        .border(1.dp, s.rim, shape)
+        .border(0.6.dp, rim, shape)
     if (onClick != null) base = base.clickable(role = Role.Button, onClick = onClick)
     Box(modifier = base) {
         // 极淡文字护底：深壁纸压一点白、浅壁纸压一点深，保证文字对比又不挡壁纸

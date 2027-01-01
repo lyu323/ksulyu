@@ -1,10 +1,10 @@
 package me.weishu.kernelsu.ui.screen.feature
 
-import android.content.Intent
-import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -18,44 +18,35 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import me.weishu.kernelsu.R
-import me.weishu.kernelsu.magica.MagicaService
+import me.weishu.kernelsu.ui.LocalMainPagerState
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
-import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
-import me.weishu.kernelsu.ui.component.aurora.AuroraV2Deck
-import me.weishu.kernelsu.ui.component.aurora.AuroraWirelessAdb
-import me.weishu.kernelsu.ui.component.dialog.rememberLoadingDialog
-import me.weishu.kernelsu.ui.navigation3.Navigator
-import me.weishu.kernelsu.ui.navigation3.Route
-import me.weishu.kernelsu.ui.screen.home.AuroraSectionBody
 import me.weishu.kernelsu.ui.component.aurora.AuroraNoteText
-import me.weishu.kernelsu.ui.screen.home.HomeActions
+import me.weishu.kernelsu.ui.component.aurora.AuroraShellV2
+import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
+import me.weishu.kernelsu.ui.component.aurora.AuroraV2Surface
+import me.weishu.kernelsu.ui.component.aurora.AuroraWallpaperAdapt
+import me.weishu.kernelsu.ui.component.aurora.AuroraWirelessAdb
+import me.weishu.kernelsu.ui.navigation3.Navigator
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
 import me.weishu.kernelsu.ui.viewmodel.AuroraMainViewModel
-import me.weishu.kernelsu.ui.viewmodel.HomeViewModel
 import top.yukonga.miuix.kmp.basic.Text
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * v68「功能」页（无 root 导航栏中间项）。
+ * v70「功能」页：所有功能卡都在主页，这里只做**自动生成的分区索引**。
  *
- * MVVM 中的 View：只观察 AuroraMainViewModel / HomeViewModel 的 StateFlow，
- * 分区列表来自 ViewModel 的自动分配结果，内容装配复用 AuroraSectionBody，
- * 与首页共用同一份状态源，不重复探测、不重复组装蓝图。
+ * 用户明确要求「画圈的都搬到主页」，同时保留「主页 / 功能 / 设置」三栏。
+ * 于是 FEATURE 目的地不再重复渲染任何卡片，而是按 Blueprint 自动列出
+ * 主页分区，点击 → 回主页 + 通过 ViewModel 请求滚到对应分区。
+ *
+ * MVVM：只观察 AuroraMainViewModel 的 StateFlow，不自己装配蓝图、不探测能力。
  */
 @Composable
 fun FeaturePager(
@@ -65,38 +56,19 @@ fun FeaturePager(
 ) {
     val archViewModel = viewModel<AuroraMainViewModel>()
     val arch by archViewModel.uiState.collectAsStateWithLifecycle()
-    val homeViewModel = viewModel<HomeViewModel>()
-    val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
-    val loadingDialog = rememberLoadingDialog()
-    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val adbGranted = AuroraWirelessAdb.secureSettingsGranted(context)
     val dark = isInDarkTheme()
     LaunchedEffect(Unit) {
         archViewModel.refresh(dark, AuroraUiStyle.isCompact, adbGranted)
     }
 
-    val actions = HomeActions(
-        onInstallClick = { navigator.push(Route.Install) },
-        onOpenUrl = uriHandler::openUri,
-        onJailbreakClick = {
-            loadingDialog.showLoading()
-            context.startService(Intent(context, MagicaService::class.java))
-            scope.launch(Dispatchers.IO) {
-                delay(30_000.milliseconds)
-                withContext(Dispatchers.Main) {
-                    loadingDialog.hide()
-                    Toast.makeText(context, R.string.jailbreak_timeout, Toast.LENGTH_LONG).show()
-                }
-            }
-        },
-        onNavigate = { route -> navigator.push(route) },
-        onCheckRepoUpdate = homeViewModel::checkUpdateNow,
-    )
-
     val blueprint = arch.blueprint
     val sections = blueprint.sections.filter { it.slot in arch.featureSlots }
+    val pager = LocalMainPagerState.current
+    val adapt by AuroraWallpaperAdapt.state.collectAsStateWithLifecycle()
+    val ink = AuroraWallpaperAdapt.ink(dark, blueprint.style.ink)
+    val subInk = AuroraWallpaperAdapt.subInk(dark, blueprint.style.subInk)
 
     Box {
         AuroraBackdrop(Modifier.matchParentSize())
@@ -107,11 +79,48 @@ fun FeaturePager(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "feature-header") {
-                FeatureHeader(title = "功能", arch = arch)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(text = "功能", fontSize = 20.sp, color = ink)
+                    AuroraNoteText(
+                        text = "自动分配 · ${sections.size} 个分区索引 · 所有功能卡都在主页，点条目直达对应位置",
+                        color = subInk,
+                    )
+                    Text(
+                        text = "背景 ${if (adapt.hasCustom) "自定义图已适配" else "预设渐变"} · ${arch.policy.track.label}",
+                        fontSize = 10.sp,
+                        color = blueprint.style.accent,
+                    )
+                }
+            }
+            if (sections.isEmpty()) {
+                item(key = "feature-empty") {
+                    AuroraNoteText("当前轨道无独立功能页，全部功能已在主页", color = subInk)
+                }
             }
             items(sections, key = { it.slot }) { sec ->
-                AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
-                    AuroraSectionBody(sec.slot, homeState, actions, false, arch.pinnedCards.toSet())
+                AuroraV2Surface(
+                    shape = AuroraShellV2.SHAPE,
+                    contentPadding = 12.dp,
+                    onClick = {
+                        archViewModel.requestSlot(sec.slot)
+                        pager.animateToPage(0)
+                    },
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(AuroraShellV2.SHAPE),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(text = sec.id, fontSize = 13.sp, color = blueprint.style.accent)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = sec.title, fontSize = 15.sp, color = ink)
+                            AuroraNoteText(text = sec.hint, color = subInk, fontSize = 10f)
+                        }
+                        Text(text = "前往 ›", fontSize = 11.sp, color = blueprint.style.accent)
+                    }
                 }
             }
             item(key = "feature-footer") {
@@ -122,27 +131,5 @@ fun FeaturePager(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun FeatureHeader(
-    title: String,
-    arch: AuroraMainViewModel.UiState,
-) {
-    val s = arch.blueprint.style
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(text = title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = s.ink)
-        AuroraNoteText(
-            text = "自动分配 · ${arch.featureSlots.size} 个分区 · ${arch.policy.track.label} · 固定卡已移至主页",
-        )
-        Text(
-            text = "分区 ${arch.blueprint.sections.filter { it.slot in arch.featureSlots }.joinToString("  ") { it.id }}",
-            fontSize = 10.sp,
-            color = s.accent,
-        )
     }
 }

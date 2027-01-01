@@ -38,6 +38,8 @@ class AuroraMainViewModel : ViewModel() {
         val featureSlots: List<String>,
         /** 由导航策略自动分配、固定挂到主页的卡片。 */
         val pinnedCards: List<String>,
+        /** 「功能」页索引点击后请求主页滚到的分区 slot，消费完置空。 */
+        val targetSlot: String? = null,
         val diagnostics: String = "",
         val wallpaperState: String = "",
         val powerState: String = "",
@@ -77,7 +79,7 @@ class AuroraMainViewModel : ViewModel() {
             AuroraRootState.state.collect {
                 val (dark, compact, adb) = lastParams
                 val next = withContext(Dispatchers.IO) { buildState(dark, compact, adb) }
-                _uiState.update { cur -> next.copy(diagnostics = cur.diagnostics) }
+                _uiState.update { cur -> next.copy(diagnostics = cur.diagnostics, targetSlot = cur.targetSlot) }
             }
         }
     }
@@ -87,7 +89,7 @@ class AuroraMainViewModel : ViewModel() {
         lastParams = Triple(dark, compact, adbSecure)
         viewModelScope.launch {
             val next = withContext(Dispatchers.IO) { buildState(dark, compact, adbSecure) }
-            _uiState.update { current -> next.copy(diagnostics = current.diagnostics) }
+            _uiState.update { current -> next.copy(diagnostics = current.diagnostics, targetSlot = current.targetSlot) }
         }
     }
 
@@ -113,5 +115,14 @@ class AuroraMainViewModel : ViewModel() {
 
     fun consumeDiagnostics() {
         _uiState.update { it.copy(diagnostics = "") }
+    }
+
+    /** 功能区索引 → 主页定位（MVVM 状态驱动，不直接操作 LazyListState）。 */
+    fun requestSlot(slot: String) {
+        _uiState.update { it.copy(targetSlot = slot) }
+    }
+
+    fun consumeSlot() {
+        _uiState.update { it.copy(targetSlot = null) }
     }
 }

@@ -48,11 +48,12 @@ object AuroraNavArch {
         Destination.HOME, Destination.FEATURE, Destination.SETTINGS,
     )
 
-    /** 属于「主页」的分区：其余一律自动归到功能页。 */
-    private val HOME_SLOTS = setOf("authorize", "hardware")
-
-    /** v69：用户指定放主页的两张卡，由架构自动从原分区摘出并挂到主页。 */
-    private val PINNED_HOME_CARDS = listOf("quickActions", "deviceInfo")
+    /**
+     * v70 分配规则（用户明确要求）：所有功能卡都在主页，一个不留在「功能」页。
+     * 只读态的 FEATURE 目的地保留为「分区索引 + 一键跳主页对应位置」，
+     * 既满足三栏导航，又满足「画圈的都搬到主页」。
+     */
+    private val PINNED_HOME_CARDS = emptyList<String>()
 
     data class Policy(
         val track: Track,
@@ -68,15 +69,13 @@ object AuroraNavArch {
         val destinationCount: Int get() = destinations.size
         val hasFeature: Boolean get() = destinations.contains(Destination.FEATURE)
 
-        /** 自动分配：主页拿固定槽位（无功能页时拿全部），功能页拿其余。 */
-        fun homeSlots(all: List<String>): List<String> =
-            if (!hasFeature) all else all.filter { it in HOME_SLOTS }
+        /** 自动分配：主页拿全部功能分区（v70）。 */
+        fun homeSlots(all: List<String>): List<String> = all
 
-        fun featureSlots(all: List<String>): List<String> =
-            if (!hasFeature) emptyList() else all.filter { it !in HOME_SLOTS }
+        /** 「功能」页拿同一份分区作为索引条目，不再渲染任何功能卡。 */
+        fun featureSlots(all: List<String>): List<String> = if (hasFeature) all else emptyList()
 
-        /** 主页固定卡：只有存在功能页时才需要搬，root 态保持原分区不变。 */
-        fun pinnedHomeCards(): List<String> = if (hasFeature) PINNED_HOME_CARDS else emptyList()
+        fun pinnedHomeCards(): List<String> = PINNED_HOME_CARDS
 
         fun pageAt(position: Int): Int = destinations.getOrElse(position) { Destination.HOME }.pageIndex
         fun positionOf(page: Int): Int = destinations.indexOfFirst { it.pageIndex == page }.coerceAtLeast(0)
@@ -114,8 +113,10 @@ object AuroraNavArch {
         Destination.values().forEach {
             appendLine("  ${it.name} → page ${it.pageIndex} · badge=${it.badgeIndex} · ${it.note}")
         }
-        appendLine("自动分配：HOME_SLOTS=$HOME_SLOTS 留在主页，其余归 FEATURE；无 FEATURE 时首页拿全部")
-        appendLine("主页固定卡：PINNED_HOME_CARDS=$PINNED_HOME_CARDS（从 status / extras 摘出，功能不丢）")
+        appendLine("自动分配 v70：全部功能分区归主页，FEATURE 只做分区索引 + 一键跳转")
+        appendLine("  驱动与授信状态 / 核心状态 / 资源与说明 / 仓库与更新 等全部在主页")
+        appendLine("  FEATURE 页不重复渲染卡片，点击索引 → 回主页并滚到对应分区")
+        appendLine("  内核态无 FEATURE 目的地，布局与 v68 一致")
         appendLine("-- 接入 --")
         appendLine("  四个导航栏组件 → destinations（标签 / 图标 / 角标 / pageIndex）")
         appendLine("  MainActivity pager → destinationForPage() 决定渲染 FeaturePager 还是 SuperUserPager")

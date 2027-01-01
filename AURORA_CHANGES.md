@@ -1599,3 +1599,14 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - `AuroraNavArch.PINNED_HOME_CARDS` 把「快捷功能」「设备与安全信息」自动放主页
 - `AuroraMainViewModel` 跟随能力变化自动重算；Manifest 加 REQUEST_INSTALL_PACKAGES
 - 新增 `BUGFIX_v69.md`
+
+## v3.3.2-aurora.70 — 全部功能回主页 / 白边清除 / 背景真适配
+
+- 分配规则改：homeSlots 拿全部功能分区；FeaturePager 重做为自动生成的分区索引，
+  点击经 `AuroraMainViewModel.requestSlot` 回主页并滚到对应分区
+- 三栏导航保留，功能页不再重复渲染任何功能卡；pinnedCards 搬运逻辑退役
+- `AuroraWallpaperAdapt` 新增 `surfaceColors` / `rimColor`；所有卡片壳、页头、
+  Deck、徽章、图标块、二级页背板统一去白边、融背景主色
+- 根底 scrim 用背景主色本身；采样结果去重避免无谓重组
+- `AuroraMainViewModel` 加索引跳转状态并在重算时保留
+- 新增 `BUGFIX_v70.md`

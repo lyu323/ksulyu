@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircleOutline
@@ -145,8 +146,15 @@ fun HomePagerMiuix(
         archViewModel.refresh(dark, AuroraUiStyle.isCompact, adbGranted)
     }
     val blueprint = arch.blueprint
-    // 目的地自动分配：主页只渲染分给 HOME 的分区，其余由「功能」页承接
+    // v70：全部功能分区都在主页；「功能」页只作索引，点索引回主页并滚到此处
     val sections = blueprint.sections.filter { it.slot in arch.homeSlots }
+    val listState = rememberLazyListState()
+    LaunchedEffect(arch.targetSlot) {
+        val slot = arch.targetSlot ?: return@LaunchedEffect
+        val idx = sections.indexOfFirst { it.slot == slot }
+        if (idx >= 0) listState.animateScrollToItem(idx + 1) // +1 为页头 item
+        archViewModel.consumeSlot()
+    }
     Scaffold(
         topBar = {
             TopBar(
@@ -160,6 +168,7 @@ fun HomePagerMiuix(
         Box {
             AuroraBackdrop(modifier = Modifier.matchParentSize())
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .focusRestorer()
                     .fillMaxHeight()
@@ -181,14 +190,6 @@ fun HomePagerMiuix(
                 items(sections, key = { it.slot }) { sec ->
                     AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
                         AuroraSectionBody(sec.slot, state, actions, monitorActive, updateViewModel = updateViewModel)
-                    }
-                }
-                // v69：画圈的两张卡（快捷功能 / 设备与安全信息）固定放主页
-                if (arch.pinnedCards.isNotEmpty()) {
-                    item(key = "home-pinned") {
-                        Column(verticalArrangement = Arrangement.spacedBy(AuroraShellV2.GAP)) {
-                            AuroraPinnedCards(arch.pinnedCards, state, actions)
-                        }
                     }
                 }
                 item(key = "aurora-footer") {
@@ -374,21 +375,6 @@ private fun AuroraUpdateButton(
         contentAlignment = Alignment.Center,
     ) {
         Text(text = text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
-
-/** v69：主页固定卡（由 AuroraNavArch 自动分配，不新增标题、不减少功能）。 */
-@Composable
-private fun AuroraPinnedCards(
-    pinned: List<String>,
-    state: HomeUiState,
-    actions: HomeActions,
-) {
-    pinned.forEach { card ->
-        when (card) {
-            "quickActions" -> AuroraQuickActionsCard(actions = actions)
-            "deviceInfo" -> AuroraInfoCard(state = state)
-        }
     }
 }
 
