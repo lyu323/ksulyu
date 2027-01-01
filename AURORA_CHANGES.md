@@ -1477,3 +1477,4 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - 修 5 处真 bug：bootstrap 异常后永不重试、v58 缓存只展示不短路、
   fullReport 重复拼接矩阵与重复 detect、选择态不回写调用方、重复 Composable
 - 新增 `BUGFIX_v59.md`；配套模块升级 v1.12.0（plan 数据单源化 + arch 架构自检）
+- 发布链编译修复：补 `setValue` import、修 `resolveLabel` 缺 return，并做全包委托/末行扫描

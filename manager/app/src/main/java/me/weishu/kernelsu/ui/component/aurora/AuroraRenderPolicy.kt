@@ -28,7 +28,7 @@ object AuroraRenderPolicy {
     fun resolveLabel(selected: String, labels: List<String>): Pair<String, Boolean> {
         if (labels.isEmpty()) return "" to false
         val resolved = if (selected in labels) selected else labels.first()
-        resolved to (resolved != selected)
+        return resolved to (resolved != selected)
     }
 
     /** 单页挂载判定：只有解析出的页参与组合。 */

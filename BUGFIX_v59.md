@@ -59,3 +59,14 @@ v57/v58 是六个平铺 object（能力 / 门控 / 启动 / 采样 / 内核 / �
   授权弹窗异步设计，本轮未改动，仅在流畅度报告中标注为"启动单次"之后的既有路径。
 - 帧预算与观测为策略约束与点采样，**不代表真机逐帧测量 / 长时间续航验证**；
   文档方案仅供技术学习与自查定位，本地自查 ≠ 检测器结果。
+
+## 七、发布链编译修复（本轮实测）
+
+首次 v59 发布链 `:app:compileReleaseKotlin` 报两处：
+- `AuroraDesign.kt:211` `MutableIntState` 无法作为 `var` 委托 → 缺
+  `androidx.compose.runtime.setValue` import（`getValue` 已有）
+- `AuroraRenderPolicy.kt:32 Missing return statement` → `resolveLabel` 是块体函数，
+  末行 `resolved to (...)` 是裸表达式，需显式 `return`
+
+两处已修，并额外做了「块体函数末行」「by remember 的 getValue/setValue」全包扫描；
+临时诊断工作流与日志已从仓库清理，不作为交付内容。
