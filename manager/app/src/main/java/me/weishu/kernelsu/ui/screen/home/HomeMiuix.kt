@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -153,84 +154,87 @@ fun HomePagerMiuix(
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .padding(horizontal = 12.dp),
                 contentPadding = innerPadding,
+                // v65：分区间距由外层 Column 的 16dp 收到 12dp，首屏能多露一张卡
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 overscrollEffect = null,
             ) {
-                item {
-                    AuroraV2Layout {
-                        AuroraV2Header(blueprint)
-                        // v63：按 Blueprint 的 slot 装配内容，不再按 list 下标硬塞。
-                        // v62 在无 root 蓝图下整体错位一位，且「授权路径」出现两次。
-                        for (sec in blueprint.sections) {
-                            AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
-                                when (sec.slot) {
-                                    "authorize" -> AuroraShizukuCard()
-                                    "hardware" -> {
-                                        if (state.checkUpdateEnabled) {
-                                            UpdateCard(state = state, actions = actions)
-                                        }
-                                        if (state.showManagerPrBuildWarning) {
-                                            WarningCard(stringResource(id = R.string.home_pr_build_warning), level = WarningLevel.Notice)
-                                        } else if (state.showKernelPrBuildWarning) {
-                                            WarningCard(stringResource(id = R.string.home_pr_kernel_warning), level = WarningLevel.Notice)
-                                        }
-                                        if (state.showGkiWarning) {
-                                            WarningCard(stringResource(id = R.string.home_gki_warning), level = WarningLevel.Notice)
-                                        }
-                                        if (state.requiresNewKernel) {
-                                            WarningCard(
-                                                stringResource(
-                                                    id = if (state.canInstallKernelUpdate) R.string.require_kernel_version else R.string.require_kernel_version_gki
-                                                ),
-                                                onClick = if (state.canInstallKernelUpdate) actions.onInstallClick else null
-                                            )
-                                        }
-                                        if (state.requiresNewManager) {
-                                            WarningCard(stringResource(id = R.string.require_manager_version))
-                                        }
-                                        if (state.showLkmUpdate) {
-                                            WarningCard(
-                                                message = stringResource(R.string.home_lkm_update_available),
-                                                level = WarningLevel.Notice,
-                                                onClick = actions.onInstallClick,
-                                            )
-                                        }
-                                        if (state.showRootWarning) {
-                                            WarningCard(stringResource(id = R.string.grant_root_failed))
-                                        }
-                                        AuroraHardwareMonitorCard(active = monitorActive)
+                item(key = "aurora-header") {
+                    AuroraV2Header(blueprint)
+                }
+                // v65：每个分区独立 item，LazyColumn 才真正按需组合、按需回收。
+                // v63 把所有 Deck 塞进单个 item + 外层 Column，等于全页一次性组合，
+                // 既让首屏被长页头挤满，又让滚动越往下越重。
+                items(blueprint.sections, key = { it.slot }) { sec ->
+                    AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
+                            when (sec.slot) {
+                                "authorize" -> AuroraShizukuCard()
+                                "hardware" -> {
+                                    if (state.checkUpdateEnabled) {
+                                        UpdateCard(state = state, actions = actions)
                                     }
-                                    "tools" -> AuroraHubCard()
-                                    "kernel" -> {
-                                        AuroraUpstreamCard(actions = actions)
-                                        AuroraLkmLocalCard()
-                                        AuroraDriverStatusCard()
+                                    if (state.showManagerPrBuildWarning) {
+                                        WarningCard(stringResource(id = R.string.home_pr_build_warning), level = WarningLevel.Notice)
+                                    } else if (state.showKernelPrBuildWarning) {
+                                        WarningCard(stringResource(id = R.string.home_pr_kernel_warning), level = WarningLevel.Notice)
                                     }
-                                    "status" -> {
-                                        AuroraStatusCard(state = state, actions = actions)
-                                        AuroraQuickActionsCard(actions = actions)
+                                    if (state.showGkiWarning) {
+                                        WarningCard(stringResource(id = R.string.home_gki_warning), level = WarningLevel.Notice)
                                     }
-                                    "extras" -> {
-                                        AuroraInfoCard(state = state)
-                                        AuroraRepoCard(state = state, actions = actions)
-                                        AuroraSignatureCard(state = state, actions = actions)
-                                        AuroraExtrasCard(actions = actions)
-                                        AuroraBuiltinModulesCard(actions = actions)
-                                        AuroraLkmAssetsCard(actions = actions)
-                                        SupportLinks(
-                                            onOpenUrl = actions.onOpenUrl,
-                                            modifier = Modifier.fillMaxWidth(),
+                                    if (state.requiresNewKernel) {
+                                        WarningCard(
+                                            stringResource(
+                                                id = if (state.canInstallKernelUpdate) R.string.require_kernel_version else R.string.require_kernel_version_gki
+                                            ),
+                                            onClick = if (state.canInstallKernelUpdate) actions.onInstallClick else null
                                         )
                                     }
+                                    if (state.requiresNewManager) {
+                                        WarningCard(stringResource(id = R.string.require_manager_version))
+                                    }
+                                    if (state.showLkmUpdate) {
+                                        WarningCard(
+                                            message = stringResource(R.string.home_lkm_update_available),
+                                            level = WarningLevel.Notice,
+                                            onClick = actions.onInstallClick,
+                                        )
+                                    }
+                                    if (state.showRootWarning) {
+                                        WarningCard(stringResource(id = R.string.grant_root_failed))
+                                    }
+                                    AuroraHardwareMonitorCard(active = monitorActive)
+                                }
+                                "tools" -> AuroraHubCard()
+                                "kernel" -> {
+                                    AuroraUpstreamCard(actions = actions)
+                                    AuroraLkmLocalCard()
+                                    AuroraDriverStatusCard()
+                                }
+                                "status" -> {
+                                    AuroraStatusCard(state = state, actions = actions)
+                                    AuroraQuickActionsCard(actions = actions)
+                                }
+                                "extras" -> {
+                                    AuroraInfoCard(state = state)
+                                    AuroraRepoCard(state = state, actions = actions)
+                                    AuroraSignatureCard(state = state, actions = actions)
+                                    AuroraExtrasCard(actions = actions)
+                                    AuroraBuiltinModulesCard(actions = actions)
+                                    AuroraLkmAssetsCard(actions = actions)
+                                    SupportLinks(
+                                        onOpenUrl = actions.onOpenUrl,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
                                 }
                             }
                         }
-                        Spacer(
-                            Modifier.height(
-                                bottomInnerPadding + if (!Natives.isFullFeatured())
-                                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
-                            )
+                }
+                item(key = "aurora-footer") {
+                    Spacer(
+                        Modifier.height(
+                            bottomInnerPadding + if (!Natives.isFullFeatured())
+                                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
                         )
-                    }
+                    )
                 }
             }
         }

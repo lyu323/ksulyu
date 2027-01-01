@@ -73,16 +73,21 @@ object AuroraCoreV2 {
         val chrome: String,
         val headline: String,
         val nav: AuroraNavArch.Policy,
+        val power: AuroraPowerArch.Mode,
         val sections: List<Section>,
     ) {
         val trackLabel: String get() = directive.track.label
         val summary: String get() =
             "${sense.level} / ${gate.status} / ${directive.tier.label} / ${sections.size} 分区 / ${style.name}"
 
-        /** 副标题去重：v62 会显示「L0 · 只读态 · 只读态 · 禁写 · 只读」，三处「只读」。 */
+        /**
+         * 副标题按语义段去重。v63 用整串 LinkedHashSet，
+         * 「L3 · 内核态」与「内核态 · 可写」是两个不同串，两个「内核态」仍会同时出现
+         * （v64 真机截图可复现）；这里拆成段再去重。
+         */
         val statusLine: String get() {
-            val parts = linkedSetOf(sense.level, gate.status, "档位 " + directive.tier.label)
-            return parts.joinToString(" · ")
+            val parts = (sense.level.split(" · ") + gate.status.split(" · ") + ("档位 " + directive.tier.label))
+            return parts.distinct().joinToString(" · ")
         }
     }
 
@@ -123,6 +128,7 @@ object AuroraCoreV2 {
             chrome = if (root) "AURORA / 内核控制台" else "AURORA / 只读诊断台",
             headline = if (root) "内核控制台" else "只读诊断台",
             nav = AuroraNavArch.forRoot(root),
+            power = AuroraPowerArch.current(),
             sections = if (compact) all.dropLast(1) else all,
         )
     }
@@ -143,6 +149,7 @@ object AuroraCoreV2 {
         appendLine("Schedule：${b.directive.summary}")
         appendLine("Render：${b.chrome} / ${b.style.name} / ${b.sections.size} 分区（slot 驱动装配）")
         appendLine("Nav：${b.nav.summary}")
+        appendLine("Power：${AuroraPowerArch.stateLine(b.power)}")
         b.sections.forEach { appendLine("  ${it.id} [${it.slot}] ${it.title} · ${it.hint}") }
         append(actSurface(b))
         appendLine("说明：Blueprint 真实驱动 AuroraV2Shell 分区骨架，不是纯说明文本")

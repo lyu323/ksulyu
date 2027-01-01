@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.PowerManager
 import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -109,16 +110,34 @@ object AuroraDeviceMonitor {
     private val _engineSampleNanos = MutableStateFlow(0L)
     val engineSampleNanos: StateFlow<Long> = _engineSampleNanos.asStateFlow()
 
+    // v65 电源态信号缓存：isInteractive 每轮读（本地轻量），充电 sticky 每 4 轮读一次
+    private var chargingCached = false
+    private var powerTick = 0
+
+    /** 真实接入点：把系统电源/前后台信号收敛给 AuroraPowerArch，全页共用一份 Mode。 */
+    private fun syncPowerMode() {
+        val pm = ksuApp.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val interactive = pm?.isInteractive ?: true
+        if (powerTick++ % 4 == 0) {
+            val sticky = ksuApp.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            chargingCached = sticky?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+        }
+        // observers > 0 即首页当前可见（与引用计数同一语义），无需额外注册生命周期
+        AuroraPowerArch.set(AuroraPowerArch.resolve(interactive, chargingCached, observers > 0))
+    }
+
     @Synchronized
     fun acquire() {
         observers++
         if (job?.isActive == true) return
         job = scope.launch {
             while (isActive) {
+                syncPowerMode()
                 val snap = sampleOnce()
                 _snapshot.value = snap
-                AuroraWidgetProvider.push(ksuApp, snap)
-                // 每次循环重取调度间隔：root 能力变化后下一帧即切轨，无需重启采样器
+                // v65：息屏 / 后台不再每帧写桌面挂件
+                if (AuroraPowerArch.allowWidgetPush()) AuroraWidgetProvider.push(ksuApp, snap)
+                // 每次循环重取调度间隔：能力变化、电源态变化下一帧即生效，无需重启采样器
                 delay(AuroraSchedulerV2.intervalFor())
             }
         }
@@ -130,6 +149,8 @@ object AuroraDeviceMonitor {
         if (observers == 0) {
             job?.cancel()
             job = null
+            // 首页不可见后立即降到最低功耗态，pager 也不再预组合
+            AuroraPowerArch.set(AuroraPowerArch.Mode.SUSPEND)
         }
     }
 
@@ -576,7 +597,8 @@ object AuroraDeviceMonitor {
         // 每 3 次采样刷新一次 shell 兜底缓存；通道全失败时 20s 内不重试且保留旧缓存，
         // 避免无 root 的后台广播每次都起 su 卡住 goAsync
         val nowEl = SystemClock.elapsedRealtime()
-        if (!lite && tick % 3 == 0 && (shellCache.isNotEmpty() || nowEl - lastShellFailAt > 20_000L)) {
+        // v65：电源态禁止重探测时，直接复用已有 shellCache，不再起 su / 重扫 thermalZones
+        if (AuroraPowerArch.allowHeavyProbe() && !lite && tick % 3 == 0 && (shellCache.isNotEmpty() || nowEl - lastShellFailAt > 20_000L)) {
             val fresh = shellBatch()
             if (fresh.isNotEmpty()) shellCache = fresh
             else lastShellFailAt = nowEl

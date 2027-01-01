@@ -70,6 +70,7 @@ import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.core.AuroraStartup
 import me.weishu.kernelsu.ui.component.aurora.AuroraNavArch
+import me.weishu.kernelsu.ui.component.aurora.AuroraPowerArch
 import me.weishu.kernelsu.ui.component.aurora.AuroraPageBackdrop
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
@@ -540,7 +541,8 @@ fun MainScreen(
                     state = mainPagerState.pagerState,
                     // 4 页常驻会让每页的背景层/模糊副本/列表同时处于组合中，
                     // 滚动与切页争抢主线程；保留前后各 1 页预组合即可顺滑切换。
-                    beyondViewportPageCount = if (contentReady) 1 else 0,
+                    // v65：预组合页数由电源态决定，息屏/后台为 0，省掉一整页组合与绘制
+                    beyondViewportPageCount = if (contentReady) AuroraPowerArch.beyondPageCount() else 0,
                     overscrollEffect = null,
                     userScrollEnabled = userScrollEnabled && !interceptPagerGestures && !AuroraUiStyle.isNewFrame,
                     pageNestedScrollConnection = if (interceptPagerGestures) {

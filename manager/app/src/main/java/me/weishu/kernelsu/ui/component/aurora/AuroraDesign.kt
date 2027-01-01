@@ -107,7 +107,7 @@ object AuroraHubSpec {
         appendLine("设计令牌：卡片 ${AuroraTokens.Card} / 面板 ${AuroraTokens.Panel} / 标签 ${AuroraTokens.Chip} / 间距 ${AuroraTokens.Gap}")
         appendLine("渲染：状态行 + 横滑标签 + 单页挂载；选择态按标签而非下标，能力切换不串页")
         appendLine("页面：" + visible.joinToString(" / ") { it.label })
-        appendLine("架构：AuroraRuntime 十三层容器 / AuroraCoreV2 管线内核 / AuroraUiScheme 双风格双架构 / AuroraPerfScheduler 双轨调度 / AuroraRenderPolicy 系统 UI 架构 / AuroraFrameArch 流畅度架构 / AuroraKernelArch 内核层 / AuroraHubSpec 声明式注册表")
+        appendLine("架构：AuroraRuntime 十四层容器 / AuroraCoreV2 管线内核 / AuroraUiScheme 双风格双架构 / AuroraPerfScheduler 双轨调度 / AuroraRenderPolicy 系统 UI 架构 / AuroraFrameArch 流畅度架构 / AuroraKernelArch 内核层 / AuroraHubSpec 声明式注册表")
         appendLine("文字：统一跟随 AuroraTextPrefs.fg() / fs() / sub()，自定义颜色字号强度不失效")
     }
 }
@@ -202,7 +202,7 @@ private fun AuroraSectionChip(
 }
 
 /**
- * 「设计」页 · v64：运行时 / UI 架构 / 流畅度 / 调度 / 风格 / 观测 六分页，
+ * 「设计」页 · v65：运行时 / UI 架构 / 流畅度 / 调度 / 风格 / 观测 六分页，
  * 把全部架构层做成可见、可复制的自检卡；只读，不执行任何写动作。
  */
 @Composable
@@ -238,7 +238,7 @@ fun AuroraArchitectureCard() {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "系统架构 · v64",
+                    text = "系统架构 · v65",
                     fontSize = AuroraTextPrefs.fs(style.titleFs),
                     fontWeight = FontWeight.Bold,
                     color = fg,
@@ -261,7 +261,7 @@ fun AuroraArchitectureCard() {
 
             when (panel) {
                 0 -> {
-                    AuroraArchLine("容器", "AuroraRuntime 十三层容器 / AuroraCoreV2 五阶段管线内核")
+                    AuroraArchLine("容器", "AuroraRuntime 十四层容器 / AuroraCoreV2 五阶段管线内核")
                     AuroraRuntime.LAYERS.forEach { (name, desc) -> AuroraArchLine(name, desc) }
                     AuroraArchLine("门控", AuroraRuntime.Gate.reason(capability))
                 }
@@ -300,6 +300,7 @@ fun AuroraArchitectureCard() {
                     AuroraArchLine("管线", AuroraRuntime.Pipeline.state(capability))
                     AuroraArchLine("调度契约", AuroraSchedulerV2.resolve(AuroraSchedulerV2.Track.values()[if (capability.root) 0 else 1]).summary)
                     AuroraArchLine("导航栏", AuroraNavArch.forRoot(capability.root).summary)
+                    AuroraArchLine("电源态", AuroraPowerArch.stateLine())
                     AuroraArchLine("新框架", "AuroraV2Header + ${AuroraCoreV2.assemble(AuroraCoreV2.sense(AuroraRootState.state.value, capability.adbSecure)).sections.size} 个 AuroraV2Deck 分区")
                     AuroraArchLine("明度", "跟随系统深色/浅色主题，四套配色保证文字可读")
                 }
@@ -343,6 +344,9 @@ fun AuroraArchitectureCard() {
                 }
                 AuroraArchAction("复制导航栏架构", style) {
                     copyOut("双轨导航栏架构", AuroraNavArch.report(capability.root))
+                }
+                AuroraArchAction("复制耗电架构", style) {
+                    copyOut("底层耗电架构", AuroraPowerArch.report())
                 }
                 AuroraArchAction("复制完整诊断", style) {
                     scope.launch {

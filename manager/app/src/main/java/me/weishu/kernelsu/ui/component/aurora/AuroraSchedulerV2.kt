@@ -1,5 +1,7 @@
 package me.weishu.kernelsu.ui.component.aurora
 
+import me.weishu.kernelsu.Natives
+
 /**
  * v62 新性能调度架构：root 权限与无 root 权限各有一条独立轨道，
  * 轨道决定通道 / 并发 / 预算 / 基准间隔 / 是否可写，档位只在该轨道内缩放。
@@ -74,11 +76,17 @@ object AuroraSchedulerV2 {
 
     /**
      * 真实接入点：AuroraDeviceMonitor 的 while(isActive) 采样循环用这个值 delay。
-     * 用 AuroraRootState 的当前值判定轨道，避免给监控卡加 Context 依赖。
+     * 能力源统一为 Natives（与导航栏策略一致），再叠加 v65 电源态倍率：
+     * 息屏 / 后台时采样间隔翻 4 倍，是底层耗电架构的主要收益点。
      */
     fun intervalFor(): Long {
-        val cap = AuroraRootState.state.value
-        val track = if (cap.root) Track.ROOT else Track.READ_ONLY
+        val track = if (Natives.isFullFeatured()) Track.ROOT else Track.READ_ONLY
+        return AuroraPowerArch.intervalMillis(resolve(track).intervalMs)
+    }
+
+    /** 不含电源倍率的轨道基准，仅用于诊断报告对比。 */
+    fun trackBaseInterval(): Long {
+        val track = if (Natives.isFullFeatured()) Track.ROOT else Track.READ_ONLY
         return resolve(track).intervalMs
     }
 
@@ -108,6 +116,7 @@ object AuroraSchedulerV2 {
         appendLine("-- 真实接入 --")
         appendLine("  AuroraDeviceMonitor.acquire() → intervalFor() → delay(interval)")
         appendLine("  AuroraV2Header / Blueprint / 完整诊断 → resolve() 的 Directive")
+        appendLine("  电源态：intervalFor() = 轨道基准 ${trackBaseInterval()}ms × ${AuroraPowerArch.current().intervalScale} → ${intervalFor()}ms")
         appendLine("  AuroraHardwareMonitorCard → intervalLabel()（与 delay 同源，口径不再矛盾）")
         if (track != null) appendLine("本机轨道：${resolve(track).summary}")
         appendLine("说明：间隔与预算为调度契约，不是真机帧率测量；未做长时间续航验证")

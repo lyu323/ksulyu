@@ -1542,3 +1542,15 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - 四个导航栏组件统一收敛 badgeState；`AuroraCoreV2.Blueprint` 带 nav 策略，
   首页页头、完整诊断、设计页、Runtime 十三层报告全部接入
 - 新增 `BUGFIX_v64.md`
+
+## v3.3.2-aurora.65 — 首屏密度 / 懒装配 / 底层耗电架构
+
+- 新增 `AuroraPowerArch.kt`：四态电源契约，真实接入采样 delay、挂件推送、
+  重探测、pager 预组合与页头/诊断报告
+- `HomeMiuix` 改每分区独立 `items(key=slot)`，修「单 item 全量组合导致 LazyColumn 失效」
+- 页头默认两行可展开；Deck 头部 hint 并入单行；间距 16→12 / 10→8 / 8→6dp
+- 修 `statusLine` 整串去重无效导致 root 态「内核态」重复，改按语义段 distinct
+- `AuroraSchedulerV2.intervalFor()` 叠加电源倍率、能力源统一 Natives；
+  `MainActivity` 预组合页数改电源态门控
+- `AuroraRuntime` 扩到十四层；设计页升级「系统架构 · v65」
+- 新增 `BUGFIX_v65.md`

@@ -339,3 +339,24 @@ Blueprint.nav → 页头状态行 / 完整诊断 / 设计页（十三层报告�
 - 关键区分：`isFullFeatured` 只决定**能否读内核数据与显示角标**，
   不再决定**有没有导航栏**。
 - 只读轨道角标关闭、跳过昂贵加载是性能策略；内核态可用后同套页面自动恢复。
+
+## v65 密度与电源态架构
+
+```
+首页渲染    LazyColumn
+            ├ item(header) 页头（默认 2 行，可展开）
+            ├ items(sections, key=slot) 每分区独立组合 / 回收
+            └ item(footer) 底部留白
+──────────────────────────────────────────────
+电源态      系统信号 → AuroraPowerArch.Mode
+            ├ intervalMillis() → 调度 delay（×1 / ×1.5 / ×4）
+            ├ allowWidgetPush() → 挂件推送
+            ├ allowHeavyProbe() → shellBatch / thermalZones 重扫
+            └ beyondPageCount() → beyondViewportPageCount
+──────────────────────────────────────────────
+兼容容器    AuroraRuntime 十四层（含电源层 / 导航层 / 管线层）
+```
+
+- 关键区分：`isFullFeatured` 决定轨道，`PowerArch.Mode` 决定降频，
+  两者相乘才是真实采样间隔。
+- 页头与监控角标都读最终间隔，口径不打架。
