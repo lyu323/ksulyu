@@ -5,6 +5,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,8 +33,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
@@ -45,6 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.weishu.kernelsu.KernelVersion
 import me.weishu.kernelsu.Natives
+import me.weishu.kernelsu.ui.component.aurora.AuroraGlassCard
+import me.weishu.kernelsu.ui.component.aurora.AuroraNoteText
+import me.weishu.kernelsu.ui.viewmodel.AuroraUpdateViewModel
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
 import me.weishu.kernelsu.ui.component.aurora.AuroraCoreV2
 import me.weishu.kernelsu.ui.viewmodel.AuroraMainViewModel
@@ -130,6 +137,7 @@ fun HomePagerMiuix(
     // v68 MVVM：View 只观察状态并提交主题/偏好参数，蓝图装配与分区分配在 ViewModel 的 IO 线程
     val archViewModel = viewModel<AuroraMainViewModel>()
     val arch by archViewModel.uiState.collectAsStateWithLifecycle()
+    val updateViewModel = viewModel<AuroraUpdateViewModel>()
     val context = LocalContext.current
     val adbGranted = AuroraWirelessAdb.secureSettingsGranted(context)
     val dark = isInDarkTheme()
@@ -175,6 +183,14 @@ fun HomePagerMiuix(
                         AuroraSectionBody(sec.slot, state, actions, monitorActive)
                     }
                 }
+                // v69：画圈的两张卡（快捷功能 / 设备与安全信息）固定放主页
+                if (arch.pinnedCards.isNotEmpty()) {
+                    item(key = "home-pinned") {
+                        Column(verticalArrangement = Arrangement.spacedBy(AuroraShellV2.GAP)) {
+                            AuroraPinnedCards(arch.pinnedCards, state, actions)
+                        }
+                    }
+                }
                 item(key = "aurora-footer") {
                     Spacer(
                         Modifier.height(
@@ -198,13 +214,14 @@ fun AuroraSectionBody(
     state: HomeUiState,
     actions: HomeActions,
     monitorActive: Boolean,
+    skipPinned: Set<String> = emptySet(),
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AuroraShellV2.GAP)) {
                         when (slot) {
                                 "authorize" -> AuroraShizukuCard()
                                 "hardware" -> {
                                     if (state.checkUpdateEnabled) {
-                                        UpdateCard(state = state, actions = actions)
+                                        UpdateCard(state = state, updateViewModel = updateViewModel)
                                     }
                                     if (state.showManagerPrBuildWarning) {
                                         WarningCard(stringResource(id = R.string.home_pr_build_warning), level = WarningLevel.Notice)
@@ -245,10 +262,10 @@ fun AuroraSectionBody(
                                 }
                                 "status" -> {
                                     AuroraStatusCard(state = state, actions = actions)
-                                    AuroraQuickActionsCard(actions = actions)
+                                    if ("quickActions" !in skipPinned) AuroraQuickActionsCard(actions = actions)
                                 }
                                 "extras" -> {
-                                    AuroraInfoCard(state = state)
+                                    if ("deviceInfo" !in skipPinned) AuroraInfoCard(state = state)
                                     AuroraRepoCard(state = state, actions = actions)
                                     AuroraSignatureCard(state = state, actions = actions)
                                     AuroraExtrasCard(actions = actions)
@@ -266,34 +283,111 @@ fun AuroraSectionBody(
 @Composable
 private fun UpdateCard(
     state: HomeUiState,
-    actions: HomeActions,
+    updateViewModel: AuroraUpdateViewModel,
 ) {
     val newVersion = state.latestVersionInfo
-    val title = stringResource(id = R.string.module_changelog)
-    val updateText = stringResource(id = R.string.module_update)
-    val updateDialog = rememberConfirmDialog(onConfirm = { actions.onOpenUrl(newVersion.downloadUrl) })
-
+    val up by updateViewModel.uiState.collectAsStateWithLifecycle()
+    // v69：再核一次本地版本与下载地址，避免覆盖安装后残留缓存继续误报
+    val reallyNew = state.hasUpdate &&
+        newVersion.versionCode > state.currentManagerVersionCode &&
+        newVersion.downloadUrl.isNotBlank()
     AnimatedVisibility(
-        visible = state.hasUpdate,
+        visible = reallyNew,
         enter = fadeIn() + expandVertically(),
         exit = shrinkVertically() + fadeOut()
     ) {
-        WarningCard(
-            message = stringResource(id = R.string.new_version_available, newVersion.versionCode),
-            level = WarningLevel.Notice,
-            onClick = {
-                if (newVersion.changelog.isEmpty()) {
-                    actions.onOpenUrl(newVersion.downloadUrl)
-                } else {
-                    updateDialog.showConfirm(
-                        title = title,
-                        content = newVersion.changelog,
-                        markdown = true,
-                        confirm = updateText
-                    )
+        AuroraGlassCard(contentPadding = 10.dp) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Text(
+                    text = "发现新版本：${newVersion.versionCode}",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                when (up.phase) {
+                    AuroraUpdateViewModel.Phase.DOWNLOADING -> {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "内置下载中 ${up.progress}%",
+                            fontSize = 11.sp,
+                            color = Color(0xFF168C7E),
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF168C7E).copy(alpha = 0.16f))
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth((up.progress / 100f).coerceIn(0.01f, 1f))
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xFF168C7E))
+                            )
+                        }
+                    }
+                    AuroraUpdateViewModel.Phase.READY -> AuroraNoteText("下载完成，点「安装」拉起系统安装器")
+                    AuroraUpdateViewModel.Phase.FAILED -> AuroraNoteText(up.message)
+                    AuroraUpdateViewModel.Phase.IDLE -> Unit
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AuroraUpdateButton(
+                        text = if (up.phase == AuroraUpdateViewModel.Phase.READY) "安装"
+                            else if (up.phase == AuroraUpdateViewModel.Phase.DOWNLOADING) "下载中…" else "内置下载安装",
+                        modifier = Modifier.weight(1f),
+                        enabled = up.phase != AuroraUpdateViewModel.Phase.DOWNLOADING,
+                    ) {
+                        if (up.phase == AuroraUpdateViewModel.Phase.READY) updateViewModel.installCached()
+                        else updateViewModel.downloadAndInstall(newVersion.downloadUrl, newVersion.downloadUrl)
+                    }
+                    AuroraUpdateButton(
+                        text = "浏览器跳转安装",
+                        modifier = Modifier.weight(1f),
+                    ) { updateViewModel.openInBrowser(newVersion.downloadUrl) }
+                }
+                if (newVersion.changelog.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    AuroraNoteText(newVersion.changelog)
                 }
             }
-        )
+        }
+    }
+}
+
+@Composable
+private fun AuroraUpdateButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF168C7E).copy(alpha = if (enabled) 0.15f else 0.07f))
+            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/** v69：主页固定卡（由 AuroraNavArch 自动分配，不新增标题、不减少功能）。 */
+@Composable
+private fun AuroraPinnedCards(
+    pinned: List<String>,
+    state: HomeUiState,
+    actions: HomeActions,
+) {
+    pinned.forEach { card ->
+        when (card) {
+            "quickActions" -> AuroraQuickActionsCard(actions = actions)
+            "deviceInfo" -> AuroraInfoCard(state = state)
+        }
     }
 }
 

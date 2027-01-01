@@ -583,6 +583,13 @@ fun AuroraStaticBackdrop(modifier: Modifier = Modifier, phase: Float = 0.34f) {
             drawAurora(p, if (dark) 0.55f else 0.66f, dark, phase)
         }
         val currentBitmap = bitmap
+        // v69：壁纸解码完成后在 IO 采样一次亮度 / 主色，全 App 界面读同一份适配结论
+        androidx.compose.runtime.LaunchedEffect(currentBitmap, style) {
+            AuroraWallpaperAdapt.sample(
+                bitmap = currentBitmap,
+                hasCustom = style == AuroraBackgroundPrefs.STYLE_IMAGE && uri.isNotBlank(),
+            )
+        }
         if (style == AuroraBackgroundPrefs.STYLE_IMAGE && currentBitmap != null) {
             val blurDp = AuroraBackgroundPrefs.frostBlurDp()
             if (blurDp > 0f) {

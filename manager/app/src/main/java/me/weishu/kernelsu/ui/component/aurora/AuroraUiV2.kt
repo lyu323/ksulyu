@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -156,7 +157,10 @@ fun AuroraV2Backdrop(modifier: Modifier = Modifier) {
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
     val s = AuroraUiV2.forRoot(cap.root, isInDarkTheme())
     val dark = isInDarkTheme()
+    // v69：观察背景适配结论，换壁纸后根底 scrim 立即跟随
+    val adapt by AuroraWallpaperAdapt.state.collectAsStateWithLifecycle()
     val scrim = AuroraWallpaperArch.scrimAlpha(dark, AuroraBackgroundPrefs.backdrop)
+    val scrimTint = AuroraWallpaperAdapt.blendTint(s.base)
     Box(modifier = modifier.fillMaxSize()) {
         // v66：根层唯一壁纸源。App Profile 等二级页走 AuroraPageBackdrop 用的
         // 是同一份 AuroraBackgroundPrefs / AuroraImageCache，两页观感一致。
@@ -170,9 +174,9 @@ fun AuroraV2Backdrop(modifier: Modifier = Modifier) {
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            s.baseTop.copy(alpha = scrim),
-                            s.base.copy(alpha = scrim * 0.92f),
-                            s.baseBottom.copy(alpha = scrim),
+                            scrimTint.copy(alpha = scrim * (0.9f + adapt.luminance * 0.2f)),
+                            scrimTint.copy(alpha = scrim * 0.92f),
+                            scrimTint.copy(alpha = scrim),
                         )
                     )
                 )
@@ -234,17 +238,25 @@ fun AuroraV2Surface(
 ) {
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
     val s = AuroraUiV2.forRoot(cap.root, isInDarkTheme())
-    // v66：卡片半透明让自定义壁纸透出；描边与左竖条仍保证结构感
+    // v69：卡片色混入壁纸主色、通透度按背景亮度自适应；描边与左竖条保留
+    val adapt by AuroraWallpaperAdapt.state.collectAsStateWithLifecycle()
     val alpha = AuroraWallpaperArch.cardAlpha(isInDarkTheme(), AuroraBackgroundPrefs.backdrop)
+    val cardTop = AuroraWallpaperAdapt.blendTint(s.cardTop)
+    val cardBottom = AuroraWallpaperAdapt.blendTint(s.cardBottom)
     var base = modifier
         .fillMaxWidth()
         .background(
-            Brush.verticalGradient(listOf(s.cardTop.copy(alpha = alpha), s.cardBottom.copy(alpha = alpha * 0.94f))),
+            Brush.verticalGradient(listOf(cardTop.copy(alpha = alpha), cardBottom.copy(alpha = alpha * 0.94f))),
             shape,
         )
         .border(1.dp, s.rim, shape)
     if (onClick != null) base = base.clickable(role = Role.Button, onClick = onClick)
     Box(modifier = base) {
+        // 极淡文字护底：深壁纸压一点白、浅壁纸压一点深，保证文字对比又不挡壁纸
+        val lift = if (adapt.darkBg) Color.White.copy(alpha = 0.10f)
+            else if (adapt.lightBg) Color(0xFF0B1420).copy(alpha = 0.045f)
+            else Color.Transparent
+        if (lift.alpha > 0f) Box(Modifier.matchParentSize().background(lift, shape))
         Row(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier

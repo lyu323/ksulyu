@@ -78,6 +78,7 @@ import me.weishu.kernelsu.ui.component.aurora.ClassicMainFrame
 import me.weishu.kernelsu.ui.component.aurora.GlassMainFrame
 import me.weishu.kernelsu.ui.component.aurora.CinemaMainFrame
 import me.weishu.kernelsu.ui.component.aurora.CompactMainFrame
+import me.weishu.kernelsu.ui.component.aurora.auroraLiquidGlassColor
 import me.weishu.kernelsu.ui.component.aurora.auroraLiquidGlassTint
 import me.weishu.kernelsu.ui.component.aurora.AuroraStaticBackdrop
 import me.weishu.kernelsu.ui.component.aurora.NativeMainFrame
@@ -268,11 +269,9 @@ class MainActivity : ComponentActivity() {
                                 Modifier
                                     .fillMaxSize()
                                     .background(
-                                        // 本页 AuroraPageBackdrop 自带实色底/自定义图片，
-                                        // 已完全挡住下层文字；这层只需保证本页文字可读。
-                                        auroraLiquidGlassTint(darkMode).copy(
-                                            alpha = if (darkMode) 0.42f else 0.48f
-                                        )
+                                        // v69：二级页背板也走背景自适应玻璃色，
+                                        // 不再用固定明度盖住自定义壁纸。
+                                        auroraLiquidGlassColor()
                                     )
                             )
                             page()

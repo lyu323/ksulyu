@@ -36,6 +36,8 @@ class AuroraMainViewModel : ViewModel() {
         /** 自动分配结果：哪些分区属于主页、哪些属于功能页。 */
         val homeSlots: List<String>,
         val featureSlots: List<String>,
+        /** 由导航策略自动分配、固定挂到主页的卡片。 */
+        val pinnedCards: List<String>,
         val diagnostics: String = "",
         val wallpaperState: String = "",
         val powerState: String = "",
@@ -56,6 +58,7 @@ class AuroraMainViewModel : ViewModel() {
             blueprint = blueprint,
             homeSlots = blueprint.nav.homeSlots(slots),
             featureSlots = blueprint.nav.featureSlots(slots),
+            pinnedCards = blueprint.nav.pinnedHomeCards(),
             wallpaperState = AuroraWallpaperArch.stateLine(dark),
             powerState = AuroraPowerArch.stateLine(),
             bootState = AuroraBootArch.stateLine(),
@@ -66,8 +69,22 @@ class AuroraMainViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(buildState(dark = true, compact = false, adbSecure = false))
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
+    /** 最近一次 View 提交的参数，能力变化时用它重算，不需要 UI 再调一次。 */
+    private var lastParams: Triple<Boolean, Boolean, Boolean> = Triple(true, false, false)
+
+    init {
+        viewModelScope.launch {
+            AuroraRootState.state.collect {
+                val (dark, compact, adb) = lastParams
+                val next = withContext(Dispatchers.IO) { buildState(dark, compact, adb) }
+                _uiState.update { cur -> next.copy(diagnostics = cur.diagnostics) }
+            }
+        }
+    }
+
     /** View 只提交参数，状态计算与报告生成都在 ViewModel / IO 线程。 */
     fun refresh(dark: Boolean, compact: Boolean, adbSecure: Boolean) {
+        lastParams = Triple(dark, compact, adbSecure)
         viewModelScope.launch {
             val next = withContext(Dispatchers.IO) { buildState(dark, compact, adbSecure) }
             _uiState.update { current -> next.copy(diagnostics = current.diagnostics) }

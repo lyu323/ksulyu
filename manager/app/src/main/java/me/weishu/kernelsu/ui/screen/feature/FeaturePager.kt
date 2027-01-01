@@ -42,6 +42,7 @@ import me.weishu.kernelsu.ui.component.dialog.rememberLoadingDialog
 import me.weishu.kernelsu.ui.navigation3.Navigator
 import me.weishu.kernelsu.ui.navigation3.Route
 import me.weishu.kernelsu.ui.screen.home.AuroraSectionBody
+import me.weishu.kernelsu.ui.component.aurora.AuroraNoteText
 import me.weishu.kernelsu.ui.screen.home.HomeActions
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
 import me.weishu.kernelsu.ui.viewmodel.AuroraMainViewModel
@@ -110,7 +111,7 @@ fun FeaturePager(
             }
             items(sections, key = { it.slot }) { sec ->
                 AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
-                    AuroraSectionBody(sec.slot, homeState, actions, false)
+                    AuroraSectionBody(sec.slot, homeState, actions, false, arch.pinnedCards.toSet())
                 }
             }
             item(key = "feature-footer") {
@@ -135,10 +136,8 @@ private fun FeatureHeader(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(text = title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = s.ink)
-        Text(
-            text = "自动分配 · ${arch.featureSlots.size} 个分区 · ${arch.policy.track.label}",
-            fontSize = 11.sp,
-            color = s.subInk,
+        AuroraNoteText(
+            text = "自动分配 · ${arch.featureSlots.size} 个分区 · ${arch.policy.track.label} · 固定卡已移至主页",
         )
         Text(
             text = "分区 ${arch.blueprint.sections.filter { it.slot in arch.featureSlots }.joinToString("  ") { it.id }}",

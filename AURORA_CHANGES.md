@@ -1588,3 +1588,14 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
   `AuroraSectionBody` 共享装配；首页与功能页改为纯 View
 - 新增 `strings_aurora_nav.xml`、架构报告链对齐 v68
 - 新增 `BUGFIX_v68.md`
+
+## v3.3.2-aurora.69 — 更新双通道 / 背景自适应 / 主页固定卡 / 密度
+
+- 新增 `AuroraUpdateViewModel`：内置下载（进度 / 失败 / 重试）+ FileProvider 系统安装器，
+  保留浏览器跳转安装；修覆盖安装后的更新误报
+- 新增 `AuroraWallpaperAdapt`：壁纸亮度/主色采样，全 App 卡片、根底、玻璃 tint、
+  文字色与二级页背板自动贴合自定义背景
+- 新增 `AuroraDensity` / `AuroraNoteText`：只收长说明文字，不收功能入口
+- `AuroraNavArch.PINNED_HOME_CARDS` 把「快捷功能」「设备与安全信息」自动放主页
+- `AuroraMainViewModel` 跟随能力变化自动重算；Manifest 加 REQUEST_INSTALL_PACKAGES
+- 新增 `BUGFIX_v69.md`

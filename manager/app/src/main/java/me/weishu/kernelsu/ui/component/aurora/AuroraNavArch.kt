@@ -51,6 +51,9 @@ object AuroraNavArch {
     /** 属于「主页」的分区：其余一律自动归到功能页。 */
     private val HOME_SLOTS = setOf("authorize", "hardware")
 
+    /** v69：用户指定放主页的两张卡，由架构自动从原分区摘出并挂到主页。 */
+    private val PINNED_HOME_CARDS = listOf("quickActions", "deviceInfo")
+
     data class Policy(
         val track: Track,
         val destinations: List<Destination>,
@@ -71,6 +74,9 @@ object AuroraNavArch {
 
         fun featureSlots(all: List<String>): List<String> =
             if (!hasFeature) emptyList() else all.filter { it !in HOME_SLOTS }
+
+        /** 主页固定卡：只有存在功能页时才需要搬，root 态保持原分区不变。 */
+        fun pinnedHomeCards(): List<String> = if (hasFeature) PINNED_HOME_CARDS else emptyList()
 
         fun pageAt(position: Int): Int = destinations.getOrElse(position) { Destination.HOME }.pageIndex
         fun positionOf(page: Int): Int = destinations.indexOfFirst { it.pageIndex == page }.coerceAtLeast(0)
@@ -98,11 +104,6 @@ object AuroraNavArch {
     fun current(): Policy = forRoot(Natives.isFullFeatured())
     fun allowHeavyPageLoads(): Boolean = current().heavyPageLoads
 
-    /** 兼容 v67 调用点：统一转发到当前策略。 */
-    fun visiblePages(): List<Int> = current().pages
-    fun pageAt(position: Int): Int = current().pageAt(position)
-    fun positionOf(page: Int): Int = current().positionOf(page)
-
     fun report(root: Boolean? = null): String = buildString {
         appendLine("===== 双轨导航与目的地分配（v68）=====")
         Track.values().forEach {
@@ -114,6 +115,7 @@ object AuroraNavArch {
             appendLine("  ${it.name} → page ${it.pageIndex} · badge=${it.badgeIndex} · ${it.note}")
         }
         appendLine("自动分配：HOME_SLOTS=$HOME_SLOTS 留在主页，其余归 FEATURE；无 FEATURE 时首页拿全部")
+        appendLine("主页固定卡：PINNED_HOME_CARDS=$PINNED_HOME_CARDS（从 status / extras 摘出，功能不丢）")
         appendLine("-- 接入 --")
         appendLine("  四个导航栏组件 → destinations（标签 / 图标 / 角标 / pageIndex）")
         appendLine("  MainActivity pager → destinationForPage() 决定渲染 FeaturePager 还是 SuperUserPager")

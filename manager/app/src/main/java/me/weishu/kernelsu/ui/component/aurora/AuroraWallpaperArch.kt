@@ -22,16 +22,12 @@ object AuroraWallpaperArch {
      * scrim 不透明度：按深浅主题与用户 backdrop 档位计算。
      * 太高会盖掉自定义图，太低会让文字看不清 —— 这是两页观感矛盾的核心参数。
      */
-    fun scrimAlpha(dark: Boolean, backdrop: Int): Float {
-        val base = if (dark) 0.46f else 0.34f
-        return (base + when (backdrop) { 0 -> -0.08f; 2 -> 0.08f; else -> 0f }).coerceIn(0.22f, 0.62f)
-    }
+    fun scrimAlpha(dark: Boolean, backdrop: Int): Float =
+        AuroraWallpaperAdapt.scrimAlpha(dark, backdrop)
 
     /** 卡片壳不透明度：保留实色描边与左竖条，但让壁纸从卡面透出来。 */
-    fun cardAlpha(dark: Boolean, backdrop: Int): Float {
-        val base = if (dark) 0.80f else 0.74f
-        return (base - when (backdrop) { 0 -> 0.06f; 2 -> -0.06f; else -> 0f }).coerceIn(0.58f, 0.90f)
-    }
+    fun cardAlpha(dark: Boolean, backdrop: Int): Float =
+        AuroraWallpaperAdapt.cardAlpha(dark, backdrop)
 
     /** 是否启用了自定义背景图（与 AuroraStaticBackdrop 读取的偏好同源）。 */
     fun hasCustom(): Boolean =
@@ -47,6 +43,7 @@ object AuroraWallpaperArch {
         append(" · scrim ${"%.2f".format(scrimAlpha(dark, b))}")
         append(" · 卡片 ${"%.2f".format(cardAlpha(dark, b))}")
         append(" · 根层唯一绘制")
+        append(" · ${AuroraWallpaperAdapt.stateLine()}")
     }
 
     fun report(dark: Boolean = true): String = buildString {
@@ -56,7 +53,8 @@ object AuroraWallpaperArch {
         appendLine("  $SINGLE_SOURCE")
         appendLine("  AuroraFrostVeil(wallpaperLayer=false) 首页不再叠第二份模糊壁纸")
         appendLine("  AuroraV2Surface 卡片 alpha 由 cardAlpha() 给出，描边 / 左竖条保留")
-        appendLine("  scrim 按深浅主题与 backdrop 档位计算，避免深底深字 / 浅底浅字")
+        appendLine("  v69：scrim / 卡片 / tint / ink 由 AuroraWallpaperAdapt 按壁纸亮度与主色自适应")
+        append(AuroraWallpaperAdapt.report())
         appendLine("  AuroraImageCache 复用解码结果，壁纸不重复 IO")
         appendLine("当前：${stateLine(dark)}")
         appendLine("说明：scrim / 卡片 alpha 为渲染参数，真机观感仍需用户确认")

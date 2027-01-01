@@ -44,8 +44,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
  */
 @Composable
 fun AuroraBackdrop(modifier: Modifier = Modifier) {
-    // v61 全新视觉层：整页不透明实底，直接覆盖根层壁纸 / 自定义背景。
-    // 之前 isNewFrame 分支只画一层薄雾，壁纸一直透到首页，换风格也看不出来。
+    // v66：AuroraV2Backdrop 自身已是「根层唯一壁纸源 + 半透明 scrim」，
+    // 首页与 App Profile 共用同一份自定义背景图，不再用不透明实底盖掉。
     if (AuroraUiV2.ENABLED) {
         AuroraV2Backdrop(modifier)
         return
@@ -296,11 +296,15 @@ fun AuroraSectionTitle(
  * 液态玻璃色调（不透明基准色）：按「玻璃效果主题」返回带折射感的实色。
  * 供 Material surfaceContainer 系列与框架外壳染色，避免整片纯白。
  */
-fun auroraLiquidGlassTint(dark: Boolean = false): Color = when (AuroraBackgroundPrefs.glassEffect) {
-    1 -> if (dark) Color(0xFF202B36) else Color(0xFFE7F0F6)     // 柔雾磨砂
-    2 -> if (dark) Color(0xFF15353C) else Color(0xFFDDF2F0)     // 液态流光
-    3 -> if (dark) Color(0xFF242244) else Color(0xFFE9E6FA)     // 棱镜彩玻
-    else -> if (dark) Color(0xFF1B2834) else Color(0xFFE9F4FA)  // 通透水晶
+fun auroraLiquidGlassTint(dark: Boolean = false): Color {
+    val base = when (AuroraBackgroundPrefs.glassEffect) {
+        1 -> if (dark) Color(0xFF202B36) else Color(0xFFE7F0F6)     // 柔雾磨砂
+        2 -> if (dark) Color(0xFF15353C) else Color(0xFFDDF2F0)     // 液态流光
+        3 -> if (dark) Color(0xFF242244) else Color(0xFFE9E6FA)     // 棱镜彩玻
+        else -> if (dark) Color(0xFF1B2834) else Color(0xFFE9F4FA)  // 通透水晶
+    }
+    // v69：自定义壁纸下把背景主色混入玻璃，所有玻璃卡/页面自动贴合背景
+    return AuroraWallpaperAdapt.blendTint(base)
 }
 
 /** 液态玻璃半透明色：跟随玻璃效果主题 + 壁纸可见度。 */

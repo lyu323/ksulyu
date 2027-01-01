@@ -299,10 +299,12 @@ fun AuroraWirelessAdbCard() {
                     (if (granted) " · 已获 adb 授权" else " · 未获 adb 授权"),
                 fontSize = 10.sp, color = if (granted) auroraAccentInk() else auroraAmberInk(),
             )
-            Text(
+            // v69 文字密度：长说明默认只留首句，点「展开」看全文；功能按钮不收
+            AuroraNoteText(
                 text = "调试端口由 getprop service.adb.tls.port 经 root / Shizuku / 本地 sh 读取；" +
                     "这是 adb connect 端口，配对端口只在系统弹窗里临时生成。",
-                fontSize = 10.sp, color = fg.copy(alpha = 0.58f),
+                fontSize = 10f,
+                color = fg.copy(alpha = 0.72f),
             )
             if (stamp > 0 && result.isNotBlank()) {
                 Text(text = result, fontSize = 10.sp, color = auroraAccentInk())
@@ -338,10 +340,11 @@ fun AuroraWirelessAdbCard() {
                 }
                 WChip("配对入口", false) { AuroraShizuku.openAdbWifiPage(context) }
             }
-            Text(
+            AuroraNoteText(
                 text = "配对码由 Android 系统『使用配对码配对设备』弹窗生成，普通应用不能自己生成、" +
                     "不能替你输入，也不会凭空出现在通知栏；本助手只把状态、端口与操作放进通知栏。",
-                fontSize = 10.sp, color = auroraAmberInk(),
+                fontSize = 10f,
+                color = auroraAmberInk(),
             )
             if (expanded) {
                 for (s in listOf(

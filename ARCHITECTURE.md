@@ -397,3 +397,18 @@ Destination HOME / FEATURE / SUPERUSER / MODULE / SETTINGS
             pageIndex · labelRes · 图标索引 · badgeIndex
             → 四个导航栏组件 · pager 分派 · 分区归属
 ```
+
+## v69 背景适配与更新安装（MVVM 补完）
+
+```
+Model       AuroraWallpaperAdapt (StateFlow<Adaptation> 亮度/主色)
+            ← AuroraStaticBackdrop 解码后 IO 采样一次
+ViewModel   AuroraUpdateViewModel : StateFlow<下载进度/阶段>
+            AuroraMainViewModel   : 能力变化自动重算 Blueprint
+View        AuroraV2Backdrop / AuroraV2Surface / auroraLiquidGlassTint /
+            opaquePage / AuroraNoteText  ← 读同一份适配结论
+──────────────────────────────────────────────
+更新       内置下载安装 : OkHttp(IO) → cache/updates → FileProvider → 系统安装器
+           浏览器安装   : ACTION_VIEW(downloadUrl)
+分配       PINNED_HOME_CARDS → 主页固定卡；其余分区按 v68 规则
+```
