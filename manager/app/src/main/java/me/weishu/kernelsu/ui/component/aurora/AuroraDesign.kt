@@ -107,7 +107,7 @@ object AuroraHubSpec {
         appendLine("设计令牌：卡片 ${AuroraTokens.Card} / 面板 ${AuroraTokens.Panel} / 标签 ${AuroraTokens.Chip} / 间距 ${AuroraTokens.Gap}")
         appendLine("渲染：状态行 + 横滑标签 + 单页挂载；选择态按标签而非下标，能力切换不串页")
         appendLine("页面：" + visible.joinToString(" / ") { it.label })
-        appendLine("架构：AuroraRuntime 十层运行时 / AuroraUiScheme 双风格双架构 / AuroraPerfScheduler 双轨调度 / AuroraRenderPolicy 系统 UI 架构 / AuroraFrameArch 流畅度架构 / AuroraKernelArch 内核层 / AuroraHubSpec 声明式注册表")
+        appendLine("架构：AuroraRuntime 十一层运行时 / AuroraUiScheme 双风格双架构 / AuroraPerfScheduler 双轨调度 / AuroraRenderPolicy 系统 UI 架构 / AuroraFrameArch 流畅度架构 / AuroraKernelArch 内核层 / AuroraHubSpec 声明式注册表")
         appendLine("文字：统一跟随 AuroraTextPrefs.fg() / fs() / sub()，自定义颜色字号强度不失效")
     }
 }
@@ -202,7 +202,7 @@ private fun AuroraSectionChip(
 }
 
 /**
- * 「设计」页 · v60：运行时 / UI 架构 / 流畅度 / 调度 / 风格 / 观测 六分页，
+ * 「设计」页 · v61：运行时 / UI 架构 / 流畅度 / 调度 / 风格 / 观测 六分页，
  * 把全部架构层做成可见、可复制的自检卡；只读，不执行任何写动作。
  */
 @Composable
@@ -238,7 +238,7 @@ fun AuroraArchitectureCard() {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "系统架构 · v60",
+                    text = "系统架构 · v61",
                     fontSize = AuroraTextPrefs.fs(style.titleFs),
                     fontWeight = FontWeight.Bold,
                     color = fg,
@@ -261,7 +261,7 @@ fun AuroraArchitectureCard() {
 
             when (panel) {
                 0 -> {
-                    AuroraArchLine("容器", "AuroraRuntime 十层单一入口（AuroraSystem 为兼容门面）")
+                    AuroraArchLine("容器", "AuroraRuntime 十一层单一入口（AuroraSystem 为兼容门面）")
                     AuroraRuntime.LAYERS.forEach { (name, desc) -> AuroraArchLine(name, desc) }
                     AuroraArchLine("门控", AuroraRuntime.Gate.reason(capability))
                 }
@@ -295,6 +295,9 @@ fun AuroraArchitectureCard() {
                     }
                     AuroraArchLine("本机风格", "${style.name} · ${style.desc}")
                     AuroraArchLine("双架构", "${AuroraUiScheme.ROOT_ARCH.name} / ${AuroraUiScheme.NO_ROOT_ARCH.name}")
+                    AuroraArchLine("视觉层", AuroraRuntime.Visual.state(capability.root))
+                    AuroraArchLine("视觉", "${AuroraUiV2.forRoot(capability.root).desc}")
+                    AuroraArchLine("明度", "跟随系统深色/浅色主题，四套配色保证文字可读")
                 }
                 else -> {
                     AuroraArchLine("生命周期", AuroraRuntime.Lifecycle.state())
@@ -329,7 +332,7 @@ fun AuroraArchitectureCard() {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(style.innerGap)) {
                 AuroraArchAction("复制 UI 风格", style) {
-                    copyOut("UI 风格与双架构", AuroraUiScheme.report(capability.root))
+                    copyOut("UI 风格与双架构", AuroraUiScheme.report(capability.root) + "\n" + AuroraUiV2.report(capability.root))
                 }
                 AuroraArchAction("复制完整诊断", style) {
                     scope.launch {

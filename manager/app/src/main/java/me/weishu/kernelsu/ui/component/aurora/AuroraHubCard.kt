@@ -34,7 +34,9 @@ fun AuroraHubCard() {
 
     // 单一状态源：不在 if 分支里 remember，root 能力变化不会销毁选择态。
     // v60 修：默认页由双 UI 架构决定，无 root 时不再先写「隐藏」再回退重解析。
-    var selectedLabel by remember { mutableStateOf(arch.defaultPage) }
+    // v61 修：remember 无 key 时，root 能力 false→true 后 arch.defaultPage 变了，
+    // 选择态仍停在旧页（调试），新 UI 架构的默认页永远不生效。按能力键重置。
+    var selectedLabel by remember(capability.root) { mutableStateOf(arch.defaultPage) }
 
     AuroraSection(
         title = arch.title,

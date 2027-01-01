@@ -6,10 +6,10 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.collections.ArrayDeque
 
 /**
- * v60 新底层系统架构：单一运行时容器（十层）。
+ * v61 新底层系统架构：单一运行时容器（十一层）。
  *
  * 取代 v57/v58 里"能力 / 门控 / 启动 / 采样 / 内核 / 诊断"六个平铺 object，
- * 收敛为一个 Runtime，内含十层；所有层都是纯值对象或同步逻辑，
+ * 收敛为一个 Runtime，内含十一层；所有层都是纯值对象或同步逻辑，
  * 不持有 Context、不执行 shell、不联网、不引入新依赖。
  *
  * UI 只通过 Runtime 取快照与报告；AuroraSystem 保留为兼容门面（委托到此处）。
@@ -176,13 +176,23 @@ object AuroraRuntime {
             "${AuroraKernelArch.Mode.values().size} 路径 · ${AuroraLkmLocal.KMI_TABLE.size} KMI · ${AuroraKernelArch.ASSETS.size} 资产"
     }
 
-    // ---------------- 8. 诊断层 ----------------
+    // ---------------- 8. 视觉层 ----------------
+
+    /** v61 视觉层：整页不透明底与全部卡片壳由 AuroraUiV2 真实渲染层接管。 */
+    object Visual {
+        fun scheme(root: Boolean): AuroraUiV2.Scheme = AuroraUiV2.forRoot(root)
+        fun state(root: Boolean): String =
+            "AuroraUiV2 · ${scheme(root).name} · 接管 AuroraBackdrop / AuroraGlassCard"
+        fun enabled(): Boolean = AuroraUiV2.ENABLED
+    }
+
+    // ---------------- 9. 诊断层 ----------------
 
     object Diagnostics {
-        /** 同步系统报告：十层 + UI 架构 + 流畅度架构 + 内核矩阵，一次聚合。 */
+        /** 同步系统报告：十一层 + UI 架构 + 流畅度架构 + 内核矩阵，一次聚合。 */
         fun systemReport(c: Capability): String = buildString {
             appendLine("KSUYU · 系统架构诊断（v59）")
-            appendLine("运行时：AuroraRuntime（十层单一入口）")
+            appendLine("运行时：AuroraRuntime（十一层单一入口）")
             appendLine("能力层：${c.level} · 通道 ${c.channel}")
             appendLine("门控层：${Gate.reason(c)} · 可写=${Gate.canWrite(c)}")
             appendLine("生命周期层：${Lifecycle.state()}")
@@ -192,13 +202,16 @@ object AuroraRuntime {
             appendLine("调度状态：${Scheduling.state()}")
             appendLine("内核层：${Kernel.summary()}")
             appendLine("UI 架构层：${AuroraUiScheme.architecture(c.root).name} / 风格 ${AuroraUiScheme.forCapability(c.root).name}")
-            appendLine("诊断层：能力 → 词条 → 内核 → 流畅度 → 调度 → 双 UI 架构 → 通道 一次聚合")
+            appendLine("视觉层：${Visual.state(c.root)}")
+            appendLine("诊断层：能力 → 词条 → 内核 → 流畅度 → 调度 → 双 UI 架构 → 视觉层 → 通道 一次聚合")
             appendLine()
             append(AuroraFrameArch.report(Frames.snapshot()))
             appendLine()
             append(AuroraPerfScheduler.report(c))
             appendLine()
             append(AuroraUiScheme.report(c.root))
+            appendLine()
+            append(AuroraUiV2.report(c.root))
             appendLine()
             append(AuroraHubSpec.summary(c.root))
             appendLine()
@@ -233,8 +246,9 @@ object AuroraRuntime {
         "缓存层" to "Runtime.Cache 键控只读值对象，命中即复用（原子计数）",
         "调度层" to "Runtime.Scheduling + AuroraPerfScheduler root/无 root 双轨 × 四档",
         "内核层" to "AuroraKernelArch 双模式 / ${AuroraLkmLocal.KMI_TABLE.size} KMI / ${AuroraKernelArch.ASSETS.size} 资产",
-        "诊断层" to "Runtime.Diagnostics 一份报告聚合十层 + UI + 流畅度",
+        "诊断层" to "Runtime.Diagnostics 一份报告聚合十一层 + UI + 流畅度",
         "UI 风格层" to "AuroraUiScheme 深空极光 / 晨雾纸感 双视觉风格",
         "UI 架构层" to "AuroraUiScheme.Architecture root 后 / 无 root 双结构 + AuroraRenderPolicy",
+        "视觉层" to "AuroraUiV2 不透明整页底 + 新卡片壳，接管 AuroraBackdrop / AuroraGlassCard",
     )
 }

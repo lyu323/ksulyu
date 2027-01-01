@@ -44,6 +44,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
  */
 @Composable
 fun AuroraBackdrop(modifier: Modifier = Modifier) {
+    // v61 全新视觉层：整页不透明实底，直接覆盖根层壁纸 / 自定义背景。
+    // 之前 isNewFrame 分支只画一层薄雾，壁纸一直透到首页，换风格也看不出来。
+    if (AuroraUiV2.ENABLED) {
+        AuroraV2Backdrop(modifier)
+        return
+    }
     // 新框架根层已铺满整屏壁纸，这里只补一层薄雾玻璃，不再重复画壁纸。
     if (AuroraUiStyle.isNewFrame) {
         AuroraFrostVeil(modifier)
@@ -121,8 +127,20 @@ fun AuroraGlassCard(
     contentPadding: Dp = 18.dp,
     content: @Composable () -> Unit,
 ) {
-    val dark = isInDarkTheme()
     val shape = RoundedCornerShape(cornerRadius)
+    // v61 全部卡片统一走新壳：实色渐变 + 细描边 + 左侧强调竖条。
+    // 首页 60+ 处调用点无需逐个改，视觉一次换干净。
+    if (AuroraUiV2.ENABLED) {
+        AuroraV2Surface(
+            modifier = modifier,
+            shape = shape,
+            onClick = onClick,
+            contentPadding = contentPadding,
+            content = content,
+        )
+        return
+    }
+    val dark = isInDarkTheme()
     val solid = !AuroraUiStyle.isAurora
     val glass = AuroraBackgroundPrefs.glass
     val useLegacy = AuroraUiStyle.isAurora && AuroraBackgroundPrefs.glassEffect == 0

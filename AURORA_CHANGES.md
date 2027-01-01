@@ -1492,3 +1492,13 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - 修 5 处真 bug：无 root 默认页写死、缓存计数非原子、模块 plan 硬编码、
   模块 check 两处空值、架构层数文案不一致
 - 新增 `BUGFIX_v60.md`；配套模块升级 v1.13.0
+
+## v3.3.2-aurora.61 — 首页 UI 真正重制
+
+- 新增 `AuroraUiV2.kt`：不透明整页底 + 实色新卡片壳，直接接管
+  `AuroraBackdrop` / `AuroraGlassCard`，壁纸不再透出，首页 60+ 处卡片一次换干净
+- root 后「深空控制台」（霓虹网格 / 冷光描边）与无 root「晨雾纸面」（同心弧 / 细线卡）
+  两套可辨结构；明度跟随系统主题，四套配色保证文字可读
+- `AuroraRuntime` 扩到十一层，新增 `Visual` 层；系统诊断内联视觉层报告
+- 修 4 处真 bug：薄雾 veil 透壁纸、玻璃壳未换、默认页 remember 无 key、深色底文字不可读
+- 新增 `BUGFIX_v61.md`；发布链先做源码编译预检再打标签

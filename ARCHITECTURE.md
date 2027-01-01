@@ -262,3 +262,22 @@ UI 架构      AuroraUiScheme.Architecture 内核态 / 只读态（默认页/标
 - 单向依赖：UI 风格/架构 → 策略 → Runtime → 执行。
 - root 与无 root 不是同一套 UI 换配色，而是两套默认页、两套分层、两条调度轨道。
 - 调度预算是策略约束；观测只在用户主动复制诊断时产生，不参与首帧与重组。
+
+## v61 视觉层接管渲染链
+
+```
+真实渲染       AuroraV2Backdrop（整页不透明底）
+               └ AuroraV2Surface（全部卡片壳）
+接管入口       AuroraBackdrop / AuroraGlassCard 开头分支（ENABLED 一处回退）
+──────────────────────────────────────────────
+视觉层         AuroraRuntime.Visual + AuroraUiV2（四套配色 × 两套结构）
+能力轨道       root → 网格控制台 / 无 root → 同心弧纸面
+明度           isInDarkTheme() 决定深/浅，保证 fg() 文字可读
+──────────────────────────────────────────────
+底层系统       AuroraRuntime 十一层（含调度层 / UI 风格层 / UI 架构层 / 视觉层）
+性能调度       AuroraPerfScheduler 双轨四档（v60，本轮不变）
+```
+
+- v60 的 Style 是**策略数据**，v61 的 V2 是**渲染组件**；两者不冲突，
+  Style 继续作用于 AuroraSection 与设计令牌。
+- 几何层一次静态 Canvas 绘制，不 blur 壁纸、不逐帧重绘。
