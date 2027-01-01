@@ -194,3 +194,23 @@ UI 层       AuroraHubCard → AuroraSection → AuroraHubSpec.pages[i].content
 - 启动引导单次门控消除 HubCard 与 HideCard 各自的刷新与授权注册。
 - 诊断聚合只在用户主动点击时触发一次 IO 探测，不参与重组与首帧路径。
 - 跨进程查询结果用 remember 按能力键缓存，不随每次重组重取。
+
+## v58 内核架构
+
+```
+UI 层       AuroraHubCard → AuroraSection → AuroraHubSpec.pages[i].content
+内核页       AuroraKernelCard（模式 / 矩阵 / 授信 / 本机）
+─────────────────────────────────────────────
+内核层       AuroraKernelArch
+  双路径      Mode.GKI（替换 boot 镜像）/ Mode.LKM（加载 .ko）
+  KMI 矩阵    KMI_TABLE 单点生成 9 × 2 = 18 份资产
+  授信链      管理器证书 → EXPECTED_HASH → 内核授信 → supercall
+  命令面      adb push / ksud insmod / insmod / rmmod（只复制不执行）
+─────────────────────────────────────────────
+底层         AuroraSystem（能力 / 门控 / 启动 / 采样 / 诊断）
+执行         AuroraLkmLocal（assets 只读、导出公共存储）/ ksud 通道
+```
+
+- 内核层与底层都不持有 Context、不执行 shell、不联网；UI 只取报告并展示。
+- GKI 内核镜像不内置进 APK：按机型/KMI 编译，刷入属高风险不可逆操作。
+- 内核指纹缓存避免重复 assets 枚举；完整诊断只在用户主动点击时触发一次 IO。

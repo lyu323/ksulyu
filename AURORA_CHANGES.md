@@ -1450,3 +1450,16 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - 修 `AuroraHubSpec.summary()` 的 v56 版本硬编码；未引入新依赖、未改底层 native
 - 新增 `BUGFIX_v57.md`；配套模块升级 v1.10.0（system 结构自检 + MODPROP 修复）
 - 发布链编译修复：补齐 `AuroraDesign.kt` 缺失的 `remember` import，并做全包 Compose import 扫描
+
+## v3.3.2-aurora.58 — 内核架构层 + 底层系统架构重制
+
+- 新增 `AuroraKernelArch.kt`：GKI / LKM 双路径、9 KMI × 2 架构 = 18 份内置资产矩阵、
+  授信链、加载命令面、同步/完整内核诊断报告
+- 新增「内核」页 `AuroraKernelCard`（模式 / 矩阵 / 授信 / 本机四个分页 + 4 个复制入口），
+  注册进声明式注册表，root 与非 root 均可见
+- `AuroraSystem` 接入内核层：`Sampling` 内核指纹缓存真正生效、系统报告内联内核矩阵、
+  `fullReport` 追加本机探测段、`LAYERS` 与架构摘要同步
+- 修 3 处真 bug：`exportPublic` 失败残留 IS_PENDING 占位、本机探测按钮跑两遍 IO、
+  两个重复 Composable 合并
+- 全包 Compose 符号 ↔ import 一致性扫描；新增 `BUGFIX_v58.md`
+- 配套模块升级 v1.11.0（getprop 空值兜底 + system 结构标注）

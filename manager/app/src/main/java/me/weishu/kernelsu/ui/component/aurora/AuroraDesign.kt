@@ -90,6 +90,7 @@ object AuroraHubSpec {
         AuroraHubPage("对照", { AuroraNovaCard() }),
         AuroraHubPage("Profile", { AuroraAppProfileCard() }),
         AuroraHubPage("KPM", { AuroraKpmCard() }),
+        AuroraHubPage("内核", { AuroraKernelCard() }),
         AuroraHubPage("设计", { AuroraArchitectureCard() }),
     )
 
@@ -103,7 +104,7 @@ object AuroraHubSpec {
         appendLine("设计令牌：卡片 ${AuroraTokens.Card} / 面板 ${AuroraTokens.Panel} / 标签 ${AuroraTokens.Chip} / 间距 ${AuroraTokens.Gap}")
         appendLine("渲染：状态行 + 横滑标签 + 单页挂载；选择态按标签而非下标，能力切换不串页")
         appendLine("页面：" + visible.joinToString(" / ") { it.label })
-        appendLine("架构：AuroraSystem 底层四层 / AuroraTokens 设计系统 / AuroraSection 统一壳 / AuroraHubSpec 声明式注册表")
+        appendLine("架构：AuroraSystem 底层五层 / AuroraKernelArch 内核层 / AuroraTokens 设计系统 / AuroraSection 统一壳 / AuroraHubSpec 声明式注册表")
         appendLine("文字：统一跟随 AuroraTextPrefs.fg() / fs() / sub()，自定义颜色字号强度不失效")
     }
 }
@@ -237,7 +238,8 @@ fun AuroraArchitectureCard() {
             AuroraSystem.LAYERS.forEach { (name, desc) -> AuroraArchLine(name, desc) }
             AuroraArchLine("门控", AuroraSystem.Gate.reason(capability))
             AuroraArchLine("启动", AuroraSystem.bootstrapState())
-            AuroraArchLine("采样", "设备类型 / 能力变化触发重算；单页挂载不做全量重绘")
+            AuroraArchLine("内核", "GKI / LKM 双路径 · ${AuroraLkmLocal.KMI_TABLE.size} KMI · ${AuroraKernelArch.ASSETS.size} 内置资产 · 授信链")
+            AuroraArchLine("采样", "设备类型 / 能力变化触发重算；内核指纹 ${AuroraSystem.Sampling.cacheState()}")
             Row(horizontalArrangement = Arrangement.spacedBy(AuroraTokens.InnerGap)) {
                 AuroraArchAction("复制架构摘要") {
                     copyOut("设计架构摘要", AuroraHubSpec.summary(capability.root))

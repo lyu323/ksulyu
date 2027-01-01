@@ -174,15 +174,22 @@ object AuroraLkmLocal {
                     put(MediaStore.Downloads.IS_PENDING, 1)
                 }
                 val uri = resolver.insert(collection, values) ?: return@runCatching
-                var bytes = 0L
-                val stream: OutputStream = resolver.openOutputStream(uri) ?: return@runCatching
-                context.assets.open("$ASSET_DIR/$name").use { input ->
-                    stream.use { o -> bytes = input.copyTo(o, 64 * 1024) }
+                // IS_PENDING=1 的占位必须收尾：失败时删除，避免文件管理里留下永久 pending 条目
+                var done = false
+                try {
+                    var bytes = 0L
+                    val stream: OutputStream = resolver.openOutputStream(uri) ?: return@runCatching
+                    context.assets.open("$ASSET_DIR/$name").use { input ->
+                        stream.use { o -> bytes = input.copyTo(o, 64 * 1024) }
+                    }
+                    values.clear()
+                    values.put(MediaStore.Downloads.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                    out += PublicExport(name, "$EXPORT_DISPLAY_DIR/$name", uri, bytes)
+                    done = true
+                } finally {
+                    if (!done) runCatching { resolver.delete(uri, null, null) }
                 }
-                values.clear()
-                values.put(MediaStore.Downloads.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-                out += PublicExport(name, "$EXPORT_DISPLAY_DIR/$name", uri, bytes)
             }
         }
         out

@@ -77,14 +77,26 @@ object AuroraSystem {
     /** 仅供设计页自检展示，不暴露重置能力。 */
     fun bootstrapState(): String = if (bootstrapped) "已完成（单次门控）" else "待执行"
 
-    /** 采样调度：同一快照内避免多渠道重复起完整探测。 */
+    /** 采样调度：纯判定 + 内核探测缓存，避免多渠道重复起完整探测。 */
     object Sampling {
-        /**
-         * 返回是否需要重算：设备类型或能力变化时必算，其余由调用方按自身节流决定。
-         * 这里只做纯判定，不持有状态、不启动协程。
-         */
+        /** 词条评估是否需要重算：设备类型或能力变化时必算。 */
         fun shouldAssess(oldRoot: Boolean?, newRoot: Boolean, oldDevice: ChunqiuDevice?, newDevice: ChunqiuDevice): Boolean =
             oldRoot == null || oldDevice == null || oldRoot != newRoot || oldDevice != newDevice
+
+        /** 内核探测是否需要重跑：uname -r / 架构 / 资产清单变化时必算。 */
+        fun shouldDetect(oldKey: String?, newKey: String): Boolean = oldKey == null || oldKey != newKey
+
+        @Volatile
+        private var detectKey: String? = null
+
+        /** 同一内核指纹只跑一次 assets 枚举；不持有 Context，不缓存 Context。 */
+        fun detectKey(release: String, arch: String, totalAssets: Int): String = "$release|$arch|$totalAssets"
+
+        fun cachedKey(): String? = detectKey
+
+        fun markDetected(key: String) { detectKey = key }
+
+        fun cacheState(): String = detectKey?.let { "已缓存 $it" } ?: "未缓存"
     }
 
     // ---------------- 诊断层 ----------------
@@ -96,10 +108,12 @@ object AuroraSystem {
             appendLine("能力层：${c.level} · 通道 ${c.channel}")
             appendLine("门控层：${Gate.reason(c)} · 可写=${Gate.canWrite(c)}")
             appendLine("启动层：${bootstrapState()}")
-            appendLine("采样层：设备类型 / 能力变化触发重算，单页挂载不做全量重绘")
-            appendLine("诊断层：能力 → 词条评估 → 通道释义 → 架构摘要 一次聚合")
+            appendLine("采样层：设备类型 / 能力变化触发重算；内核指纹缓存 ${Sampling.cacheState()}")
+            appendLine("诊断层：能力 → 词条评估 → 内核矩阵 → 通道释义 → 架构摘要 一次聚合")
             appendLine()
             append(AuroraHubSpec.summary(c.root))
+            appendLine()
+            append(AuroraKernelArch.report())
             appendLine()
             append(ChunqiuChannels.text())
             appendLine(ChunqiuGuide.SAFETY)
@@ -118,6 +132,9 @@ object AuroraSystem {
             val r = AuroraChunqiuEngine.assess(context, device, c.root)
             appendLine("命中 ${r.hits} · 疑似 ${r.suspects} · 需复验 ${r.unknown} · 信号 ${r.signals.size} 组")
             appendLine(AuroraChunqiuEngine.buildReport(r))
+            appendLine()
+            append("===== 内核本机探测 =====\n")
+            append(AuroraKernelArch.fullReport(context).substringAfter("===== 本机只读探测 =====").trim())
         }
     }
 
@@ -126,7 +143,8 @@ object AuroraSystem {
         "能力层" to "AuroraSystem.Capability 不可变快照（L0~L3）",
         "门控层" to "AuroraSystem.Gate 统一写动作判定与状态文案",
         "启动层" to "bootstrap() 双检锁单次刷新授权链",
-        "采样层" to "Sampling 纯判定 + 引擎 IO 线程只读探测",
+        "采样层" to "Sampling 纯判定 + 内核指纹缓存 + 引擎 IO 线程只读探测",
+        "内核层" to "AuroraKernelArch 双模式 / ${AuroraLkmLocal.KMI_TABLE.size} KMI / ${AuroraKernelArch.ASSETS.size} 资产 / 授信链",
         "诊断层" to "Diagnostics 一份报告聚合能力/词条/通道/架构",
         "UI 层" to "AuroraTokens / AuroraSection / AuroraHubSpec",
     )
