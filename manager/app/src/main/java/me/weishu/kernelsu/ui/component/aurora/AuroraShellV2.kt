@@ -30,8 +30,9 @@ import top.yukonga.miuix.kmp.basic.Text
  * root 后与无 root 由 Blueprint 给出两套 chrome、样式与分区顺序。
  */
 object AuroraShellV2 {
-    const val GAP = 10.dp
-    const val DECK_GAP = 8.dp
+    // Dp 是内联值类，不能用于 const val（Kotlin 只允许基本类型与 String）
+    val GAP = 10.dp
+    val DECK_GAP = 8.dp
     val SHAPE: RoundedCornerShape = RoundedCornerShape(16.dp)
 
     /** 顶栏标题：不再用 KSUYU 大字，改成控制台式小标题。 */

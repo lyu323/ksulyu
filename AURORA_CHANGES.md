@@ -1516,3 +1516,4 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
   页头档位与完整诊断；修掉重复下限压回流畅档的问题
 - `AuroraRuntime` 扩到十二层，新增 Pipeline 层；设计页升级「系统架构 · v62」
 - 新增 `BUGFIX_v62.md`
+- 编译修复：AuroraShellV2 的 Dp 常量改普通 val（const val 不支持内联值类）

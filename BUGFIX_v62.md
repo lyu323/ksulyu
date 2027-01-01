@@ -91,3 +91,10 @@ Sense → Gate → Schedule → Render → Act 五阶段单向流动，取代 v5
 ## 八、配套模块
 
 本轮未改动词条模块，仍为 v1.13.0。
+
+## 九、发布链编译修复（本轮实测）
+
+首次 v62 预检 `:app:compileReleaseKotlin` 报两处
+`AuroraShellV2.kt:33/34 TYPE_CANT_BE_USED_FOR_CONST_VAL`：
+`Dp` 是内联值类，`const val` 只允许基本类型与 String。
+`GAP` / `DECK_GAP` 改为普通 `val`；临时诊断工作流与日志已从仓库清理。
