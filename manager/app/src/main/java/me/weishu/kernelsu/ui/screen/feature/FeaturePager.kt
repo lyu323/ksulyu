@@ -71,8 +71,9 @@ fun FeaturePager(
     val loadingDialog = rememberLoadingDialog()
     val scope = rememberCoroutineScope()
     val adbGranted = AuroraWirelessAdb.secureSettingsGranted(context)
+    val dark = isInDarkTheme()
     LaunchedEffect(Unit) {
-        archViewModel.refresh(isInDarkTheme(), AuroraUiStyle.isCompact, adbGranted)
+        archViewModel.refresh(dark, AuroraUiStyle.isCompact, adbGranted)
     }
 
     val actions = HomeActions(

@@ -132,8 +132,9 @@ fun HomePagerMiuix(
     val arch by archViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val adbGranted = AuroraWirelessAdb.secureSettingsGranted(context)
+    val dark = isInDarkTheme()
     LaunchedEffect(Unit) {
-        archViewModel.refresh(isInDarkTheme(), AuroraUiStyle.isCompact, adbGranted)
+        archViewModel.refresh(dark, AuroraUiStyle.isCompact, adbGranted)
     }
     val blueprint = arch.blueprint
     // 目的地自动分配：主页只渲染分给 HOME 的分区，其余由「功能」页承接
