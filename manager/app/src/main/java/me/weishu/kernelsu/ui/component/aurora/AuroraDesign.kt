@@ -19,7 +19,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -104,7 +106,7 @@ object AuroraHubSpec {
         appendLine("设计令牌：卡片 ${AuroraTokens.Card} / 面板 ${AuroraTokens.Panel} / 标签 ${AuroraTokens.Chip} / 间距 ${AuroraTokens.Gap}")
         appendLine("渲染：状态行 + 横滑标签 + 单页挂载；选择态按标签而非下标，能力切换不串页")
         appendLine("页面：" + visible.joinToString(" / ") { it.label })
-        appendLine("架构：AuroraSystem 底层五层 / AuroraKernelArch 内核层 / AuroraTokens 设计系统 / AuroraSection 统一壳 / AuroraHubSpec 声明式注册表")
+        appendLine("架构：AuroraRuntime 七层运行时 / AuroraRenderPolicy 系统 UI 架构 / AuroraFrameArch 流畅度架构 / AuroraKernelArch 内核层 / AuroraHubSpec 声明式注册表")
         appendLine("文字：统一跟随 AuroraTextPrefs.fg() / fs() / sub()，自定义颜色字号强度不失效")
     }
 }
@@ -124,7 +126,12 @@ fun AuroraSection(
 ) {
     if (pages.isEmpty()) return
     val fg = AuroraTextPrefs.fg()
-    val current = pages.firstOrNull { it.label == selectedLabel } ?: pages.first()
+    // 选择态解析收敛到策略层：label 失效时回退首个并同步回调用方，
+    // 不再出现 selectedLabel 与实际渲染页长期不一致（v59 修复）。
+    val labels = pages.map { it.label }
+    val (resolved, needSync) = AuroraRenderPolicy.resolveLabel(selectedLabel, labels)
+    LaunchedEffect(resolved, needSync) { if (needSync) onSelect(resolved) }
+    val current = pages.first { it.label == resolved }
 
     Column(verticalArrangement = Arrangement.spacedBy(AuroraTokens.Gap)) {
         AuroraGlassCard(cornerRadius = AuroraTokens.Card, contentPadding = AuroraTokens.CardPadding) {
@@ -163,7 +170,7 @@ fun AuroraSection(
             }
         }
         // 只挂载被选中的一页；其余卡不参与组合，滑动时无多余重组
-        current.content()
+        if (AuroraRenderPolicy.shouldMount(current.label, resolved)) current.content()
     }
 }
 
@@ -187,7 +194,10 @@ private fun AuroraSectionChip(text: String, primary: Boolean, onClick: () -> Uni
     }
 }
 
-/** 「设计」页：把 UI 架构与底层系统架构都做成可见、可复制的自检卡。 */
+/**
+ * 「设计」页 · v59：运行时 / UI 架构 / 流畅度 / 观测四个分页，
+ * 把全部架构层做成可见、可复制的自检卡；只读，不执行任何写动作。
+ */
 @Composable
 fun AuroraArchitectureCard() {
     val context = LocalContext.current
@@ -197,7 +207,8 @@ fun AuroraArchitectureCard() {
     val adbGranted = remember(cap.shizuku, cap.root) {
         AuroraWirelessAdb.secureSettingsGranted(context)
     }
-    val capability = AuroraSystem.Capability(cap.root, cap.shizuku, adbGranted)
+    val capability = AuroraRuntime.Capability(cap.root, cap.shizuku, adbGranted)
+    var panel by remember { mutableIntStateOf(0) }
 
     fun copyOut(label: String, text: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -216,53 +227,87 @@ fun AuroraArchitectureCard() {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "系统架构 · v57",
+                    text = "系统架构 · v59",
                     fontSize = AuroraTextPrefs.fs(AuroraTokens.TitleFs),
                     fontWeight = FontWeight.Bold,
                     color = fg,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = capability.level,
+                    text = "${capability.level} · ${AuroraRuntime.LAYERS.size} 层运行时",
                     fontSize = AuroraTextPrefs.fs(AuroraTokens.StatusFs),
                     color = AuroraTextPrefs.sub(0.85f),
                 )
             }
-            AuroraArchLine("令牌", "卡片 ${AuroraTokens.Card} · 面板 ${AuroraTokens.Panel} · 标签 ${AuroraTokens.Chip} · 间距 ${AuroraTokens.Gap}")
-            AuroraArchLine("外壳", "AuroraSection：状态行 + 横滑标签 + 一次只挂载一页")
-            AuroraArchLine("注册", "AuroraHubSpec：${AuroraHubSpec.pages.size} 个页面集中登记，按能力过滤")
-            AuroraArchLine("选择", "按标签名持有，不按下标；root 状态切换不串页、不重置")
-            AuroraArchLine("文字", "统一 fg() / fs() / sub()，主题感知墨色与自定义强度照常生效")
-            AuroraArchLine("性能", "注册表置于顶层不随重组重建；静态渐变不逐帧重绘")
-            AuroraArchLine("底层", "AuroraSystem 四层：能力快照 → 能力门控 → 启动引导 → 诊断聚合")
-            AuroraSystem.LAYERS.forEach { (name, desc) -> AuroraArchLine(name, desc) }
-            AuroraArchLine("门控", AuroraSystem.Gate.reason(capability))
-            AuroraArchLine("启动", AuroraSystem.bootstrapState())
-            AuroraArchLine("内核", "GKI / LKM 双路径 · ${AuroraLkmLocal.KMI_TABLE.size} KMI · ${AuroraKernelArch.ASSETS.size} 内置资产 · 授信链")
-            AuroraArchLine("采样", "设备类型 / 能力变化触发重算；内核指纹 ${AuroraSystem.Sampling.cacheState()}")
+            Row(horizontalArrangement = Arrangement.spacedBy(AuroraTokens.InnerGap)) {
+                listOf("运行时", "UI 架构", "流畅度", "观测").forEachIndexed { i, name ->
+                    AuroraArchChip(name, panel == i) { panel = i }
+                }
+            }
+
+            when (panel) {
+                0 -> {
+                    AuroraArchLine("容器", "AuroraRuntime 七层单一入口（AuroraSystem 为兼容门面）")
+                    AuroraRuntime.LAYERS.forEach { (name, desc) -> AuroraArchLine(name, desc) }
+                    AuroraArchLine("门控", AuroraRuntime.Gate.reason(capability))
+                }
+                1 -> {
+                    AuroraRenderPolicy.LAYERS.forEach { (name, desc) -> AuroraArchLine(name, desc) }
+                    val visible = AuroraHubSpec.forCapabilities(capability.root).map { it.label }
+                    val (resolved, needSync) = AuroraRenderPolicy.resolveLabel("隐藏", visible)
+                    AuroraArchLine("选择解析", "传入 隐藏 → 解析 $resolved · 需同步 $needSync")
+                }
+                2 -> {
+                    AuroraFrameArch.Recomposition.values().forEach { AuroraArchLine(it.label, it.rule) }
+                    AuroraFrameArch.IoMerge.values().forEach { AuroraArchLine(it.label, it.rule) }
+                    AuroraArchLine("帧预算", "${AuroraFrameArch.FRAME_BUDGET_MS}ms / 启动 ${AuroraFrameArch.STARTUP_BUDGET_MS}ms")
+                }
+                else -> {
+                    AuroraArchLine("生命周期", AuroraRuntime.Lifecycle.state())
+                    AuroraArchLine("帧观测", AuroraRuntime.Frames.stats())
+                    AuroraArchLine("缓存", AuroraRuntime.Cache.stats())
+                    AuroraArchLine("缓存键", AuroraRuntime.Cache.keys().joinToString(" / ").ifEmpty { "（空）" })
+                    AuroraArchLine("内核", AuroraRuntime.Kernel.summary())
+                    AuroraArchLine("采样", "内核指纹命中即复用，不重跑 assets 枚举")
+                }
+            }
+
             Row(horizontalArrangement = Arrangement.spacedBy(AuroraTokens.InnerGap)) {
                 AuroraArchAction("复制架构摘要") {
-                    copyOut("设计架构摘要", AuroraHubSpec.summary(capability.root))
+                    val t0 = System.nanoTime()
+                    val text = AuroraHubSpec.summary(capability.root) + "\n" +
+                        AuroraRenderPolicy.report("隐藏", AuroraHubSpec.forCapabilities(capability.root).map { it.label })
+                    AuroraRuntime.Frames.record("架构摘要", t0, System.nanoTime())
+                    copyOut("架构摘要", text)
+                }
+                AuroraArchAction("复制流畅度报告") {
+                    copyOut("流畅度架构报告", AuroraFrameArch.report(AuroraRuntime.Frames.snapshot()))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(AuroraTokens.InnerGap)) {
+                AuroraArchAction("复制 UI 架构") {
+                    copyOut("系统 UI 架构", AuroraRenderPolicy.report("隐藏", AuroraHubSpec.forCapabilities(capability.root).map { it.label }))
                 }
                 AuroraArchAction("复制完整诊断") {
                     scope.launch {
-                        copyOut(
-                            "完整系统诊断",
-                            AuroraSystem.Diagnostics.fullReport(context, capability, ChunqiuDevice.REAL_UNLOCK),
-                        )
+                        val t0 = System.nanoTime()
+                        val text = AuroraRuntime.Diagnostics.fullReport(context, capability, ChunqiuDevice.REAL_UNLOCK)
+                        AuroraRuntime.Frames.record("完整诊断", t0, System.nanoTime())
+                        copyOut("完整系统诊断", text)
                     }
                 }
             }
+            AuroraArchLine("边界", "策略层只描述约束；真机帧率与续航未做逐帧对比验证")
         }
     }
 }
 
 @Composable
-private fun AuroraArchAction(text: String, onClick: () -> Unit) {
+private fun AuroraArchChip(text: String, primary: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(AuroraTokens.Chip))
-            .background(AuroraTokens.chipBrush(true, AuroraTextPrefs.fg()))
+            .background(AuroraTokens.chipBrush(primary, AuroraTextPrefs.fg()))
             .clickable(onClick = onClick)
             .padding(horizontal = AuroraTokens.ChipPaddingH, vertical = AuroraTokens.ChipPaddingV),
         contentAlignment = Alignment.Center,
@@ -271,10 +316,14 @@ private fun AuroraArchAction(text: String, onClick: () -> Unit) {
             text = text,
             fontSize = AuroraTextPrefs.fs(AuroraTokens.ChipFs),
             fontWeight = FontWeight.Medium,
-            color = auroraAccentInk(),
+            color = if (primary) auroraAccentInk() else AuroraTextPrefs.sub(0.85f),
         )
     }
 }
+
+@Composable
+private fun AuroraArchAction(text: String, onClick: () -> Unit) =
+    AuroraArchChip(text, true, onClick)
 
 @Composable
 private fun AuroraArchLine(label: String, value: String) {

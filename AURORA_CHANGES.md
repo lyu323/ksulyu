@@ -1464,3 +1464,16 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - 全包 Compose 符号 ↔ import 一致性扫描；新增 `BUGFIX_v58.md`
 - 配套模块升级 v1.11.0（getprop 空值兜底 + system 结构标注）
 - 发布链编译修复：`AuroraKernelCard` 的 `ifEmpty` 类型推断改为显式字符串拼接
+
+## v3.3.2-aurora.59 — 全部架构重设计
+
+- 新增 `AuroraRuntime.kt`：七层单一运行时容器（能力/门控/生命周期/帧调度/缓存/内核/诊断）；
+  `AuroraSystem` 退化为纯委托兼容门面
+- 新增 `AuroraRenderPolicy.kt`：系统 UI 架构纯策略层（七层清单 / 选择态解析 / 单页挂载判定 / 报告）
+- 新增 `AuroraFrameArch.kt`：App 流畅度架构（帧预算 / 5 条重组抑制 / 5 条 IO 合并 /
+  5 条渲染策略 / 4 段启动路径 / 帧观测值对象）
+- 设计页升级「系统架构 · v59」四分页（运行时 / UI 架构 / 流畅度 / 观测），
+  4 个复制入口；Frames.record 接入「架构摘要」「完整诊断」两条真实路径
+- 修 5 处真 bug：bootstrap 异常后永不重试、v58 缓存只展示不短路、
+  fullReport 重复拼接矩阵与重复 detect、选择态不回写调用方、重复 Composable
+- 新增 `BUGFIX_v59.md`；配套模块升级 v1.12.0（plan 数据单源化 + arch 架构自检）

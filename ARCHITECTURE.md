@@ -214,3 +214,28 @@ UI 层       AuroraHubCard → AuroraSection → AuroraHubSpec.pages[i].content
 - 内核层与底层都不持有 Context、不执行 shell、不联网；UI 只取报告并展示。
 - GKI 内核镜像不内置进 APK：按机型/KMI 编译，刷入属高风险不可逆操作。
 - 内核指纹缓存避免重复 assets 枚举；完整诊断只在用户主动点击时触发一次 IO。
+
+## v59 全部架构总览
+
+```
+UI 层        AuroraHubCard → AuroraSection → AuroraHubSpec.pages[i].content
+系统 UI 架构  AuroraRenderPolicy（令牌/注册/壳/选择/内容/文字/流畅度）
+设计系统      AuroraTokens
+流畅度架构    AuroraFrameArch（帧预算 / 重组抑制 / IO 合并 / 渲染策略）
+──────────────────────────────────────────────
+底层系统      AuroraRuntime（七层单一运行时容器）
+  能力        Capability（L0~L3）
+  门控        Gate
+  生命周期    Lifecycle（单次引导，失败可重试）
+  帧调度      Frames（有界观测 + 统计）
+  缓存        Cache（键控值对象，命中短路探测）
+  内核        Kernel + AuroraKernelArch（双模式 / 9 KMI / 18 资产）
+  诊断        Diagnostics（一次聚合）
+──────────────────────────────────────────────
+执行          AuroraChunqiuEngine / AuroraLkmLocal / ksud 通道
+兼容门面      AuroraSystem（仅委托，无状态）
+```
+
+- 单向依赖：UI → 策略 → Runtime → 执行；门面不参与运行时决策。
+- 缓存键 `kernel|uname -r|arch|资产数`，所有内核探测共用一份 Detect。
+- 帧预算是策略约束；观测只在用户主动复制诊断时产生，不参与首帧与重组。

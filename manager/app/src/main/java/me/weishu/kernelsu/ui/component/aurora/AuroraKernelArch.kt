@@ -67,9 +67,17 @@ object AuroraKernelArch {
 
     /** 推荐资产：只从真实存在的 assets 里挑，不命中时给空并交回探测原因。 */
     suspend fun recommended(context: Context): Pair<List<Asset>, String> = withContext(Dispatchers.IO) {
-        val d = AuroraLkmLocal.detect(context)
+        // 指纹命中时复用上次的 Detect 值对象，不再重跑 assets 枚举与 uname 读取
+        val d = detectCached(context)
         val list = ASSETS.filter { it.name in d.matches }
         list to d.reason
+    }
+
+    /** 唯一的内核探测入口：键控缓存 + 命中统计，所有上层共用一份结果。 */
+    suspend fun detectCached(context: Context): AuroraLkmLocal.Detect = withContext(Dispatchers.IO) {
+        val probe = AuroraLkmLocal.detect(context)
+        val key = AuroraRuntime.Kernel.fingerprint(probe.osRelease, probe.arch, probe.totalAssets)
+        AuroraRuntime.Cache.getOrPut(key) { probe }
     }
 
     /** 加载命令面：纯文本，只供复制，不执行。 */
@@ -107,21 +115,26 @@ object AuroraKernelArch {
         appendLine("说明：管理器只做资产索引与命令引导；GKI 内核镜像按机型/KMI 编译，不内置进 APK")
     }
 
-    /** 带本机探测的完整内核报告，只在用户主动点击时于 IO 线程调用。 */
-    suspend fun fullReport(context: Context): String = buildString {
-        append(report())
-        appendLine()
-        val d = AuroraLkmLocal.detect(context)
-        appendLine("===== 本机只读探测 =====")
+    /** 只生成「本机探测」段，供 Runtime.Diagnostics 复用，不重复拼矩阵报告。 */
+    suspend fun localReport(context: Context): String = buildString {
+        val d = detectCached(context)
         appendLine("uname -r：${d.osRelease}")
         appendLine("内核主版本：${d.kernelMajor} · ${d.androidLabel} · ABI ${d.abi} → ${d.arch}")
         appendLine("内置资产总数：${d.totalAssets}")
-        appendLine("命中：${d.matches.ifEmpty { listOf("（无）") }.joinToString(" / ")}")
+        val names = if (d.matches.isEmpty()) "（无）" else d.matches.joinToString(" / ")
+        appendLine("命中：$names")
         appendLine("判定：${d.reason}")
         appendLine()
         append(loadCommands(d.matches.firstOrNull()?.let { n -> ASSETS.firstOrNull { it.name == n } }))
-        val key = AuroraSystem.Sampling.detectKey(d.osRelease, d.arch, d.totalAssets)
-        appendLine("内核指纹：${key}（${if (AuroraSystem.Sampling.shouldDetect(AuroraSystem.Sampling.cachedKey(), key)) "本次需重算" else "与上次一致，可复用"}）")
-        AuroraSystem.Sampling.markDetected(key)
+        val key = AuroraRuntime.Kernel.fingerprint(d.osRelease, d.arch, d.totalAssets)
+        appendLine("内核指纹：$key · 缓存 ${if (AuroraRuntime.Cache.contains(key)) "已命中" else "本次写入"}")
+    }
+
+    /** 带本机探测的完整内核报告，只在用户主动点击「完整内核诊断」时调用。 */
+    suspend fun fullReport(context: Context): String = buildString {
+        append(report())
+        appendLine()
+        appendLine("===== 本机只读探测 =====")
+        append(localReport(context))
     }
 }

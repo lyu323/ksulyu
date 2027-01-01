@@ -133,8 +133,8 @@ fun AuroraChunqiuHideCard() {
         busy = false
     }
     // 首次组合时本 effect 一定会跑一次，不要再加 Unit effect 重复采样；
-    // 启动引导下沉到底层单次门控，避免与 HubCard 各调一次 refresh。
-    LaunchedEffect(Unit) { AuroraSystem.bootstrap() }
+    // 启动引导下沉到 Runtime.Lifecycle 单次门控，避免与 HubCard 各调一次 refresh。
+    LaunchedEffect(Unit) { AuroraRuntime.Lifecycle.bootstrap() }
     LaunchedEffect(device, cap.root) { refresh() }
 
     val rootMode = cap.root
