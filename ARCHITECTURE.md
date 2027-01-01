@@ -281,3 +281,26 @@ UI 架构      AuroraUiScheme.Architecture 内核态 / 只读态（默认页/标
 - v60 的 Style 是**策略数据**，v61 的 V2 是**渲染组件**；两者不冲突，
   Style 继续作用于 AuroraSection 与设计令牌。
 - 几何层一次静态 Canvas 绘制，不 blur 壁纸、不逐帧重绘。
+
+## v62 管线内核与分区式 UI 框架
+
+```
+主渲染链     HomePagerMiuix
+             ├ TopBar（不透明新 chrome，无 progressiveBlur / backdrop）
+             ├ AuroraBackdrop → AuroraV2Backdrop（不透明整页底）
+             └ AuroraV2Layout
+                ├ AuroraV2Header（能力 / 轨道 / 档位 / 调度契约）
+                └ AuroraV2Deck ×5（编号 / 细线 / 实色面板）
+                   └ 原功能卡（全部保留）
+──────────────────────────────────────────────
+管线内核     AuroraCoreV2：Sense → Gate → Schedule → Render → Act
+             Blueprint → chrome / 样式 / 分区顺序 / Directive
+调度契约     AuroraSchedulerV2 双轨四档
+             └ intervalFor() → AuroraDeviceMonitor.acquire() 的 delay
+──────────────────────────────────────────────
+兼容容器     AuroraRuntime 十二层（含 Pipeline / Visual / 调度 / UI 架构层）
+```
+
+- v61 视觉层只改「底 + 卡片壳」，v62 直接改**主渲染链与页面骨架**。
+- root 后与无 root 的分区蓝图、chrome、专属授权块均不同，不是同一套改文案。
+- 调度契约与 Blueprint 都是真实执行输入，不是报告文本。

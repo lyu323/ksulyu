@@ -45,6 +45,18 @@ import androidx.compose.ui.unit.sp
 import me.weishu.kernelsu.KernelVersion
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
+import me.weishu.kernelsu.ui.component.aurora.AuroraCoreV2
+import me.weishu.kernelsu.ui.component.aurora.AuroraSchedulerV2
+import me.weishu.kernelsu.ui.component.aurora.AuroraRootState
+import me.weishu.kernelsu.ui.component.aurora.AuroraV2Deck
+import me.weishu.kernelsu.ui.component.aurora.AuroraV2Header
+import me.weishu.kernelsu.ui.component.aurora.AuroraV2Layout
+import me.weishu.kernelsu.ui.component.aurora.AuroraShellV2
+import me.weishu.kernelsu.ui.component.aurora.AuroraWirelessAdb
+import me.weishu.kernelsu.ui.component.aurora.auroraV2ShellReport
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraHubCard
 import me.weishu.kernelsu.ui.screen.home.AuroraUpstreamCard
@@ -110,19 +122,23 @@ fun HomePagerMiuix(
     monitorActive: Boolean = true,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
-    val enableBlur = LocalEnableBlur.current
-    val backdrop = rememberBlurBackdrop(enableBlur)
+    // v62：彻底停用 Miuix 渐进模糊玻璃顶栏与 blur backdrop。
+    // 截图里那块盖住标题/监控数值的白色弧罩，正是 progressiveBlur + layerBackdrop 造成的。
+    val cap by AuroraRootState.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val adbGranted = AuroraWirelessAdb.secureSettingsGranted(context)
+    val blueprint = AuroraCoreV2.assemble(AuroraCoreV2.sense(cap, adbGranted), isInDarkTheme())
     Scaffold(
         topBar = {
             TopBar(
                 scrollBehavior = scrollBehavior,
-                backdrop = backdrop,
+                root = cap.root,
             )
         },
         popupHost = { },
         contentWindowInsets = miuixPageHorizontalInsets()
     ) { innerPadding ->
-        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+        Box {
             AuroraBackdrop(modifier = Modifier.matchParentSize())
             LazyColumn(
                 modifier = Modifier
@@ -136,71 +152,75 @@ fun HomePagerMiuix(
                 overscrollEffect = null,
             ) {
                 item {
-                    Column(
-                        modifier = Modifier.padding(top = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        if (state.checkUpdateEnabled) {
-                            UpdateCard(state = state, actions = actions)
-                        }
-                        if (state.showManagerPrBuildWarning) {
-                            WarningCard(stringResource(id = R.string.home_pr_build_warning), level = WarningLevel.Notice)
-                        } else if (state.showKernelPrBuildWarning) {
-                            WarningCard(stringResource(id = R.string.home_pr_kernel_warning), level = WarningLevel.Notice)
-                        }
-                        if (state.showGkiWarning) {
-                            WarningCard(stringResource(id = R.string.home_gki_warning), level = WarningLevel.Notice)
-                        }
-                        if (state.requiresNewKernel) {
-                            WarningCard(
-                                stringResource(
-                                    id = if (state.canInstallKernelUpdate) R.string.require_kernel_version else R.string.require_kernel_version_gki
-                                ),
-                                onClick = if (state.canInstallKernelUpdate) actions.onInstallClick else null
-                            )
-                        }
-                        if (state.requiresNewManager) {
-                            WarningCard(
-                                stringResource(
-                                    id = R.string.require_manager_version
+                    AuroraV2Layout {
+                        AuroraV2Header(blueprint)
+                        val sec = blueprint.sections
+                        AuroraV2Deck(sec[0].id, sec[0].title, sec[0].hint, blueprint.style) {
+                            if (state.checkUpdateEnabled) {
+                                UpdateCard(state = state, actions = actions)
+                            }
+                            if (state.showManagerPrBuildWarning) {
+                                WarningCard(stringResource(id = R.string.home_pr_build_warning), level = WarningLevel.Notice)
+                            } else if (state.showKernelPrBuildWarning) {
+                                WarningCard(stringResource(id = R.string.home_pr_kernel_warning), level = WarningLevel.Notice)
+                            }
+                            if (state.showGkiWarning) {
+                                WarningCard(stringResource(id = R.string.home_gki_warning), level = WarningLevel.Notice)
+                            }
+                            if (state.requiresNewKernel) {
+                                WarningCard(
+                                    stringResource(
+                                        id = if (state.canInstallKernelUpdate) R.string.require_kernel_version else R.string.require_kernel_version_gki
+                                    ),
+                                    onClick = if (state.canInstallKernelUpdate) actions.onInstallClick else null
                                 )
-                            )
+                            }
+                            if (state.requiresNewManager) {
+                                WarningCard(stringResource(id = R.string.require_manager_version))
+                            }
+                            if (state.showLkmUpdate) {
+                                WarningCard(
+                                    message = stringResource(R.string.home_lkm_update_available),
+                                    level = WarningLevel.Notice,
+                                    onClick = actions.onInstallClick,
+                                )
+                            }
+                            if (state.showRootWarning) {
+                                WarningCard(stringResource(id = R.string.grant_root_failed))
+                            }
+                            AuroraHardwareMonitorCard(active = monitorActive)
                         }
-                        if (state.showLkmUpdate) {
-                            WarningCard(
-                                message = stringResource(R.string.home_lkm_update_available),
-                                level = WarningLevel.Notice,
-                                onClick = actions.onInstallClick,
-                            )
+                        // 无 root 架构专属：授权路径提示块，让只读态首页结构与内核态明显不同
+                        if (!cap.root) {
+                            AuroraV2Deck("00", "授权路径", "Shizuku / 无线调试 · 只读态不渲染写动作", blueprint.style) {
+                                AuroraShizukuCard()
+                            }
                         }
-                        if (state.showRootWarning) {
-                            WarningCard(stringResource(id = R.string.grant_root_failed))
+                        AuroraV2Deck(sec[1].id, sec[1].title, sec[1].hint, blueprint.style) {
+                            AuroraHubCard()
                         }
-                        AuroraHardwareMonitorCard(active = monitorActive)
-                        AuroraHubCard()
-                        AuroraUpstreamCard(actions = actions)
-                        AuroraLkmLocalCard()
-                        AuroraDriverStatusCard()
-                        AuroraStatusCard(
-                            state = state,
-                            actions = actions,
-                        )
-                        // 精简界面只保留「核心状态 + 核心快捷操作」，其余全部收起
-                        AuroraQuickActionsCard(actions = actions)
+                        AuroraV2Deck(sec[2].id, sec[2].title, sec[2].hint, blueprint.style) {
+                            AuroraUpstreamCard(actions = actions)
+                            AuroraLkmLocalCard()
+                            AuroraDriverStatusCard()
+                        }
+                        AuroraV2Deck(sec[3].id, sec[3].title, sec[3].hint, blueprint.style) {
+                            AuroraStatusCard(state = state, actions = actions)
+                            AuroraQuickActionsCard(actions = actions)
+                        }
                         if (!AuroraUiStyle.isCompact) {
-                            AuroraInfoCard(state = state)
-                            AuroraSectionTitle(title = stringResource(R.string.aurora_links_section))
-                            AuroraRepoCard(state = state, actions = actions)
-                            AuroraSignatureCard(state = state, actions = actions)
-                            AuroraExtrasCard(actions = actions)
-                            AuroraSectionTitle(title = stringResource(R.string.aurora_features_section))
-                            AuroraBuiltinModulesCard(actions = actions)
-                            AuroraLkmAssetsCard(actions = actions)
-                            SupportLinks(
-                                onOpenUrl = actions.onOpenUrl,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            AuroraV2Deck(sec[4].id, sec[4].title, sec[4].hint, blueprint.style) {
+                                AuroraInfoCard(state = state)
+                                AuroraRepoCard(state = state, actions = actions)
+                                AuroraSignatureCard(state = state, actions = actions)
+                                AuroraExtrasCard(actions = actions)
+                                AuroraBuiltinModulesCard(actions = actions)
+                                AuroraLkmAssetsCard(actions = actions)
+                                SupportLinks(
+                                    onOpenUrl = actions.onOpenUrl,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
                         Spacer(
                             Modifier.height(
@@ -252,17 +272,18 @@ private fun UpdateCard(
 @Composable
 private fun TopBar(
     scrollBehavior: ScrollBehavior,
-    backdrop: LayerBackdrop?,
+    root: Boolean,
 ) {
+    // 保留组件以兼容 Miuix 滚动行为，但关掉产生白罩的玻璃层，标题换成控制台式小标题
     GlassTopAppBar(
-        expandable = !shouldShowSplitPane(),
+        expandable = false,
         titleAlpha = LocalRailTitleAlpha.current,
         centerObstructionStart = LocalRailCenterObstructionStart.current(),
         contentModifier = Modifier.miuixPageTopBarInsets(),
         defaultWindowInsetsPadding = false,
-        backdrop = backdrop,
-        progressiveBlur = true,
-        title = stringResource(R.string.app_name),
+        backdrop = null,
+        progressiveBlur = false,
+        title = AuroraShellV2.chromeTitle(root),
         actions = {
             RebootListPopupMiuix()
         },

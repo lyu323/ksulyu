@@ -90,7 +90,9 @@ fun fmtPower(v: Float?): String = if (v == null || v < 0f) "—" else String.for
  * 不占用主线程、不每帧重组整页。
  */
 object AuroraDeviceMonitor {
-    private const val INTERVAL = 1000L
+    // v62 前固定 1s；现在由 AuroraSchedulerV2 双轨调度契约给出：
+    // root 内核态轨道 1000ms（均衡档），无 root 只读轨道 9000ms（只读档）。
+    // resolve() 内已做 250ms 下限，这里不再叠一层下限，否则流畅档 500ms 会被压回 1000ms。
     private val _snapshot = MutableStateFlow(HardwareSnapshot())
     val snapshot: StateFlow<HardwareSnapshot> = _snapshot.asStateFlow()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -116,7 +118,8 @@ object AuroraDeviceMonitor {
                 val snap = sampleOnce()
                 _snapshot.value = snap
                 AuroraWidgetProvider.push(ksuApp, snap)
-                delay(INTERVAL)
+                // 每次循环重取调度间隔：root 能力变化后下一帧即切轨，无需重启采样器
+                delay(AuroraSchedulerV2.intervalFor())
             }
         }
     }

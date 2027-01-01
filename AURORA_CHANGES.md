@@ -1502,3 +1502,17 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - `AuroraRuntime` 扩到十一层，新增 `Visual` 层；系统诊断内联视觉层报告
 - 修 4 处真 bug：薄雾 veil 透壁纸、玻璃壳未换、默认页 remember 无 key、深色底文字不可读
 - 新增 `BUGFIX_v61.md`；发布链先做源码编译预检再打标签
+
+## v3.3.2-aurora.62 — 顶栏玻璃罩修复 + 整套 UI 框架重制
+
+- 修截图圈出的白色弧罩：`GlassTopAppBar progressiveBlur` / `layerBackdrop` 生成，
+  盖住标题与监控数值；顶栏关 blur / backdrop、Box 去掉 layerBackdrop
+- 新增 `AuroraShellV2.kt`：页头 + 5 个编号 Deck 的分区式控制台骨架，
+  取代「KSUYU 大字 + 一串玻璃卡平铺」；root / 无 root 两套分区与专属授权块
+- `HomeMiuix.kt` 主渲染链重排：新 chrome 标题、AuroraV2Header、全部功能卡装入 Deck
+- 新增 `AuroraCoreV2.kt`：Sense → Gate → Schedule → Render → Act 五阶段管线，
+  Blueprint 真实驱动首页分区骨架
+- 新增 `AuroraSchedulerV2.kt`：双轨执行契约，真实驱动监控采样 delay、
+  页头档位与完整诊断；修掉重复下限压回流畅档的问题
+- `AuroraRuntime` 扩到十二层，新增 Pipeline 层；设计页升级「系统架构 · v62」
+- 新增 `BUGFIX_v62.md`
