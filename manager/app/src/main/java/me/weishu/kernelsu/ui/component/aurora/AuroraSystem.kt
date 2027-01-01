@@ -3,7 +3,7 @@ package me.weishu.kernelsu.ui.component.aurora
 import android.content.Context
 
 /**
- * v59 兼容门面：真正的底层系统架构已迁移到 [AuroraRuntime]（七层单一运行时容器）。
+ * v59 兼容门面：真正的底层系统架构已迁移到 [AuroraRuntime]（分层单一运行时容器）。
  *
  * 保留原有 API 只是为了让 v57/v58 时期的卡片无需改动即可继续工作；
  * 新代码请直接使用 AuroraRuntime。此处不持有任何状态，全部委托。

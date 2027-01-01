@@ -1478,3 +1478,17 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
   fullReport 重复拼接矩阵与重复 detect、选择态不回写调用方、重复 Composable
 - 新增 `BUGFIX_v59.md`；配套模块升级 v1.12.0（plan 数据单源化 + arch 架构自检）
 - 发布链编译修复：补 `setValue` import、修 `resolveLabel` 缺 return，并做全包委托/末行扫描
+
+## v3.3.2-aurora.60 — 新底层调度与双 UI 架构
+
+- `AuroraRuntime` 扩到十层：新增调度层 / UI 风格层 / UI 架构层；缓存命中计数改原子累加
+- 新增 `AuroraPerfScheduler.kt`：root / 无 root 双轨（通道/可写/并发/IO 预算/基准间隔）
+  × 四档（流畅 / 均衡 / 省电 / 只读），轨道由能力硬门控、`Plan` 不可变、采样节流纯函数
+- 新增 `AuroraUiScheme.kt`：深空极光 / 晨雾纸感 双视觉风格 + 内核态 / 只读态 双 UI 架构
+  （各自默认页 / 标题 / 分层 / 交互 / 调度口径）
+- `AuroraSection` 接收 `Style`，圆角 / 间距 / 色板 / 标签渐变按风格取值；
+  HubCard 状态行显示调度档位，默认页由架构决定
+- 设计页升级「系统架构 · v60」六分页，新增复制调度报告 / UI 风格等入口
+- 修 5 处真 bug：无 root 默认页写死、缓存计数非原子、模块 plan 硬编码、
+  模块 check 两处空值、架构层数文案不一致
+- 新增 `BUGFIX_v60.md`；配套模块升级 v1.13.0

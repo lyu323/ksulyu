@@ -2,13 +2,14 @@ package me.weishu.kernelsu.ui.component.aurora
 
 import android.content.Context
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.collections.ArrayDeque
 
 /**
- * v59 新底层系统架构：单一运行时容器。
+ * v60 新底层系统架构：单一运行时容器（十层）。
  *
  * 取代 v57/v58 里"能力 / 门控 / 启动 / 采样 / 内核 / 诊断"六个平铺 object，
- * 收敛为一个 Runtime，内含七层；所有层都是纯值对象或同步逻辑，
+ * 收敛为一个 Runtime，内含十层；所有层都是纯值对象或同步逻辑，
  * 不持有 Context、不执行 shell、不联网、不引入新依赖。
  *
  * UI 只通过 Runtime 取快照与报告；AuroraSystem 保留为兼容门面（委托到此处）。
@@ -127,28 +128,45 @@ object AuroraRuntime {
      */
     object Cache {
         private val map = ConcurrentHashMap<String, Any>()
-        @Volatile private var hits = 0
-        @Volatile private var misses = 0
+        private val hits = AtomicInteger(0)
+        private val misses = AtomicInteger(0)
 
+        /**
+         * 命中计数改原子累加：v59 的 `@Volatile Int` 上 `hits++` 不是原子操作，
+         * 多线程同时探测会丢计数；这里 getOrPut 仍保持「先查后建」的简单语义，
+         * 值对象不可变，重复创建无副作用。
+         */
         @Suppress("UNCHECKED_CAST")
         fun <T : Any> getOrPut(key: String, producer: () -> T): T {
             val v = map[key]
-            if (v != null) { hits++; return v as T }
-            misses++
+            if (v != null) { hits.incrementAndGet(); return v as T }
+            misses.incrementAndGet()
             val created = producer()
-            map[key] = created
-            return created
+            map.putIfAbsent(key, created)
+            return map[key] as T
         }
 
         fun peek(key: String): Any? = map[key]
         fun put(key: String, value: Any) { map[key] = value }
         fun contains(key: String): Boolean = map.containsKey(key)
         fun keys(): List<String> = map.keys.toList().sorted()
-        fun stats(): String = "命中 $hits / 未命中 $misses · 条目 ${map.size}"
+        fun stats(): String = "命中 ${hits.get()} / 未命中 ${misses.get()} · 条目 ${map.size}"
         fun clear() { map.clear() }
     }
 
-    // ---------------- 6. 内核层 ----------------
+    // ---------------- 6. 调度层 ----------------
+
+    /** 性能调度由 AuroraPerfScheduler 提供双轨策略，Runtime 只做解析与索引。 */
+    object Scheduling {
+        fun plan(c: Capability, tier: AuroraPerfScheduler.Tier? = null): AuroraPerfScheduler.Plan =
+            AuroraPerfScheduler.resolve(c, tier)
+
+        fun summary(c: Capability): String = plan(c).summary
+
+        fun state(): String = "双轨（root / 无 root）· 四档（流畅 / 均衡 / 省电 / 只读）"
+    }
+
+    // ---------------- 7. 内核层 ----------------
 
     /** 内核矩阵与授信链仍由 AuroraKernelArch 提供，Runtime 只做索引与缓存键。 */
     object Kernel {
@@ -158,22 +176,29 @@ object AuroraRuntime {
             "${AuroraKernelArch.Mode.values().size} 路径 · ${AuroraLkmLocal.KMI_TABLE.size} KMI · ${AuroraKernelArch.ASSETS.size} 资产"
     }
 
-    // ---------------- 7. 诊断层 ----------------
+    // ---------------- 8. 诊断层 ----------------
 
     object Diagnostics {
-        /** 同步系统报告：七层 + UI 架构 + 流畅度架构 + 内核矩阵，一次聚合。 */
+        /** 同步系统报告：十层 + UI 架构 + 流畅度架构 + 内核矩阵，一次聚合。 */
         fun systemReport(c: Capability): String = buildString {
             appendLine("KSUYU · 系统架构诊断（v59）")
-            appendLine("运行时：AuroraRuntime（七层单一入口）")
+            appendLine("运行时：AuroraRuntime（十层单一入口）")
             appendLine("能力层：${c.level} · 通道 ${c.channel}")
             appendLine("门控层：${Gate.reason(c)} · 可写=${Gate.canWrite(c)}")
             appendLine("生命周期层：${Lifecycle.state()}")
             appendLine("帧调度层：${Frames.stats()}")
             appendLine("缓存层：${Cache.stats()} · 键 ${Cache.keys().joinToString().ifEmpty { "（空）" }}")
+            appendLine("调度层：${Scheduling.summary(c)}")
+            appendLine("调度状态：${Scheduling.state()}")
             appendLine("内核层：${Kernel.summary()}")
-            appendLine("诊断层：能力 → 词条 → 内核 → 流畅度 → 通道 → 架构 一次聚合")
+            appendLine("UI 架构层：${AuroraUiScheme.architecture(c.root).name} / 风格 ${AuroraUiScheme.forCapability(c.root).name}")
+            appendLine("诊断层：能力 → 词条 → 内核 → 流畅度 → 调度 → 双 UI 架构 → 通道 一次聚合")
             appendLine()
             append(AuroraFrameArch.report(Frames.snapshot()))
+            appendLine()
+            append(AuroraPerfScheduler.report(c))
+            appendLine()
+            append(AuroraUiScheme.report(c.root))
             appendLine()
             append(AuroraHubSpec.summary(c.root))
             appendLine()
@@ -205,9 +230,11 @@ object AuroraRuntime {
         "门控层" to "Runtime.Gate 统一写动作判定与状态文案",
         "生命周期层" to "Runtime.Lifecycle 单次引导（失败可重试）",
         "帧调度层" to "Runtime.Frames + AuroraFrameArch 帧预算 / 重组抑制 / IO 合并",
-        "缓存层" to "Runtime.Cache 键控只读值对象，命中即复用（含命中统计）",
+        "缓存层" to "Runtime.Cache 键控只读值对象，命中即复用（原子计数）",
+        "调度层" to "Runtime.Scheduling + AuroraPerfScheduler root/无 root 双轨 × 四档",
         "内核层" to "AuroraKernelArch 双模式 / ${AuroraLkmLocal.KMI_TABLE.size} KMI / ${AuroraKernelArch.ASSETS.size} 资产",
-        "诊断层" to "Runtime.Diagnostics 一份报告聚合七层 + UI + 流畅度",
-        "UI 层" to "AuroraTokens / AuroraSection / AuroraHubSpec / AuroraRenderPolicy",
+        "诊断层" to "Runtime.Diagnostics 一份报告聚合十层 + UI + 流畅度",
+        "UI 风格层" to "AuroraUiScheme 深空极光 / 晨雾纸感 双视觉风格",
+        "UI 架构层" to "AuroraUiScheme.Architecture root 后 / 无 root 双结构 + AuroraRenderPolicy",
     )
 }

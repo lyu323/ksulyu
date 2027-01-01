@@ -239,3 +239,26 @@ UI 层        AuroraHubCard → AuroraSection → AuroraHubSpec.pages[i].content
 - 单向依赖：UI → 策略 → Runtime → 执行；门面不参与运行时决策。
 - 缓存键 `kernel|uname -r|arch|资产数`，所有内核探测共用一份 Detect。
 - 帧预算是策略约束；观测只在用户主动复制诊断时产生，不参与首帧与重组。
+
+## v60 双轨调度与双 UI 架构总览
+
+```
+UI 风格      AuroraUiScheme.Style 深空极光(root) / 晨雾纸感(无 root)
+UI 架构      AuroraUiScheme.Architecture 内核态 / 只读态（默认页/标题/分层/交互）
+设计系统      AuroraTokens（兼容）+ AuroraSection(style)
+流畅度        AuroraFrameArch（帧预算 / 重组抑制 / IO 合并）
+──────────────────────────────────────────────
+底层系统      AuroraRuntime（十层单一运行时容器）
+  能力/门控/生命周期/帧调度/缓存/调度/内核/诊断/UI风格/UI架构
+性能调度      AuroraPerfScheduler
+  root 轨道    ksud / supercall / Rust 引擎 · 可写 · 并发2 · 8ms · 1s
+  无 root 轨道 Shizuku / secure settings · 禁写 · 并发1 · 4ms · 3s
+  档位        流畅 / 均衡 / 省电 / 只读（只改间隔与预算，不越轨）
+──────────────────────────────────────────────
+执行          AuroraChunqiuEngine / AuroraLkmLocal / ksud 通道
+兼容门面      AuroraSystem（仅委托，无状态）
+```
+
+- 单向依赖：UI 风格/架构 → 策略 → Runtime → 执行。
+- root 与无 root 不是同一套 UI 换配色，而是两套默认页、两套分层、两条调度轨道。
+- 调度预算是策略约束；观测只在用户主动复制诊断时产生，不参与首帧与重组。
