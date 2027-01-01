@@ -138,8 +138,8 @@ internal fun NavigationRailMiuix(
                     badge = rememberNavigationBadge(realPage, badgeState),
                 )
             },
-            selectedIndex = navPolicy.positionOf(mainState.selectedPage),
-            onSelect = { mainState.animateToPage(navPolicy.pageAt(it)) },
+            selectedIndex = AuroraNavArch.positionOf(mainState.selectedPage),
+            onSelect = { mainState.animateToPage(AuroraNavArch.pageAt(it)) },
             backdrop = backdrop,
             modifier = Modifier.windowInsetsPadding(miuixSafeInsets()),
             defaultWindowInsetsPadding = false,
