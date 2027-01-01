@@ -38,9 +38,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.data.repository.SettingsRepositoryImpl
 import me.weishu.kernelsu.ui.LocalMainPagerState
+import me.weishu.kernelsu.ui.component.aurora.AuroraNavArch
 
 @Composable
 internal fun rememberMaterialNavigationRailState(): WideNavigationRailState {
@@ -65,6 +67,8 @@ internal fun NavigationRailMaterial(
     modifier: Modifier = Modifier,
 ) {
     val mainPagerState = LocalMainPagerState.current
+    val navPolicy = AuroraNavArch.forRoot(Natives.isFullFeatured())
+    val badgeState = if (navPolicy.badgeEnabled) navigationBadge else NavigationBadgeState()
 
     val items = listOf(
         Triple(R.string.home, Icons.Filled.Home, Icons.Outlined.Home),
@@ -119,7 +123,7 @@ internal fun NavigationRailMaterial(
                     NavigationIconWithBadge(
                         icon = if (selected) selectedIcon else unselectedIcon,
                         contentDescription = stringResource(label),
-                        badge = badgeFor(index, navigationBadge),
+                        badge = badgeFor(index, badgeState),
                     )
                 },
                 label = { Text(stringResource(label)) }

@@ -6,10 +6,10 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.collections.ArrayDeque
 
 /**
- * v62 管线内核：Runtime 作为兼容容器，新架构由 AuroraCoreV2 承担。
+ * v64 管线内核：Runtime 作为兼容容器，新架构由 AuroraCoreV2 + AuroraNavArch 承担。
  *
  * 取代 v57/v58 里"能力 / 门控 / 启动 / 采样 / 内核 / 诊断"六个平铺 object，
- * 收敛为一个 Runtime，内含十二层；所有层都是纯值对象或同步逻辑，
+ * 收敛为一个 Runtime，内含十三层；所有层都是纯值对象或同步逻辑，
  * 不持有 Context、不执行 shell、不联网、不引入新依赖。
  *
  * UI 只通过 Runtime 取快照与报告；AuroraSystem 保留为兼容门面（委托到此处）。
@@ -199,10 +199,10 @@ object AuroraRuntime {
     // ---------------- 10. 诊断层 ----------------
 
     object Diagnostics {
-        /** 同步系统报告：十二层 + UI 架构 + 流畅度架构 + 内核矩阵，一次聚合。 */
+        /** 同步系统报告：十三层 + UI 架构 + 流畅度架构 + 内核矩阵，一次聚合。 */
         fun systemReport(c: Capability): String = buildString {
             appendLine("KSUYU · 系统架构诊断（v59）")
-            appendLine("运行时：AuroraRuntime（十二层容器，AuroraCoreV2 为管线内核）")
+            appendLine("运行时：AuroraRuntime（十三层容器，AuroraCoreV2 为管线内核）")
             appendLine("能力层：${c.level} · 通道 ${c.channel}")
             appendLine("门控层：${Gate.reason(c)} · 可写=${Gate.canWrite(c)}")
             appendLine("生命周期层：${Lifecycle.state()}")
@@ -213,6 +213,7 @@ object AuroraRuntime {
             appendLine("内核层：${Kernel.summary()}")
             appendLine("UI 架构层：${AuroraUiScheme.architecture(c.root).name} / 风格 ${AuroraUiScheme.forCapability(c.root).name}")
             appendLine("管线层：${Pipeline.state(c)}")
+            appendLine("导航栏：${AuroraNavArch.forRoot(c.root).summary}")
             appendLine("视觉层：${Visual.state(c.root)}")
             appendLine("诊断层：能力 → 词条 → 内核 → 流畅度 → 调度 → 双 UI 架构 → 视觉层 → 通道 一次聚合")
             appendLine()
@@ -229,6 +230,8 @@ object AuroraRuntime {
             append(AuroraSchedulerV2.report())
             appendLine()
             append(auroraV2ShellReport(Pipeline.blueprint(c)))
+            appendLine()
+            append(AuroraNavArch.report(c.root))
             appendLine()
             append(AuroraHubSpec.summary(c.root))
             appendLine()
@@ -263,10 +266,11 @@ object AuroraRuntime {
         "缓存层" to "Runtime.Cache 键控只读值对象，命中即复用（原子计数）",
         "调度层" to "Runtime.Scheduling + AuroraPerfScheduler root/无 root 双轨 × 四档",
         "内核层" to "AuroraKernelArch 双模式 / ${AuroraLkmLocal.KMI_TABLE.size} KMI / ${AuroraKernelArch.ASSETS.size} 资产",
-        "诊断层" to "Runtime.Diagnostics 一份报告聚合十二层 + UI + 流畅度",
+        "诊断层" to "Runtime.Diagnostics 一份报告聚合十三层 + UI + 流畅度",
         "UI 风格层" to "AuroraUiScheme 深空极光 / 晨雾纸感 双视觉风格",
         "UI 架构层" to "AuroraUiScheme.Architecture root 后 / 无 root 双结构 + AuroraRenderPolicy",
         "管线层" to "AuroraCoreV2 五阶段管线 + Blueprint 真实驱动首页分区骨架",
+        "导航层" to "AuroraNavArch 双轨策略：root / 无 root 均有导航栏、角标与重加载按轨道收敛",
         "视觉层" to "AuroraUiV2 不透明整页底 + 新卡片壳，接管 AuroraBackdrop / AuroraGlassCard",
     )
 }

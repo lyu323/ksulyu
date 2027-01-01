@@ -69,6 +69,7 @@ import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.core.AuroraStartup
+import me.weishu.kernelsu.ui.component.aurora.AuroraNavArch
 import me.weishu.kernelsu.ui.component.aurora.AuroraPageBackdrop
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
@@ -407,12 +408,16 @@ fun MainScreen(
     val useNavigationRail = useNavigationRail(enableFloatingBottomBar)
     val uiMode = LocalUiMode.current
     val isFullFeatured = Natives.isFullFeatured()
-    val glassRailState = if (useNavigationRail && uiMode == UiMode.Miuix && isFullFeatured) {
+    // v64 双轨导航栏架构：rail 状态不再要求 isFullFeatured。
+    // 旧逻辑在无 root 时把两个 railState 置 null，且 BottomBar 也 return，
+    // 于是无 root 既没有侧栏也没有底栏、pager 手势还被禁用，完全无法切页。
+    val navPolicy = remember(isFullFeatured) { AuroraNavArch.forRoot(isFullFeatured) }
+    val glassRailState = if (useNavigationRail && uiMode == UiMode.Miuix && navPolicy.railStateEnabled) {
         rememberMiuixNavigationRailState()
     } else {
         null
     }
-    val materialRailState = if (useNavigationRail && uiMode == UiMode.Material && isFullFeatured) {
+    val materialRailState = if (useNavigationRail && uiMode == UiMode.Material && navPolicy.railStateEnabled) {
         rememberMaterialNavigationRailState()
     } else {
         null
@@ -433,11 +438,21 @@ fun MainScreen(
         PagerInterceptionMode.Native
     }
     val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxis
-    var userScrollEnabled by remember(isFullFeatured) { mutableStateOf(isFullFeatured) }
+    // 无 root 也允许手势切页；只读轨道只是关掉角标与昂贵页面加载。
+    var userScrollEnabled by remember(navPolicy.pagerGestureEnabled) {
+        mutableStateOf(navPolicy.pagerGestureEnabled)
+    }
 
     val enableNavigationBadge = LocalEnableNavigationBadge.current
-    val badgeEnabled = enableNavigationBadge && isFullFeatured
+    val badgeEnabled = enableNavigationBadge && navPolicy.badgeEnabled
     val moduleUiState by moduleViewModel.uiState.collectAsStateWithLifecycle()
+    // 角标计数用 derivedStateOf 缓存：uiState 变化不再每次重组都扫两遍列表
+    val moduleEnabledCount by remember(moduleUiState) {
+        derivedStateOf { moduleUiState.modules.count { it.enabled } }
+    }
+    val moduleUpdatableCount by remember(moduleUiState) {
+        derivedStateOf { moduleUiState.updateInfo.count { it.value.downloadUrl.isNotBlank() } }
+    }
 
     val superUserViewModel = viewModel<SuperUserViewModel>()
     val grantedUidCount by remember(superUserViewModel) {
@@ -475,8 +490,8 @@ fun MainScreen(
     val navigationBadge = if (badgeEnabled) {
         NavigationBadgeState(
             superuserCount = superuserCount,
-            moduleEnabledCount = moduleUiState.modules.count { it.enabled },
-            moduleUpdatableCount = moduleUiState.updateInfo.count { it.value.downloadUrl.isNotBlank() },
+            moduleEnabledCount = moduleEnabledCount,
+            moduleUpdatableCount = moduleUpdatableCount,
         )
     } else {
         NavigationBadgeState()

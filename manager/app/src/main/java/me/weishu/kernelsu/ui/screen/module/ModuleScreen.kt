@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.data.script.ScriptRepository
 import me.weishu.kernelsu.ui.LocalUiMode
+import me.weishu.kernelsu.ui.component.aurora.AuroraNavArch
 import me.weishu.kernelsu.ui.UiMode
 import me.weishu.kernelsu.ui.component.SearchStatus
 import me.weishu.kernelsu.ui.navigation3.LocalNavigator
@@ -68,7 +69,8 @@ fun ModulePager(
             viewModel.refreshEnvironmentState()
             viewModel.initializePreferences()
             val state = viewModel.uiState.value
-            if (!state.hasLoaded && !state.isRefreshing) {
+            // v64 性能：只读轨道跳过模块列表 fetch；环境状态与偏好初始化仍保留（轻量）
+            if (AuroraNavArch.allowHeavyPageLoads() && !state.hasLoaded && !state.isRefreshing) {
                 viewModel.fetchModuleList()
             }
             if (Build.VERSION.SDK_INT >= 33 && !notificationPermissionRequested) {
@@ -84,7 +86,7 @@ fun ModulePager(
     }
 
     LifecycleResumeEffect(Unit) {
-        if (initialResumeHandled.value && latestIsCurrentPage) {
+        if (AuroraNavArch.allowHeavyPageLoads() && initialResumeHandled.value && latestIsCurrentPage) {
             viewModel.refreshOnResume()
         }
         initialResumeHandled.value = true

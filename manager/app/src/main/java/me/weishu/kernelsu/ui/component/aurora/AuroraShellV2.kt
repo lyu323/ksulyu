@@ -94,6 +94,11 @@ fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
             fontSize = 10.sp,
             color = s.accent,
         )
+        Text(
+            text = "导航栏 ${blueprint.nav.track.label} · ${blueprint.nav.destinationCount} 项 · 角标=${if (blueprint.nav.badgeEnabled) "开" else "关"} · 重加载=${if (blueprint.nav.heavyPageLoads) "开" else "关"}",
+            fontSize = 10.sp,
+            color = s.subInk,
+        )
     }
 }
 
@@ -158,6 +163,7 @@ fun auroraV2ShellReport(b: AuroraCoreV2.Blueprint): String = buildString {
     appendLine("骨架：AuroraV2Layout + ${b.sections.size} 个 AuroraV2Deck（编号 / 细线 / 实色面板）")
     b.sections.forEach { appendLine("  ${it.id} [${it.slot}] ${it.title} · ${it.hint}") }
     appendLine("样式：${b.style.name} · ${b.style.desc}")
+    appendLine("导航栏：${b.nav.summary}（v64 双轨架构，root / 无 root 均有栏可切页）")
     appendLine("旧层已停用：GlassTopAppBar progressiveBlur / blur backdrop / FrostVeil / 壁纸透出")
     appendLine("说明：组件为真实渲染骨架，真机观感仍需用户确认")
 }

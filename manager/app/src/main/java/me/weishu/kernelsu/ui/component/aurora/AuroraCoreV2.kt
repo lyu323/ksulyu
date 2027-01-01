@@ -72,6 +72,7 @@ object AuroraCoreV2 {
         val style: AuroraUiV2.Scheme,
         val chrome: String,
         val headline: String,
+        val nav: AuroraNavArch.Policy,
         val sections: List<Section>,
     ) {
         val trackLabel: String get() = directive.track.label
@@ -121,6 +122,7 @@ object AuroraCoreV2 {
             style = AuroraUiV2.forRoot(root, dark),
             chrome = if (root) "AURORA / 内核控制台" else "AURORA / 只读诊断台",
             headline = if (root) "内核控制台" else "只读诊断台",
+            nav = AuroraNavArch.forRoot(root),
             sections = if (compact) all.dropLast(1) else all,
         )
     }
@@ -140,6 +142,7 @@ object AuroraCoreV2 {
         appendLine("Gate：${b.gate.reason}")
         appendLine("Schedule：${b.directive.summary}")
         appendLine("Render：${b.chrome} / ${b.style.name} / ${b.sections.size} 分区（slot 驱动装配）")
+        appendLine("Nav：${b.nav.summary}")
         b.sections.forEach { appendLine("  ${it.id} [${it.slot}] ${it.title} · ${it.hint}") }
         append(actSurface(b))
         appendLine("说明：Blueprint 真实驱动 AuroraV2Shell 分区骨架，不是纯说明文本")

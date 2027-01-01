@@ -22,7 +22,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
+import me.weishu.kernelsu.ui.component.aurora.AuroraNavArch
 import me.weishu.kernelsu.data.repository.SettingsRepositoryImpl
 import me.weishu.kernelsu.ui.LocalMainPagerState
 import me.weishu.kernelsu.ui.component.miuix.GlassSearchHost
@@ -102,6 +104,9 @@ internal fun NavigationRailMiuix(
     content: @Composable () -> Unit,
 ) {
     val mainState = LocalMainPagerState.current
+    // v64：rail 自身也按轨道收敛角标状态，与底栏、MainActivity 同一份策略
+    val navPolicy = AuroraNavArch.forRoot(Natives.isFullFeatured())
+    val badgeState = if (navPolicy.badgeEnabled) navigationBadge else NavigationBadgeState()
     val titleAlpha: () -> Float = remember(state) { { state.progress } }
     val centerObstructionStart: () -> Dp = remember(state) {
         { if (!state.expanded && state.collapsedWidth > 0.dp) state.collapsedStart else Dp.Unspecified }
@@ -129,7 +134,7 @@ internal fun NavigationRailMiuix(
                 GlassNavigationItem(
                     icon = destination.icon,
                     label = stringResource(destination.label),
-                    badge = rememberNavigationBadge(index, navigationBadge),
+                    badge = rememberNavigationBadge(index, badgeState),
                 )
             },
             selectedIndex = mainState.selectedPage,

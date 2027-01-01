@@ -29,11 +29,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import me.weishu.kernelsu.Natives
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.LocalMainPagerState
+import me.weishu.kernelsu.ui.component.aurora.AuroraNavArch
 
 @Composable
 fun BottomBarMaterial(navigationBadge: NavigationBadgeState) {
-    val fullFeatured = Natives.isFullFeatured()
-    if (!fullFeatured) return
+    // v64：只读态也渲染导航栏，角标状态按轨道收敛
+    val navPolicy = AuroraNavArch.forRoot(Natives.isFullFeatured())
+    if (!navPolicy.barVisible) return
+    val badgeState = if (navPolicy.badgeEnabled) navigationBadge else NavigationBadgeState()
 
     val mainPagerState = LocalMainPagerState.current
 
@@ -63,7 +66,7 @@ fun BottomBarMaterial(navigationBadge: NavigationBadgeState) {
                     NavigationIconWithBadge(
                         icon = if (selected) selectedIcon else unselectedIcon,
                         contentDescription = stringResource(label),
-                        badge = badgeFor(index, navigationBadge),
+                        badge = badgeFor(index, badgeState),
                     )
                 },
                 label = {

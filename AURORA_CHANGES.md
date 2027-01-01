@@ -1529,3 +1529,16 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - `AuroraSchedulerV2.intervalLabel()` 与 delay 同源，修「页头 9000ms / 卡上 1s 采样」矛盾
 - 根底柔光改按尺寸比例；监控组件 3 处过时注释同步更新
 - 新增 `BUGFIX_v63.md`
+
+## v3.3.2-aurora.64 — 双轨导航栏 + 性能与功能完善
+
+- 新增 `AuroraNavArch.kt`：root / 无 root 两轨都保证 4 项导航栏与手势切页；
+  角标与昂贵页面加载按轨道收敛
+- 修真 bug：`BottomBarMiuix` / `BottomBarMaterial` 在无 root 时 `return`、
+  railState 绑死 `isFullFeatured`、`userScrollEnabled` 绑死 `isFullFeatured`
+  —— 旧版无 root 完全没有导航栏且无法切页
+- 性能：只读态跳过应用列表 / 模块列表加载；角标计数 derivedStateOf 缓存；
+  navPolicy remember 缓存
+- 四个导航栏组件统一收敛 badgeState；`AuroraCoreV2.Blueprint` 带 nav 策略，
+  首页页头、完整诊断、设计页、Runtime 十三层报告全部接入
+- 新增 `BUGFIX_v64.md`

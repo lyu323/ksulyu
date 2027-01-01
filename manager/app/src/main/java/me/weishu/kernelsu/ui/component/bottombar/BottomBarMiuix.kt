@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.weishu.kernelsu.Natives
+import me.weishu.kernelsu.ui.component.aurora.AuroraNavArch
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.LocalMainPagerState
 import me.weishu.kernelsu.ui.component.FloatingBottomBar
@@ -51,8 +52,10 @@ fun BottomBarMiuix(
     navigationBadge: NavigationBadgeState,
     modifier: Modifier,
 ) {
-    val fullFeatured = Natives.isFullFeatured()
-    if (!fullFeatured) return
+    // v64：只读态也渲染导航栏。旧版在此直接 return，导致无 root 没有底栏。
+    val navPolicy = AuroraNavArch.forRoot(Natives.isFullFeatured())
+    if (!navPolicy.barVisible) return
+    val badgeState = if (navPolicy.badgeEnabled) navigationBadge else NavigationBadgeState()
 
     val mainState = LocalMainPagerState.current
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
@@ -72,7 +75,7 @@ fun BottomBarMiuix(
                 GlassNavigationItem(
                     icon = item.icon,
                     label = item.label,
-                    badge = rememberNavigationBadge(index, navigationBadge),
+                    badge = rememberNavigationBadge(index, badgeState),
                 )
             },
             selectedIndex = mainState.selectedPage,
@@ -102,7 +105,7 @@ fun BottomBarMiuix(
                 ) {
                     // Icon and label take LocalContentColor so the FloatingBottomBar backdrop copy
                     // can recolor them to the accent tone inside the indicator pill.
-                    val badge = navigationBadgeFor(index, navigationBadge, floating = true)
+                    val badge = navigationBadgeFor(index, badgeState, floating = true)
                     val icon: @Composable () -> Unit = {
                         Icon(
                             imageVector = item.icon,

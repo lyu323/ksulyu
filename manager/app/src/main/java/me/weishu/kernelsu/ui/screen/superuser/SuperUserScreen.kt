@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import me.weishu.kernelsu.ui.LocalUiMode
+import me.weishu.kernelsu.ui.component.aurora.AuroraNavArch
 import me.weishu.kernelsu.ui.UiMode
 import me.weishu.kernelsu.ui.component.SearchStatus
 import me.weishu.kernelsu.ui.navigation3.Navigator
@@ -31,7 +32,8 @@ fun SuperUserPager(
     LaunchedEffect(isCurrentPage) {
         if (isCurrentPage) {
             val state = viewModel.uiState.value
-            if (!state.hasLoaded && !state.isRefreshing) {
+            // v64 性能：只读轨道不扫全量应用列表（一进超级用户页就加载是旧版最贵的一次 IO）
+            if (AuroraNavArch.allowHeavyPageLoads() && !state.hasLoaded && !state.isRefreshing) {
                 viewModel.initializePreferences()
                 viewModel.loadAppList()
             }
@@ -43,7 +45,7 @@ fun SuperUserPager(
     LifecycleResumeEffect(Unit) {
         if (initialResumeHandled.value && latestIsCurrentPage) {
             val state = viewModel.uiState.value
-            if (!state.isRefreshing) {
+            if (AuroraNavArch.allowHeavyPageLoads() && !state.isRefreshing) {
                 if (!state.hasLoaded) {
                     viewModel.initializePreferences()
                     viewModel.loadAppList()

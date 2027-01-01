@@ -321,3 +321,21 @@ Blueprint.sections  每个 Section 带 slot
 
 - 分区标题、提示、编号、内容全部由同一 `Section` 驱动，两套蓝图不再错位。
 - 顶栏短标题、页头 headline、去重 statusLine 三处文案分层，不重复。
+
+## v64 双轨导航栏契约
+
+```
+能力判定       Natives.isFullFeatured()（唯一来源，不依赖 StateFlow）
+   ↓
+AuroraNavArch.forRoot → Policy
+   ├ barVisible / railStateEnabled / destinationCount → 四个导航栏组件
+   ├ badgeEnabled → MainActivity + 四组件 badgeState 收敛
+   ├ pagerGestureEnabled → userScrollEnabled
+   └ heavyPageLoads → SuperUserPager / ModulePager 加载门控
+   ↓
+Blueprint.nav → 页头状态行 / 完整诊断 / 设计页（十三层报告）
+```
+
+- 关键区分：`isFullFeatured` 只决定**能否读内核数据与显示角标**，
+  不再决定**有没有导航栏**。
+- 只读轨道角标关闭、跳过昂贵加载是性能策略；内核态可用后同套页面自动恢复。
