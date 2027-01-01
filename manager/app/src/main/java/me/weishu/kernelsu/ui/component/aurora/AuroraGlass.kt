@@ -123,8 +123,8 @@ fun auroraGlassChipColor(): Color = auroraLiquidGlassTint(isInDarkTheme()).copy(
 fun AuroraGlassCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    cornerRadius: Dp = 26.dp,
-    contentPadding: Dp = 18.dp,
+    cornerRadius: Dp = 20.dp,
+    contentPadding: Dp = 12.dp,
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
@@ -362,16 +362,16 @@ fun Modifier.liquidGlass(
     val accent = AuroraBackgroundPrefs.accentColor()
     val effect = AuroraBackgroundPrefs.glassEffect
     val f = AuroraBackgroundPrefs.glassAlphaFactor()
-    val colors = remember(dark, accent, effect, f) { liquidGlassColors(dark, accent, effect, f) }
+    // v71：白色描边 / 高光全部去掉，容器压到半透明，融进自定义背景
+    val colors = remember(dark, accent, effect, f) {
+        liquidGlassColors(dark, accent, effect, f).map { it.copy(alpha = (it.alpha * 0.55f).coerceAtLeast(0.10f)) }
+    }
+    val rim = AuroraWallpaperAdapt.rimColor(accent, dark)
     return this.auroraGlassSurface(
         shape = shape,
-        highlight = highlight && !AuroraBackgroundPrefs.perfMode,
+        highlight = false,
         container = colors,
-        rim = listOf(
-            Color.White.copy(alpha = if (dark) 0.28f else 0.30f),
-            Color.White.copy(alpha = 0.08f),
-            accent.copy(alpha = 0.42f),
-        ),
+        rim = listOf(rim, rim.copy(alpha = 0.06f), rim),
     )
 }
 
@@ -397,15 +397,15 @@ fun Modifier.auroraGlassSurface(
             val fill = Brush.linearGradient(container)
             val rimBrush = Brush.linearGradient(rim)
             val topLight = Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = if (dark) 0.055f else 0.075f), Color.Transparent, Color.Transparent),
+                listOf(Color.White.copy(alpha = 0.02f), Color.Transparent, Color.Transparent),
                 startY = 0f, endY = 90.dp.toPx(),
             )
             val topLine = Brush.horizontalGradient(
-                listOf(Color.Transparent, Color.White.copy(alpha = if (dark) 0.30f else 0.35f), Color.Transparent)
+                listOf(Color.Transparent, Color.Transparent, Color.Transparent)
             )
             val accentTint = AuroraBackgroundPrefs.accentColor()
             val bottomLine = Brush.horizontalGradient(
-                listOf(Color.Transparent, accentTint.copy(alpha = if (dark) 0.30f else 0.35f), Color.Transparent)
+                listOf(Color.Transparent, accentTint.copy(alpha = 0.10f), Color.Transparent)
             )
             val sheen = Brush.linearGradient(
                 listOf(Color.Transparent, accentTint.copy(alpha = if (dark) 0.055f else 0.045f), Color.Transparent),

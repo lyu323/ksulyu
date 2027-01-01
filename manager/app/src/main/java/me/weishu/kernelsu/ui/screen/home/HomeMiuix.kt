@@ -175,10 +175,10 @@ fun HomePagerMiuix(
                     .scrollEndHaptic()
                     .overScrollTopAppBar(scrollBehavior)
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 10.dp),
                 contentPadding = innerPadding,
                 // v65：分区间距由外层 Column 的 16dp 收到 12dp，首屏能多露一张卡
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 overscrollEffect = null,
             ) {
                 item(key = "aurora-header") {
@@ -301,7 +301,7 @@ private fun UpdateCard(
         AuroraGlassCard(contentPadding = 10.dp) {
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Text(
-                    text = "发现新版本：${newVersion.versionCode}",
+                    text = "新版本 ${newVersion.versionCode}",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -330,7 +330,7 @@ private fun UpdateCard(
                             )
                         }
                     }
-                    AuroraUpdateViewModel.Phase.READY -> AuroraNoteText("下载完成，点「安装」拉起系统安装器")
+                    AuroraUpdateViewModel.Phase.READY -> AuroraNoteText("下载完成，点「安装」")
                     AuroraUpdateViewModel.Phase.FAILED -> AuroraNoteText(up.message)
                     AuroraUpdateViewModel.Phase.IDLE -> Unit
                 }
@@ -345,14 +345,17 @@ private fun UpdateCard(
                         if (up.phase == AuroraUpdateViewModel.Phase.READY) updateViewModel.installCached()
                         else updateViewModel.downloadAndInstall(newVersion.downloadUrl, newVersion.downloadUrl)
                     }
+                    // v71：不再 ACTION_VIEW 跳 github.com（系统弹「想要打开 GitHub」），
+                    // 复制下载链接不启动任何外部 App
+                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
                     AuroraUpdateButton(
-                        text = "浏览器跳转安装",
+                        text = "复制下载链接",
                         modifier = Modifier.weight(1f),
-                    ) { updateViewModel.openInBrowser(newVersion.downloadUrl) }
-                }
-                if (newVersion.changelog.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    AuroraNoteText(newVersion.changelog)
+                    ) {
+                        clipboard?.setPrimaryClip(
+                            android.content.ClipData.newPlainText("apk", newVersion.downloadUrl)
+                        )
+                    }
                 }
             }
         }

@@ -308,7 +308,7 @@ fun AuroraInfoCard(state: HomeUiState) {
         AuroraInfoEntry(MiuixIcons.Symbol.Security2.toImageVector(SymbolWeights.Medium), stringResource(R.string.home_selinux_status), selinux, AuroraMint),
         AuroraInfoEntry(MiuixIcons.Symbol.Filter.toImageVector(SymbolWeights.Medium), stringResource(R.string.home_seccomp_status), seccomp, AuroraCyan),
     )
-    AuroraGlassCard(contentPadding = 8.dp) {
+    AuroraGlassCard(contentPadding = 6.dp) {
         Column {
             Row(
                 modifier = Modifier
@@ -321,12 +321,6 @@ fun AuroraInfoCard(state: HomeUiState) {
                         text = stringResource(R.string.aurora_device_section),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = stringResource(R.string.aurora_device_section_summary),
-                        fontSize = 12.sp,
-                        color = colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(top = 2.dp),
                     )
                 }
                 TextButton(
@@ -387,19 +381,13 @@ private data class AuroraInfoEntry(
 /** Replaces the old Aurora toolbox: repository links, repo update prompt and upstream links. */
 @Composable
 fun AuroraRepoCard(state: HomeUiState, actions: HomeActions) {
-    AuroraGlassCard(contentPadding = 8.dp) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+    AuroraGlassCard(contentPadding = 6.dp) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
             Text(
                 text = stringResource(R.string.aurora_repo_title),
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Text(
-                text = stringResource(R.string.aurora_repo_subtitle),
-                fontSize = 12.sp,
-                color = colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 10.dp),
             )
             AuroraUpdateBanner(state = state, actions = actions)
             AuroraActionRow(
@@ -500,19 +488,13 @@ fun AuroraQuickActionsCard(actions: HomeActions) {
         AuroraQuickAction(R.string.aurora_qa_palette, Icons.Rounded.DesignServices, AuroraCyan) { actions.onNavigate(Route.ColorPalette) },
         AuroraQuickAction(R.string.aurora_qa_about, Icons.Rounded.CheckCircleOutline, AuroraViolet) { actions.onNavigate(Route.About) },
     )
-    AuroraGlassCard(contentPadding = 8.dp) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+    AuroraGlassCard(contentPadding = 6.dp) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
             Text(
                 text = stringResource(R.string.aurora_quick_title),
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Text(
-                text = stringResource(R.string.aurora_quick_subtitle),
-                fontSize = 12.sp,
-                color = colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 8.dp),
             )
             items.chunked(2).forEach { row ->
                 Row(
@@ -571,19 +553,13 @@ fun AuroraBuiltinModulesCard(actions: HomeActions) {
     val context = LocalContext.current
     val copied = stringResource(R.string.aurora_builtin_copied)
     val modules = builtinModules()
-    AuroraGlassCard(contentPadding = 8.dp) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+    AuroraGlassCard(contentPadding = 6.dp) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
             Text(
                 text = stringResource(R.string.aurora_builtin_title),
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Text(
-                text = stringResource(R.string.aurora_builtin_subtitle),
-                fontSize = 12.sp,
-                color = colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 8.dp),
             )
             modules.forEach { module ->
                 AuroraActionRow(
@@ -678,19 +654,13 @@ fun AuroraSignatureCard(state: HomeUiState, actions: HomeActions) {
     val accent = if (matched) AuroraMint else AuroraAmber
     val shortCert = if (cert.length >= 16) "${cert.take(16)}…${cert.takeLast(8)}" else cert.ifEmpty { "unknown" }
     val text = stringResource(R.string.aurora_sign_steps, shortCert, AURORA_CERT_SHA256.take(16))
-    AuroraGlassCard(contentPadding = 8.dp) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+    AuroraGlassCard(contentPadding = 6.dp) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
             Text(
                 text = stringResource(R.string.aurora_sign_title),
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Text(
-                text = stringResource(R.string.aurora_sign_subtitle),
-                fontSize = 12.sp,
-                color = colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 10.dp),
             )
             Row(
                 modifier = Modifier
@@ -752,19 +722,13 @@ fun AuroraSignatureCard(state: HomeUiState, actions: HomeActions) {
 fun AuroraExtrasCard(actions: HomeActions) {
     val context = LocalContext.current
     val copied = stringResource(R.string.aurora_extras_copied)
-    AuroraGlassCard(contentPadding = 8.dp) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+    AuroraGlassCard(contentPadding = 6.dp) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
             Text(
                 text = stringResource(R.string.aurora_extras_title),
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Text(
-                text = stringResource(R.string.aurora_extras_subtitle),
-                fontSize = 12.sp,
-                color = colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 8.dp),
             )
             AuroraActionRow(
                 icon = Icons.Rounded.SystemUpdate,
@@ -853,19 +817,13 @@ private fun allLkmUrls(): String = LKM_ASSETS.joinToString("\n") { (arch, kmi) -
 @Composable
 fun AuroraLkmAssetsCard(actions: HomeActions) {
     val kernel = remember { System.getProperty("os.version") ?: "-" }
-    AuroraGlassCard(contentPadding = 8.dp) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+    AuroraGlassCard(contentPadding = 6.dp) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
             Text(
                 text = stringResource(R.string.aurora_lkm_title),
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Text(
-                text = stringResource(R.string.aurora_lkm_subtitle),
-                fontSize = 12.sp,
-                color = colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 6.dp),
             )
             Text(
                 text = stringResource(R.string.aurora_lkm_kernel, kernel),

@@ -238,7 +238,7 @@ fun AuroraArchitectureCard() {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "系统架构 · v66",
+                    text = "架构",
                     fontSize = AuroraTextPrefs.fs(style.titleFs),
                     fontWeight = FontWeight.Bold,
                     color = fg,
@@ -261,60 +261,20 @@ fun AuroraArchitectureCard() {
 
             when (panel) {
                 0 -> {
-                    AuroraArchLine("容器", "AuroraRuntime 十七层容器 / AuroraCoreV2 五阶段管线内核")
-                    AuroraRuntime.LAYERS.forEach { (name, desc) -> AuroraArchLine(name, desc) }
-                    AuroraArchLine("门控", AuroraRuntime.Gate.reason(capability))
                 }
                 1 -> {
                     AuroraArchLine("本机架构", "${arch.name} · 默认页「${arch.defaultPage}」· 标题「${arch.title}」")
-                    AuroraRenderPolicy.LAYERS.forEach { (name, desc) -> AuroraArchLine(name, desc) }
-                    arch.layers.forEach { AuroraArchLine("分层", it) }
-                    val visible = AuroraHubSpec.forCapabilities(capability.root).map { it.label }
-                    val (resolved, needSync) = AuroraRenderPolicy.resolveLabel(arch.defaultPage, visible)
-                    AuroraArchLine("选择解析", "传入 ${arch.defaultPage} → 解析 $resolved · 需同步 $needSync")
                 }
                 2 -> {
-                    AuroraFrameArch.Recomposition.values().forEach { AuroraArchLine(it.label, it.rule) }
-                    AuroraFrameArch.IoMerge.values().forEach { AuroraArchLine(it.label, it.rule) }
-                    AuroraArchLine("帧预算", "${AuroraFrameArch.FRAME_BUDGET_MS}ms / 启动 ${AuroraFrameArch.STARTUP_BUDGET_MS}ms")
                 }
                 3 -> {
-                    AuroraArchLine("本机计划", plan.summary)
-                    AuroraArchLine("判定", plan.reason)
-                    AuroraPerfScheduler.Track.values().forEach {
-                        AuroraArchLine(it.label, "可写=${it.allowWrite} · 并发 ${it.maxConcurrent} · 预算 ${it.ioBudgetMs}ms · 间隔 ${it.baseIntervalMs}ms")
-                    }
-                    AuroraPerfScheduler.Tier.values().forEach { AuroraArchLine(it.label, it.desc) }
-                    AuroraArchLine("交互", arch.interaction)
-                    AuroraArchLine("调度", arch.scheduling)
                 }
                 4 -> {
-                    listOf(AuroraUiScheme.ROOT, AuroraUiScheme.NO_ROOT).forEach {
-                        AuroraArchLine(it.name, it.desc)
-                        AuroraArchLine("视觉", "卡片 ${it.card} / 面板 ${it.panel} / 标签 ${it.chip} / 间距 ${it.gap} / 浓度 ${it.panelAlpha}")
-                    }
-                    AuroraArchLine("本机风格", "${style.name} · ${style.desc}")
-                    AuroraArchLine("双架构", "${AuroraUiScheme.ROOT_ARCH.name} / ${AuroraUiScheme.NO_ROOT_ARCH.name}")
-                    AuroraArchLine("视觉层", AuroraRuntime.Visual.state(capability.root))
-                    AuroraArchLine("视觉", "${AuroraUiV2.forRoot(capability.root).desc}")
-                    AuroraArchLine("管线", AuroraRuntime.Pipeline.state(capability))
                     AuroraArchLine("调度契约", AuroraSchedulerV2.resolve(AuroraSchedulerV2.Track.values()[if (capability.root) 0 else 1]).summary)
                     AuroraArchLine("导航栏", AuroraNavArch.forRoot(capability.root).summary)
                     AuroraArchLine("电源态", AuroraPowerArch.stateLine())
-                    AuroraArchLine("壁纸层", AuroraWallpaperArch.stateLine(true))
-                    AuroraArchLine("分区层", AuroraDeckArch.stateLine())
-                    AuroraArchLine("启动层", AuroraBootArch.stateLine())
-                    AuroraArchLine("新框架", "AuroraV2Header + ${AuroraCoreV2.assemble(AuroraCoreV2.sense(AuroraRootState.state.value, capability.adbSecure)).sections.size} 个 AuroraV2Deck 分区")
-                    AuroraArchLine("明度", "跟随系统深色/浅色主题，四套配色保证文字可读")
                 }
                 else -> {
-                    AuroraArchLine("生命周期", AuroraRuntime.Lifecycle.state())
-                    AuroraArchLine("帧观测", AuroraRuntime.Frames.stats())
-                    AuroraArchLine("缓存", AuroraRuntime.Cache.stats())
-                    AuroraArchLine("缓存键", AuroraRuntime.Cache.keys().joinToString(" / ").ifEmpty { "（空）" })
-                    AuroraArchLine("内核", AuroraRuntime.Kernel.summary())
-                    AuroraArchLine("调度", AuroraRuntime.Scheduling.summary(capability))
-                    AuroraArchLine("采样", "内核指纹命中即复用；按调度档位节流")
                 }
             }
 
@@ -366,7 +326,6 @@ fun AuroraArchitectureCard() {
                     }
                 }
             }
-            AuroraArchLine("边界", "策略层只描述约束；真机帧率与续航未做逐帧对比验证")
         }
     }
 }

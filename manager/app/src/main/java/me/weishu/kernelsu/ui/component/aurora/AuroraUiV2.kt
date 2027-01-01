@@ -157,7 +157,7 @@ fun AuroraV2Backdrop(modifier: Modifier = Modifier) {
     val s = AuroraUiV2.forRoot(cap.root, isInDarkTheme())
     val dark = isInDarkTheme()
     // v69：观察背景适配结论，换壁纸后根底 scrim 立即跟随
-    val adapt by AuroraWallpaperAdapt.state.collectAsStateWithLifecycle()
+    val adapt = AuroraWallpaperAdapt.snapshot.value
     val scrim = AuroraWallpaperArch.scrimAlpha(dark, AuroraBackgroundPrefs.backdrop)
     // v70：自定义图下 scrim 用背景主色本身，不再盖一层主题色雾改变画面色调
     val scrimTint = if (adapt.hasCustom) adapt.tint else AuroraWallpaperAdapt.blendTint(s.base)
@@ -184,7 +184,7 @@ fun AuroraV2Backdrop(modifier: Modifier = Modifier) {
         // 几何层：root 走等距网格，无 root 走柔光同心弧，两者肉眼可辨
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (cap.root) {
-                val step = 56.dp.toPx()
+                val step = 96.dp.toPx()
                 var x = 0f
                 while (x <= size.width) {
                     drawLine(s.grid, Offset(x, 0f), Offset(x, size.height), 1f)
@@ -231,34 +231,36 @@ fun AuroraV2Backdrop(modifier: Modifier = Modifier) {
 @Composable
 fun AuroraV2Surface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = RoundedCornerShape(18.dp),
     onClick: (() -> Unit)? = null,
-    contentPadding: Dp = 18.dp,
+    contentPadding: Dp = 12.dp,
     content: @Composable () -> Unit,
 ) {
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
     val s = AuroraUiV2.forRoot(cap.root, isInDarkTheme())
     // v69：卡片色混入壁纸主色、通透度按背景亮度自适应；描边与左竖条保留
-    val adapt by AuroraWallpaperAdapt.state.collectAsStateWithLifecycle()
+    val adapt = AuroraWallpaperAdapt.snapshot.value
     val dark = isInDarkTheme()
     val alpha = AuroraWallpaperArch.cardAlpha(dark, AuroraBackgroundPrefs.backdrop)
     // v70：自定义壁纸下卡面直接以背景主色为基底，描边换同系低对比色，白边消失
     val (cardTop, cardBottom) = AuroraWallpaperAdapt.surfaceColors(s.cardTop, s.cardBottom)
     val rim = AuroraWallpaperAdapt.rimColor(s.rim, dark)
+    // v71：卡片只留一层极淡融色底 + 近乎不可见的同系描边，白色框架不再出现
+    val softAlpha = (alpha * 0.72f).coerceIn(0.28f, 0.66f)
     var base = modifier
         .fillMaxWidth()
         .background(
-            Brush.verticalGradient(listOf(cardTop.copy(alpha = alpha), cardBottom.copy(alpha = alpha * 0.94f))),
+            Brush.verticalGradient(listOf(cardTop.copy(alpha = softAlpha), cardBottom.copy(alpha = softAlpha * 0.94f))),
             shape,
         )
-        .border(0.6.dp, rim, shape)
+        .border(0.4.dp, rim.copy(alpha = rim.alpha * 0.6f), shape)
     if (onClick != null) base = base.clickable(role = Role.Button, onClick = onClick)
     Box(modifier = base) {
         // 极淡文字护底：深壁纸压一点白、浅壁纸压一点深，保证文字对比又不挡壁纸
         val lift = if (adapt.darkBg) Color.White.copy(alpha = 0.10f)
             else if (adapt.lightBg) Color(0xFF0B1420).copy(alpha = 0.045f)
             else Color.Transparent
-        if (lift.alpha > 0f) Box(Modifier.matchParentSize().background(lift, shape))
+        if (lift.alpha > 0f) Box(Modifier.matchParentSize().background(lift.copy(alpha = lift.alpha * 0.6f), shape))
         Row(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier

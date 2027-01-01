@@ -39,8 +39,8 @@ import top.yukonga.miuix.kmp.basic.Text
 object AuroraShellV2 {
     // Dp 是内联值类，不能用于 const val（Kotlin 只允许基本类型与 String）
     // v65 密度：卡间距与分区内间距一起收紧，减少「要滑很久才看到功能」
-    val GAP = 8.dp
-    val DECK_GAP = 6.dp
+    val GAP = 5.dp
+    val DECK_GAP = 3.dp
     val SHAPE: RoundedCornerShape = RoundedCornerShape(16.dp)
 
     /** 顶栏短标题：页头才是完整 chrome，避免同文案在两处重复出现。 */
@@ -51,9 +51,8 @@ object AuroraShellV2 {
 @Composable
 fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
     val s = blueprint.style
-    var expanded by remember { mutableStateOf(false) }
     // v70：页头与所有卡片共用背景适配结论，不再是一块不透明白卡
-    val adapt by AuroraWallpaperAdapt.state.collectAsStateWithLifecycle()
+    val adapt = AuroraWallpaperAdapt.snapshot.value
     val dark = isInDarkTheme()
     val (headTop, headBottom) = AuroraWallpaperAdapt.surfaceColors(s.cardTop, s.cardBottom)
     // 读 adapt 让换壁纸时页头立即重组，按亮度微调通透度
@@ -67,7 +66,6 @@ fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
             .clip(AuroraShellV2.SHAPE)
             .background(Brush.verticalGradient(listOf(
                 headTop.copy(alpha = headAlpha), headBottom.copy(alpha = headAlpha * 0.94f))))
-            .clickable { expanded = !expanded }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -92,41 +90,6 @@ fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
                     color = subInk,
                 )
             }
-            Text(
-                text = if (expanded) "收起" else "详情",
-                fontSize = 10.sp,
-                color = s.accent,
-            )
-        }
-        Text(
-            text = "轨道 ${blueprint.trackLabel} · 采样 ${blueprint.directive.intervalMs}ms · ${AuroraPowerArch.current().label} (×${AuroraPowerArch.current().intervalScale})",
-            fontSize = 10.sp,
-            color = subInk,
-        )
-        if (expanded) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(AuroraWallpaperAdapt.rimColor(s.line, isInDarkTheme()))
-            )
-            Text(text = blueprint.gate.reason, fontSize = 11.sp, color = subInk)
-            Text(
-                text = "分区 ${blueprint.sections.joinToString("  ") { it.id }} · 样式 ${s.name}",
-                fontSize = 10.sp,
-                color = s.accent,
-            )
-            Text(
-                text = "导航栏 ${blueprint.nav.track.label} · ${blueprint.nav.destinationCount} 项 · 角标=${if (blueprint.nav.badgeEnabled) "开" else "关"} · 重加载=${if (blueprint.nav.heavyPageLoads) "开" else "关"}",
-                fontSize = 10.sp,
-                color = subInk,
-            )
-            Text(text = AuroraPowerArch.stateLine(), fontSize = 10.sp, color = subInk)
-            Text(
-                text = "分区 ${blueprint.sections.joinToString("  ") { it.id }} · 全部展开",
-                fontSize = 10.sp,
-                color = s.accent,
-            )
         }
     }
 }
@@ -148,8 +111,6 @@ fun AuroraV2Deck(
     // v70：分区标题与细线同样跟随自定义壁纸明暗，避免「白字白线糊在图上」
     val dark = isInDarkTheme()
     val deckInk = AuroraWallpaperAdapt.ink(dark, style.ink)
-    val deckSub = AuroraWallpaperAdapt.subInk(dark, style.subInk)
-    val deckLine = AuroraWallpaperAdapt.rimColor(style.line.copy(alpha = 0.35f), dark)
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(AuroraShellV2.DECK_GAP),
@@ -172,14 +133,6 @@ fun AuroraV2Deck(
             }
             Spacer(Modifier.width(7.dp))
             Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = deckInk)
-            Spacer(Modifier.width(7.dp))
-            Text(
-                text = hint,
-                fontSize = 9.sp,
-                maxLines = 1,
-                color = deckSub,
-                modifier = Modifier.weight(1f),
-            )
             if (onToggle != null) {
                 Text(
                     text = if (collapsed) "＋" else "－",
@@ -189,12 +142,6 @@ fun AuroraV2Deck(
                 )
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(deckLine)
-        )
         // 收起 = 不组合：LazyColumn 该 item 只剩标题一行
         if (!collapsed) {
             Column(verticalArrangement = Arrangement.spacedBy(AuroraShellV2.GAP)) {

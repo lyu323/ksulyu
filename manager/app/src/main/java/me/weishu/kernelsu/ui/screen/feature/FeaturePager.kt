@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -66,9 +67,7 @@ fun FeaturePager(
     val blueprint = arch.blueprint
     val sections = blueprint.sections.filter { it.slot in arch.featureSlots }
     val pager = LocalMainPagerState.current
-    val adapt by AuroraWallpaperAdapt.state.collectAsStateWithLifecycle()
     val ink = AuroraWallpaperAdapt.ink(dark, blueprint.style.ink)
-    val subInk = AuroraWallpaperAdapt.subInk(dark, blueprint.style.subInk)
 
     Box {
         AuroraBackdrop(Modifier.matchParentSize())
@@ -79,26 +78,18 @@ fun FeaturePager(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "feature-header") {
+                // v71：顶部状态栏避让，只留标题，不再堆说明文字
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(
+                        top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
+                        bottom = 8.dp, start = 4.dp, end = 4.dp,
+                    ),
                 ) {
                     Text(text = "功能", fontSize = 20.sp, color = ink)
-                    AuroraNoteText(
-                        text = "自动分配 · ${sections.size} 个分区索引 · 所有功能卡都在主页，点条目直达对应位置",
-                        color = subInk,
-                    )
-                    Text(
-                        text = "背景 ${if (adapt.hasCustom) "自定义图已适配" else "预设渐变"} · ${arch.policy.track.label}",
-                        fontSize = 10.sp,
-                        color = blueprint.style.accent,
-                    )
                 }
             }
             if (sections.isEmpty()) {
-                item(key = "feature-empty") {
-                    AuroraNoteText("当前轨道无独立功能页，全部功能已在主页", color = subInk)
-                }
+                item(key = "feature-empty") { }
             }
             items(sections, key = { it.slot }) { sec ->
                 AuroraV2Surface(
@@ -117,7 +108,6 @@ fun FeaturePager(
                         Text(text = sec.id, fontSize = 13.sp, color = blueprint.style.accent)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(text = sec.title, fontSize = 15.sp, color = ink)
-                            AuroraNoteText(text = sec.hint, color = subInk, fontSize = 10f)
                         }
                         Text(text = "前往 ›", fontSize = 11.sp, color = blueprint.style.accent)
                     }

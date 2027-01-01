@@ -1610,3 +1610,12 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - 根底 scrim 用背景主色本身；采样结果去重避免无谓重组
 - `AuroraMainViewModel` 加索引跳转状态并在重算时保留
 - 新增 `BUGFIX_v70.md`
+
+## v3.3.2-aurora.71 — 更新不跳 GitHub / 删外观设置 / 去白框 / 精简文字 / 性能
+
+- 更新卡删「浏览器跳转安装」，改复制下载链接；内置下载安装为唯一安装路径
+- SettingsMiuix / SettingsMaterial 删除全部画圈外观与更新设置组，功能设置保留
+- 玻璃白描边/高光线全删，卡面与描边同系融背景；页头/Deck/功能页文字精简
+- 主页 7 处说明文字、设计页 35 行架构文字删除，间距与 contentPadding 收紧
+- `AuroraWallpaperAdapt.snapshot` 统一状态订阅，网格步长加大，减少重组与绘制
+- 新增 `BUGFIX_v71.md`

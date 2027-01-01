@@ -3,6 +3,7 @@ package me.weishu.kernelsu.ui.component.aurora
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,12 +36,16 @@ object AuroraWallpaperAdapt {
     private val _state = MutableStateFlow(Adaptation())
     val state: StateFlow<Adaptation> = _state.asStateFlow()
 
-    fun current(): Adaptation = _state.value
+    /** v71：单一 Compose 快照状态，卡片壳读它即可，不再每张卡各起一个 lifecycle collect。 */
+    val snapshot = mutableStateOf(Adaptation())
+
+    fun current(): Adaptation = snapshot.value
 
     /** 由 AuroraStaticBackdrop 在拿到解码结果后调用；无自定义图时回到中性值。 */
     suspend fun sample(bitmap: ImageBitmap?, hasCustom: Boolean) = withContext(Dispatchers.IO) {
         if (!hasCustom || bitmap == null) {
             _state.value = Adaptation()
+            snapshot.value = _state.value
             return@withContext
         }
         val small = android.graphics.Bitmap.createScaledBitmap(bitmap.asAndroidBitmap(), 16, 16, true)
@@ -69,6 +74,7 @@ object AuroraWallpaperAdapt {
             prev.tint == next.tint
         ) return@withContext
         _state.value = next
+        snapshot.value = next
     }
 
     /** 背景越亮，卡片越通透；背景越暗，卡片略加实度保证文字对比。 */
