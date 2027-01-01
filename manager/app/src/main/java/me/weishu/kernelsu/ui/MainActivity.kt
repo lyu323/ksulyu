@@ -543,7 +543,9 @@ fun MainScreen(
                     // 4 页常驻会让每页的背景层/模糊副本/列表同时处于组合中，
                     // 滚动与切页争抢主线程；保留前后各 1 页预组合即可顺滑切换。
                     // v65：预组合页数由电源态决定，息屏/后台为 0，省掉一整页组合与绘制
-                    beyondViewportPageCount = if (contentReady) AuroraPowerArch.beyondPageCount() else 0,
+                    // 无 root 只展示 2 个目的地，不预组合未展示的 root 功能页
+                    beyondViewportPageCount = if (contentReady && navPolicy.pagerGestureEnabled)
+                        AuroraPowerArch.beyondPageCount() else 0,
                     overscrollEffect = null,
                     userScrollEnabled = userScrollEnabled && !interceptPagerGestures && !AuroraUiStyle.isNewFrame,
                     pageNestedScrollConnection = if (interceptPagerGestures) {

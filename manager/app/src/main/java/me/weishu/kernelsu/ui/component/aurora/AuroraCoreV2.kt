@@ -133,7 +133,7 @@ object AuroraCoreV2 {
             nav = AuroraNavArch.forRoot(root),
             power = AuroraPowerArch.current(),
             wallpaper = AuroraWallpaperArch.stateLine(dark),
-            deck = "默认展开前 ${AuroraDeckArch.DEFAULT_OPEN} 个分区 / 共 ${(if (root) ROOT_SECTIONS else READ_ONLY_SECTIONS).size} 个",
+            deck = "全部展开 / 共 ${(if (root) ROOT_SECTIONS else READ_ONLY_SECTIONS).size} 个分区 / 不折叠",
             boot = AuroraBootArch.stateLine(),
             sections = if (compact) all.dropLast(1) else all,
         )

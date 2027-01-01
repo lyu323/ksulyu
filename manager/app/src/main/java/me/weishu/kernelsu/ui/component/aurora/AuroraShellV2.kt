@@ -47,11 +47,7 @@ object AuroraShellV2 {
 
 /** 全新页头：默认只占两行，点一下展开完整架构详情（v65 密度优化）。 */
 @Composable
-fun AuroraV2Header(
-    blueprint: AuroraCoreV2.Blueprint,
-    openSlots: Set<String> = emptySet(),
-    onToggleAll: (() -> Unit)? = null,
-) {
+fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
     val s = blueprint.style
     var expanded by remember { mutableStateOf(false) }
     Column(
@@ -115,19 +111,10 @@ fun AuroraV2Header(
             )
             Text(text = AuroraPowerArch.stateLine(), fontSize = 10.sp, color = s.subInk)
             Text(
-                text = "分区 ${AuroraDeckArch.indexLine(blueprint.sections, openSlots)}",
+                text = "分区 ${blueprint.sections.joinToString("  ") { it.id }} · 全部展开",
                 fontSize = 10.sp,
                 color = s.accent,
             )
-            if (onToggleAll != null) {
-                Text(
-                    text = if (openSlots.size >= blueprint.sections.size) "全部收起" else "全部展开",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = s.accent,
-                    modifier = Modifier.clickable { onToggleAll() },
-                )
-            }
         }
     }
 }
@@ -220,9 +207,9 @@ fun auroraV2ShellReport(b: AuroraCoreV2.Blueprint): String = buildString {
     b.sections.forEach { appendLine("  ${it.id} [${it.slot}] ${it.title} · ${it.hint}") }
     appendLine("样式：${b.style.name} · ${b.style.desc}")
     appendLine("导航栏：${b.nav.summary}（v64 双轨架构，root / 无 root 均有栏可切页）")
-    appendLine("密度：页头默认两行可展开 / Deck 头部单行 / 每分区独立 LazyColumn item")
+    appendLine("密度：页头默认两行可展开 / Deck 头部单行 / 每分区独立 LazyColumn item / 功能全展开")
     appendLine("电源态：${AuroraPowerArch.stateLine()}")
-    appendLine("分区折叠：AuroraDeckArch 默认展开前 ${AuroraDeckArch.DEFAULT_OPEN} 个，收起时不组合卡片")
+    appendLine("分区：全部展开、不折叠（v67 撤销 v66 默认收缩）")
     appendLine("壁纸层：${AuroraWallpaperArch.stateLine(true)}")
     appendLine("旧层已停用：GlassTopAppBar progressiveBlur / blur backdrop / FrostVeil 重复壁纸层")
     appendLine("v66 恢复：根层唯一壁纸 + 半透明 scrim + 半透明卡片壳（与 App Profile 观感一致）")

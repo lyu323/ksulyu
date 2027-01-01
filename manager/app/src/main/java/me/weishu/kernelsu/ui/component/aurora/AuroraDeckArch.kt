@@ -4,37 +4,25 @@ import android.content.Context
 import me.weishu.kernelsu.ksuApp
 
 /**
- * v66 分区展示架构：把「首页要滑很久」从根上收掉。
- *
- * v65 已把每分区拆成独立 LazyColumn item，但 5~6 个分区全部展开，
- * 分区内 5~10 张卡照旧全量组合 —— 长截图约 20 屏，滑到底才看见资源/签名等功能。
- * 本层给真实执行契约：默认只展开前 N 个分区，其余收起为一行标题，
- * 点标题即展开；展开集合持久化，功能一张不删。
- *
- * 收起 = 该 Deck 不组合内部卡片，直接省掉组合、测量、绘制与后续采样触发，
- * 同时是性能与耗电优化。
+ * v67 修正：v66 默认只展开前 2 个分区、把其余功能全收起来，用户明确不要这样。
+ * 现在全部功能卡默认展开、不显示折叠控件，功能可见性回到 v65 但保留懒装配。
+ * 「首页要滑很久」不靠隐藏功能解决，而靠密度与排版，不再动可见性。
  */
 object AuroraDeckArch {
 
     private const val PREFS = "settings"
+    /** v66 曾把展开集合写进这个 key；v67 起不再读取，避免旧数据把功能继续收起来。 */
+    @Deprecated("v67 不再折叠分区")
     private const val KEY = "aurora_deck_expanded_v66"
 
-    /** 默认展开的分区数（编号最小的几个，通常是实时硬件 + 环境工具）。 */
-    const val DEFAULT_OPEN = 2
+    const val DEFAULT_OPEN_ALL = true
 
     private val prefs by lazy { ksuApp.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
-    /** 读取展开集合；首次进入按 slots 前 DEFAULT_OPEN 个给默认值。 */
+    /** 全部展开，并顺手清掉 v66 残留的折叠偏好。 */
     fun expanded(slots: List<String>): Set<String> {
-        val raw = prefs.getString(KEY, null)
-        if (raw == null) return slots.take(DEFAULT_OPEN).toSet()
-        val known = raw.split(',').filter { it.isNotBlank() }.toSet()
-        // 蓝图变化（root 能力切换）后只保留仍存在的 slot，不残留脏数据
-        return known.intersect(slots.toSet())
-    }
-
-    fun save(slots: Set<String>) {
-        prefs.edit().putString(KEY, slots.sorted().joinToString(",")).apply()
+        if (prefs.contains(KEY)) prefs.edit().remove(KEY).apply()
+        return slots.toSet()
     }
 
     fun toggle(current: Set<String>, slot: String): Set<String> =
@@ -48,16 +36,13 @@ object AuroraDeckArch {
         sections.joinToString("  ") { (if (it.slot in open) "●" else "○") + it.id }
 
     fun stateLine(): String =
-        "分区折叠 默认展开前 $DEFAULT_OPEN 个 · 收起时不组合卡片 · 状态持久化"
+        "分区 全部默认展开 · 不显示折叠控件 · 保留每分区独立懒装配"
 
     fun report(slots: List<String>): String = buildString {
         val open = expanded(slots)
-        appendLine("===== 分区展示架构（v66 · 折叠契约）=====")
-        appendLine("默认展开前 $DEFAULT_OPEN 个分区，其余收起为一行标题，点击即展开")
-        appendLine("收起时 Deck 不组合内部卡片：减少组合 / 测量 / 绘制 / 采样触发")
-        appendLine("展开集合持久化于 $KEY；root 能力切换后按蓝图 slot 过滤")
-        appendLine("分区状态：${slots.joinToString("  ") { (if (it in open) "●" else "○") + it }}")
+        appendLine("===== 分区展示（v67 · 全部展开）=====")
+        appendLine("v66 的默认折叠已撤销：不隐藏任何功能卡、不显示折叠控件")
+        appendLine("保留 v65 的每分区独立 LazyColumn item（懒装配，不一次性组合全页）")
         appendLine("当前展开：${open.ifEmpty { "无" }} / 共 ${slots.size} 个分区")
-        appendLine("说明：功能卡一张不删，只改变展示密度；真机滚动距离仍需用户确认")
     }
 }

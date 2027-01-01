@@ -44,8 +44,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
  */
 @Composable
 fun AuroraBackdrop(modifier: Modifier = Modifier) {
-    // v66：AuroraV2Backdrop 自身已是「根层唯一壁纸源 + 半透明 scrim」，
-    // 首页与 App Profile 共用同一份自定义背景图，不再用不透明实底盖掉。
+    // v61 全新视觉层：整页不透明实底，直接覆盖根层壁纸 / 自定义背景。
+    // 之前 isNewFrame 分支只画一层薄雾，壁纸一直透到首页，换风格也看不出来。
     if (AuroraUiV2.ENABLED) {
         AuroraV2Backdrop(modifier)
         return

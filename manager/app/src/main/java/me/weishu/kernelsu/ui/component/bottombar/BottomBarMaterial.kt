@@ -40,12 +40,14 @@ fun BottomBarMaterial(navigationBadge: NavigationBadgeState) {
 
     val mainPagerState = LocalMainPagerState.current
 
-    val items = listOf(
+    val visible = navPolicy.pages
+    val all = listOf(
         Triple(R.string.home, Icons.Filled.Home, Icons.Outlined.Home),
         Triple(R.string.superuser, Icons.Filled.Shield, Icons.Outlined.Shield),
         Triple(R.string.module, Icons.Filled.Extension, Icons.Outlined.Extension),
         Triple(R.string.settings, Icons.Filled.Settings, Icons.Outlined.Settings)
     )
+    val items = visible.map { all[it] }
 
     ShortNavigationBar(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -54,19 +56,20 @@ fun BottomBarMaterial(navigationBadge: NavigationBadgeState) {
         )
     ) {
         items.forEachIndexed { index, (label, selectedIcon, unselectedIcon) ->
-            val selected = mainPagerState.selectedPage == index
+            val realPage = visible[index]
+            val selected = mainPagerState.selectedPage == realPage
             ShortNavigationBarItem(
                 selected = selected,
                 onClick = {
                     if (!selected) {
-                        mainPagerState.animateToPage(index)
+                        mainPagerState.animateToPage(realPage)
                     }
                 },
                 icon = {
                     NavigationIconWithBadge(
                         icon = if (selected) selectedIcon else unselectedIcon,
                         contentDescription = stringResource(label),
-                        badge = badgeFor(index, badgeState),
+                        badge = badgeFor(realPage, badgeState),
                     )
                 },
                 label = {

@@ -60,7 +60,8 @@ fun BottomBarMiuix(
     val mainState = LocalMainPagerState.current
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
 
-    val items = BottomBarDestination.entries.map { destination ->
+    val visible = navPolicy.pages
+    val items = visible.map { idx -> BottomBarDestination.entries[idx] }.map { destination ->
         NavigationItem(
             label = stringResource(destination.label),
             icon = destination.icon,
@@ -75,11 +76,11 @@ fun BottomBarMiuix(
                 GlassNavigationItem(
                     icon = item.icon,
                     label = item.label,
-                    badge = rememberNavigationBadge(index, badgeState),
+                    badge = rememberNavigationBadge(visible[index], badgeState),
                 )
             },
-            selectedIndex = mainState.selectedPage,
-            onSelect = { mainState.animateToPage(it) },
+            selectedIndex = visible.indexOf(mainState.selectedPage).coerceAtLeast(0),
+            onSelect = { mainState.animateToPage(visible[it]) },
             backdrop = blurBackdrop.takeIf { isRuntimeShaderSupported() },
             modifier = guardedModifier.padding(horizontal = 24.dp).widthIn(max = 400.dp),
         )
@@ -89,15 +90,15 @@ fun BottomBarMiuix(
         FloatingBottomBar(
             modifier = guardedModifier
                 .padding(start = 28.dp, end = 28.dp, bottom = bottomPadding),
-            selectedIndex = mainState.selectedPage,
-            onSelected = { mainState.animateToPage(it) },
+            selectedIndex = visible.indexOf(mainState.selectedPage).coerceAtLeast(0),
+            onSelected = { mainState.animateToPage(visible[it]) },
             backdrop = backdrop,
             tabsCount = items.size,
             isBlurEnabled = isRuntimeShaderSupported(),
         ) { activateTab ->
             items.forEachIndexed { index, item ->
                 FloatingBottomBarItem(
-                    selected = mainState.selectedPage == index,
+                    selected = mainState.selectedPage == visible[index],
                     onClick = {
                         activateTab(index)
                     },
@@ -105,7 +106,7 @@ fun BottomBarMiuix(
                 ) {
                     // Icon and label take LocalContentColor so the FloatingBottomBar backdrop copy
                     // can recolor them to the accent tone inside the indicator pill.
-                    val badge = navigationBadgeFor(index, badgeState, floating = true)
+                    val badge = navigationBadgeFor(visible[index], badgeState, floating = true)
                     val icon: @Composable () -> Unit = {
                         Icon(
                             imageVector = item.icon,

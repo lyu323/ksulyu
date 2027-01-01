@@ -137,14 +137,10 @@ fun HomePagerMiuix(
         isInDarkTheme(),
         compact = AuroraUiStyle.isCompact,
     )
-    // v66 分区展示契约：默认只展开前 N 个，其余收起为标题行；
-    // 展开集合随点随存，首页不再需要滑很久才看到后面的功能卡。
-    val slots = blueprint.sections.map { it.slot }
-    var openSlots by remember(slots) { mutableStateOf(AuroraDeckArch.expanded(slots)) }
-    fun setOpen(next: Set<String>) {
-        openSlots = next
-        AuroraDeckArch.save(next)
-    }
+    // v67：全部功能卡默认展开，不折叠、不显示 +/- 控件。
+    // 仍走每分区独立 item 的懒装配（v65 保留），但不再改变任何功能可见性。
+    // v67：清掉 v66 写入的折叠偏好（旧数据会让功能继续被收起）
+    remember(blueprint.sections.map { it.slot }) { AuroraDeckArch.expanded(blueprint.sections.map { it.slot }) }
     Scaffold(
         topBar = {
             TopBar(
@@ -171,26 +167,13 @@ fun HomePagerMiuix(
                 overscrollEffect = null,
             ) {
                 item(key = "aurora-header") {
-                    AuroraV2Header(
-                        blueprint,
-                        openSlots = openSlots,
-                        onToggleAll = {
-                            setOpen(if (openSlots.size >= slots.size) AuroraDeckArch.none() else AuroraDeckArch.all(slots))
-                        },
-                    )
+                    AuroraV2Header(blueprint)
                 }
                 // v65：每个分区独立 item，LazyColumn 才真正按需组合、按需回收。
                 // v63 把所有 Deck 塞进单个 item + 外层 Column，等于全页一次性组合，
                 // 既让首屏被长页头挤满，又让滚动越往下越重。
                 items(blueprint.sections, key = { it.slot }) { sec ->
-                    AuroraV2Deck(
-                        sec.id,
-                        sec.title,
-                        sec.hint,
-                        blueprint.style,
-                        collapsed = sec.slot !in openSlots,
-                        onToggle = { setOpen(AuroraDeckArch.toggle(openSlots, sec.slot)) },
-                    ) {
+                    AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
                             when (sec.slot) {
                                 "authorize" -> AuroraShizukuCard()
                                 "hardware" -> {

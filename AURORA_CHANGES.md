@@ -1567,3 +1567,13 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - `AuroraV2Header` 加分区状态与「全部展开/收起」；`AuroraV2Deck` 加折叠
 - `AuroraRuntime` 扩到十七层（壁纸 / 分区 / 启动）；设计页升级「系统架构 · v66」
 - 新增 `BUGFIX_v66.md`
+
+## v3.3.2-aurora.67 — 撤销 v64/v66 两处越界改动
+
+- 无 root 导航栏从 4 项裁剪为「主页 / 设置」2 项，不再显示超级用户与模块；
+  `AuroraNavArch.Policy.pages` 存真实 pageIndex，四个组件统一映射
+- 无 root 关横滑、不预组合未展示页；侧栏状态两轨仍可用
+- 撤销默认折叠：`AuroraDeckArch.expanded()` 全展开并清理 v66 旧偏好，
+  首页不显示 +/- 与「全部展开/收起」，功能可见性回到 v65
+- 保留每分区独立懒装配、壁纸层、启动阶段契约、电源态与调度架构
+- 新增 `BUGFIX_v67.md`
