@@ -85,7 +85,6 @@ import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glass
-import top.yukonga.miuix.kmp.glass.glassShadow
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Search
@@ -313,8 +312,7 @@ private fun BoxScope.SearchPillBackground(backdrop: Backdrop?, shape: GlassShape
                 .graphicsLayer {
                     alpha = progress.value
                     compositingStrategy = CompositingStrategy.ModulateAlpha
-                }
-                .glassShadow(shape, GlassSearchOverlayDefaults.shadow()),
+                },
         )
     }
     Box(Modifier.matchParentSize().background(MiuixTheme.colorScheme.surfaceContainerHigh, shape))

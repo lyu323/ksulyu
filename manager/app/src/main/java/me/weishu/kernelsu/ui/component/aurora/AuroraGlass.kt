@@ -25,7 +25,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -219,7 +218,6 @@ fun AuroraBadge(
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(accent.copy(alpha = if (isInDarkTheme()) 0.16f else 0.13f))
-            .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -255,7 +253,7 @@ fun AuroraIconTile(
                     listOf(tint.copy(alpha = 0.20f), tint.copy(alpha = 0.07f))
                 )
             )
-            .border(1.dp, tint.copy(alpha = 0.16f), RoundedCornerShape(13.dp)),
+            .clip(RoundedCornerShape(13.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -391,7 +389,6 @@ fun Modifier.auroraGlassSurface(
         .clip(shape)
         .drawWithCache {
             val fill = Brush.linearGradient(container)
-            val rimBrush = Brush.linearGradient(rim)
             val topLight = Brush.verticalGradient(
                 listOf(Color.White.copy(alpha = if (dark) 0.055f else 0.075f), Color.Transparent, Color.Transparent),
                 startY = 0f, endY = 90.dp.toPx(),
@@ -416,7 +413,6 @@ fun Modifier.auroraGlassSurface(
                 drawRect(fill)
                 drawRect(sheen)
                 drawRect(topLight, size = Size(w, 90.dp.toPx().coerceAtMost(h)))
-                drawRect(rimBrush, style = Stroke(width = lineH))
                 if (highlight) {
                     drawRect(topLine, topLeft = Offset((w - hiW) / 2f, lineH), size = Size(hiW, lineH))
                     drawRect(bottomLine, topLeft = Offset((w - loW) / 2f, h - lineH * 2f), size = Size(loW, lineH))

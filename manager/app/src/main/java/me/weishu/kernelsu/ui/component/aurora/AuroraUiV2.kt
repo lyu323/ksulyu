@@ -2,7 +2,6 @@ package me.weishu.kernelsu.ui.component.aurora
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -217,7 +216,6 @@ fun AuroraV2Surface(
     var base = modifier
         .fillMaxWidth()
         .background(Brush.verticalGradient(listOf(s.cardTop, s.cardBottom)), shape)
-        .border(1.dp, s.rim, shape)
     if (onClick != null) base = base.clickable(role = Role.Button, onClick = onClick)
     Box(modifier = base) {
         Row(modifier = Modifier.fillMaxWidth()) {
