@@ -270,11 +270,6 @@ fun AuroraShizukuCard() {
                     color = if (granted) auroraAccentInk() else auroraAmberInk(),
                 )
             }
-            Text(
-                text = stringResource(R.string.aurora_shizuku_subtitle),
-                fontSize = 11.sp,
-                color = fg.copy(alpha = 0.62f),
-            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.aurora_shizuku_devopts) + if (devOn) " ✓" else " ✗",
@@ -287,8 +282,7 @@ fun AuroraShizukuCard() {
                 )
             }
             Text(
-                text = "温度通道：$channel · 读到 $readCount 个节点" +
-                    (if (AuroraShizuku.lastError.isNotBlank()) " · ${AuroraShizuku.lastError}" else ""),
+                text = "$channel · $readCount 节点",
                 fontSize = 10.sp,
                 color = if (readCount > 0) auroraAccentInk() else auroraAmberInk(),
             )

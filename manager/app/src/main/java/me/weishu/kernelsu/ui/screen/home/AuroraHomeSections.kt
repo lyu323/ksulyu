@@ -77,35 +77,6 @@ private const val UPSTREAM_URL = "https://github.com/tiann/KernelSU"
 private const val UPSTREAM_RELEASES = "https://github.com/tiann/KernelSU/releases/latest"
 private const val AURORA_CERT_SHA256 = "6b5e159bec47c3b9981fa920188f19f9002f7761ff3e0688e889b84d16f861d2"
 
-private data class BuiltinModule(
-    val title: String,
-    val summary: String,
-    val prop: String,
-    val icon: ImageVector,
-)
-
-@Composable
-private fun builtinModules(): List<BuiltinModule> = listOf(
-        BuiltinModule(
-            title = stringResource(R.string.aurora_builtin_diag_title),
-            summary = stringResource(R.string.aurora_builtin_diag_summary),
-            prop = "id=aurora_diagnostics\nname=Aurora Diagnostics\nversion=v1.0\nversionCode=100\nauthor=lyu323\ndescription=Diagnostic helper template for KernelSU Aurora",
-            icon = Icons.Rounded.Description,
-        ),
-        BuiltinModule(
-            title = stringResource(R.string.aurora_builtin_theme_title),
-            summary = stringResource(R.string.aurora_builtin_theme_summary),
-            prop = "id=aurora_theme\nname=Aurora Theme Assets\nversion=v1.0\nversionCode=100\nauthor=lyu323\ndescription=Aurora glass color palette template",
-            icon = Icons.Rounded.Style,
-        ),
-        BuiltinModule(
-            title = stringResource(R.string.aurora_builtin_policy_title),
-            summary = stringResource(R.string.aurora_builtin_policy_summary),
-            prop = "id=aurora_policy\nname=Aurora Policy Sample\nversion=v1.0\nversionCode=100\nauthor=lyu323\ndescription=App Profile / SELinux policy sample template",
-            icon = Icons.Rounded.RemoveModerator,
-        ),
-    )
-
 @Composable
 fun AuroraStatusCard(
     state: HomeUiState,
@@ -565,38 +536,11 @@ private fun AuroraQuickTile(
     }
 }
 
-/** Built-in module templates (module.prop), not flashable binaries. */
+/** 模块仓库入口：内置 module.prop 模板复制已移除，只留在线仓库。 */
 @Composable
 fun AuroraBuiltinModulesCard(actions: HomeActions) {
-    val context = LocalContext.current
-    val copied = stringResource(R.string.aurora_builtin_copied)
-    val modules = builtinModules()
     AuroraGlassCard(contentPadding = 8.dp) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Text(
-                text = stringResource(R.string.aurora_builtin_title),
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Text(
-                text = stringResource(R.string.aurora_builtin_subtitle),
-                fontSize = 12.sp,
-                color = colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 8.dp),
-            )
-            modules.forEach { module ->
-                AuroraActionRow(
-                    icon = module.icon,
-                    title = module.title,
-                    summary = module.summary,
-                    onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("module.prop", module.prop))
-                        Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
-                    },
-                )
-            }
             AuroraActionRow(
                 icon = Icons.Rounded.ViewCarousel,
                 title = stringResource(R.string.aurora_builtin_open_repo),

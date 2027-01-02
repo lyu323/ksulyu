@@ -579,7 +579,12 @@ fun MainScreen(
         }
 
         if (AuroraUiStyle.isNewFrame) {
-            val badges = listOf(0, navigationBadge.superuserCount, navigationBadge.moduleEnabledCount, 0)
+            // 与 frameTabs() 同序：按目的地表的 badgeIndex 取角标，切界面风格不串位
+            val badges = navPolicy.destinations.map { when (it.badgeIndex) {
+                1 -> navigationBadge.superuserCount
+                2 -> navigationBadge.moduleEnabledCount
+                else -> 0
+            } }
             val onSelect: (Int) -> Unit = { mainPagerState.animateToPage(it) }
             when (AuroraUiStyle.style) {
                 AuroraUiStyle.NATIVE -> NativeMainFrame(settledPage, onSelect, badges, pagerContent)

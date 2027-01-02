@@ -137,7 +137,7 @@ fun AuroraV2Deck(
             Spacer(Modifier.width(7.dp))
             Text(
                 text = hint,
-                fontSize = 9.sp,
+                fontSize = 10.sp,
                 maxLines = 1,
                 color = style.subInk,
                 modifier = Modifier.weight(1f),

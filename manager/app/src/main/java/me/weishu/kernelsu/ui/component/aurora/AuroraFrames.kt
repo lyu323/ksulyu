@@ -43,14 +43,15 @@ import androidx.compose.ui.unit.sp
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
 
-/** 四页标签：两套新框架共用，但布局与容器完全不同。 */
+/**
+ * 所有新框架的导航栏唯一事实来源 = AuroraNavArch 的双轨目的地表。
+ * v79 修：此前硬编码 4 项（主页/超级用户/模块/设置），切到精简/原生/经典/玻璃/影院
+ * 任一界面风格后，无 root 也会冒出「超级用户」「模块」，且标题用 pageIndex 当下标取值
+ * 导致显示「超级用户」而内容是功能页。现在 root=4 项、只读=主页/功能/设置 3 项。
+ */
 @Composable
-private fun frameTabs(): List<String> = listOf(
-    stringResource(R.string.home),
-    stringResource(R.string.superuser),
-    stringResource(R.string.module),
-    stringResource(R.string.settings),
-)
+private fun frameTabs(): List<String> =
+    AuroraNavArch.current().destinations.map { stringResource(it.labelRes) }
 
 private data class FrameColors(
     val bg: Color, val bar: Color, val card: Color, val border: Color,
@@ -134,6 +135,11 @@ fun NativeMainFrame(
 ) {
     val c = frameColors()
     val tabs = frameTabs()
+    val nav = AuroraNavArch.current()
+    val position = nav.positionOf(selectedPage)
+    // 设置页自身已有大标题，框架标题留空避免上下两处「设置」重复
+    val frameTitle = if (nav.destinationForPage(selectedPage) == AuroraNavArch.Destination.SETTINGS) ""
+        else tabs.getOrElse(position) { "" }
     Box(Modifier.fillMaxSize()) {
         FrameWallpaper()
         Column(
@@ -167,12 +173,12 @@ fun NativeMainFrame(
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.26f)))
             Row(modifier = Modifier.fillMaxWidth().height(54.dp).frosted(c)) {
                 tabs.forEachIndexed { i, label ->
-                    val sel = i == selectedPage
+                    val sel = i == position
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clickable { onSelectPage(i) },
+                            .clickable { onSelectPage(nav.pageAt(i)) },
                         contentAlignment = Alignment.Center,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -247,7 +253,7 @@ fun NativeMainFrame(
                     style = TextStyle(fontSize = 10.sp, color = c.dim, letterSpacing = 1.sp),
                 )
                 Spacer(Modifier.weight(1f))
-                BasicText(text = tabs.getOrElse(selectedPage) { "" }, style = TextStyle(fontSize = 10.sp, color = c.accent))
+                BasicText(text = frameTitle, style = TextStyle(fontSize = 10.sp, color = c.accent))
             }
         }
     }
@@ -266,6 +272,11 @@ fun ClassicMainFrame(
 ) {
     val c = frameColors()
     val tabs = frameTabs()
+    val nav = AuroraNavArch.current()
+    val position = nav.positionOf(selectedPage)
+    // 设置页自身已有大标题，框架标题留空避免上下两处「设置」重复
+    val frameTitle = if (nav.destinationForPage(selectedPage) == AuroraNavArch.Destination.SETTINGS) ""
+        else tabs.getOrElse(position) { "" }
     Box(Modifier.fillMaxSize()) {
         FrameWallpaper()
         Row(
@@ -295,7 +306,7 @@ fun ClassicMainFrame(
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.24f)))
                 tabs.forEachIndexed { i, label ->
-                    val sel = i == selectedPage
+                    val sel = i == position
                     Row(modifier = Modifier.fillMaxWidth().height(74.dp)) {
                         Box(
                             modifier = Modifier
@@ -307,7 +318,7 @@ fun ClassicMainFrame(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clickable { onSelectPage(i) }
+                                .clickable { onSelectPage(nav.pageAt(i)) }
                                 .background(if (sel) c.accent.copy(alpha = 0.10f) else Color.Transparent),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
@@ -350,7 +361,7 @@ fun ClassicMainFrame(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BasicText(
-                        text = tabs.getOrElse(selectedPage) { "" },
+                        text = frameTitle,
                         style = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, color = c.on),
                     )
                     Spacer(Modifier.weight(1f))
@@ -490,6 +501,11 @@ fun GlassMainFrame(
 ) {
     val c = frameColors()
     val tabs = frameTabs()
+    val nav = AuroraNavArch.current()
+    val position = nav.positionOf(selectedPage)
+    // 设置页自身已有大标题，框架标题留空避免上下两处「设置」重复
+    val frameTitle = if (nav.destinationForPage(selectedPage) == AuroraNavArch.Destination.SETTINGS) ""
+        else tabs.getOrElse(position) { "" }
     Box(Modifier.fillMaxSize()) {
         FrameWallpaper()
         Column(
@@ -509,7 +525,7 @@ fun GlassMainFrame(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tabs.forEachIndexed { i, label ->
-                    val sel = i == selectedPage
+                    val sel = i == position
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -521,7 +537,7 @@ fun GlassMainFrame(
                                 if (sel) c.accent.copy(alpha = 0.55f) else Color.Transparent,
                                 RoundedCornerShape(20.dp),
                             )
-                            .clickable { onSelectPage(i) },
+                            .clickable { onSelectPage(nav.pageAt(i)) },
                         contentAlignment = Alignment.Center,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -588,7 +604,7 @@ fun GlassMainFrame(
                 BasicText("KSUYU · GLASS", style = TextStyle(fontSize = 10.sp, color = c.dim, letterSpacing = 1.sp))
                 Spacer(Modifier.weight(1f))
                 BasicText(
-                    tabs.getOrElse(selectedPage) { "" },
+                    frameTitle,
                     style = TextStyle(fontSize = 10.sp, color = c.accent, letterSpacing = 1.sp),
                 )
             }
@@ -608,6 +624,11 @@ fun CinemaMainFrame(
 ) {
     val c = frameColors()
     val tabs = frameTabs()
+    val nav = AuroraNavArch.current()
+    val position = nav.positionOf(selectedPage)
+    // 设置页自身已有大标题，框架标题留空避免上下两处「设置」重复
+    val frameTitle = if (nav.destinationForPage(selectedPage) == AuroraNavArch.Destination.SETTINGS) ""
+        else tabs.getOrElse(position) { "" }
     Box(Modifier.fillMaxSize()) {
         FrameWallpaper()
         // 只在上下边缘压暗，中间大段壁纸保持清晰
@@ -636,7 +657,7 @@ fun CinemaMainFrame(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicText(
-                    text = tabs.getOrElse(selectedPage) { "" },
+                    text = frameTitle,
                     style = TextStyle(fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Color.White),
                 )
                 Spacer(Modifier.weight(1f))
@@ -666,12 +687,12 @@ fun CinemaMainFrame(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     tabs.forEachIndexed { i, label ->
-                        val sel = i == selectedPage
+                        val sel = i == position
                         Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clickable { onSelectPage(i) },
+                                .clickable { onSelectPage(nav.pageAt(i)) },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
@@ -723,6 +744,11 @@ fun CompactMainFrame(
 ) {
     val c = frameColors()
     val tabs = frameTabs()
+    val nav = AuroraNavArch.current()
+    val position = nav.positionOf(selectedPage)
+    // 设置页自身已有大标题，框架标题留空避免上下两处「设置」重复
+    val frameTitle = if (nav.destinationForPage(selectedPage) == AuroraNavArch.Destination.SETTINGS) ""
+        else tabs.getOrElse(position) { "" }
     Box(Modifier.fillMaxSize()) {
         FrameWallpaper()
         Column(
@@ -738,7 +764,7 @@ fun CompactMainFrame(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicText(
-                    text = tabs.getOrElse(selectedPage) { "" },
+                    text = frameTitle,
                     style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.on),
                 )
                 Spacer(Modifier.weight(1f))
@@ -768,12 +794,12 @@ fun CompactMainFrame(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     tabs.forEachIndexed { i, _ ->
-                        val sel = i == selectedPage
+                        val sel = i == position
                         Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clickable { onSelectPage(i) },
+                                .clickable { onSelectPage(nav.pageAt(i)) },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {

@@ -85,11 +85,6 @@ fun FeaturePager(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(text = "功能", fontSize = 20.sp, color = blueprint.style.ink)
-                    Text(
-                        text = "${sections.size} 个分区",
-                        fontSize = 11.sp,
-                        color = blueprint.style.subInk,
-                    )
                 }
             }
             items(sections, key = { it.slot }) { sec ->

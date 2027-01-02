@@ -158,15 +158,20 @@ fun AuroraSection(
                         color = if (statusOk) style.mint else style.amber,
                     )
                 }
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(style.innerGap),
-                    contentPadding = PaddingValues(horizontal = 1.dp),
-                ) {
-                    itemsIndexed(pages) { _, page ->
-                        AuroraSectionChip(page.label, page.label == current.label, style) {
-                            onSelect(page.label)
+                // v79：每行 4 个等宽标签、自动换行，完整显示不裁切、无需右滑
+                pages.chunked(4).forEach { rowPages ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(style.innerGap),
+                    ) {
+                        rowPages.forEach { page ->
+                            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                AuroraSectionChip(page.label, page.label == current.label, style) {
+                                    onSelect(page.label)
+                                }
+                            }
                         }
+                        repeat(4 - rowPages.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }

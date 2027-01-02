@@ -101,12 +101,12 @@ object AuroraCoreV2 {
     )
     /** 无 root：00 授权路径为专属块，01 起与内核态共用槽位，只换标题与提示。 */
     private val READ_ONLY_SECTIONS = listOf(
-        Section("00", "authorize", "授权路径", "Shizuku / 无线调试 · 只读态不渲染写动作"),
+        Section("00", "authorize", "授权路径", "Shizuku / 无线调试"),
         Section("01", "hardware", "实时硬件", "只读诊断 · 不写任何属性"),
         Section("02", "tools", "工具中心", "调试 / 外观 / 自查 / 路线"),
-        Section("03", "kernel", "内核与直达", "官方功能直达 / LKM 清单 / 驱动状态"),
+        Section("03", "kernel", "内核与直达", "官方直达 / LKM"),
         Section("04", "status", "核心状态", "工作模式 / 版本信息"),
-        Section("05", "extras", "资源与说明", "官方直达 / 签名 / 内置模块 / 支持链接"),
+        Section("05", "extras", "资源与说明", "官方直达 / 支持链接"),
     )
 
     /** compact 时去掉最后的扩展分区，保证页头报的分区数与实际渲染数一致。 */

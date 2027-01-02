@@ -278,11 +278,6 @@ fun AuroraWirelessAdbCard() {
                     color = if (wifiOn) auroraAccentInk() else auroraCyanInk(),
                 )
             }
-            Text(
-                text = "没装 Shizuku 或服务起不来，也能查状态、读端口、跳设置并配对",
-                fontSize = 11.sp,
-                color = fg.copy(alpha = 0.62f),
-            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "开发者选项 " + (if (devOn) "✓" else "✗"),
@@ -298,11 +293,6 @@ fun AuroraWirelessAdbCard() {
                 text = "当前通道：$channel" +
                     (if (granted) " · 已获 adb 授权" else " · 未获 adb 授权"),
                 fontSize = 10.sp, color = if (granted) auroraAccentInk() else auroraAmberInk(),
-            )
-            Text(
-                text = "调试端口由 getprop service.adb.tls.port 经 root / Shizuku / 本地 sh 读取；" +
-                    "这是 adb connect 端口，配对端口只在系统弹窗里临时生成。",
-                fontSize = 10.sp, color = fg.copy(alpha = 0.58f),
             )
             if (stamp > 0 && result.isNotBlank()) {
                 Text(text = result, fontSize = 10.sp, color = auroraAccentInk())
@@ -338,11 +328,6 @@ fun AuroraWirelessAdbCard() {
                 }
                 WChip("配对入口", false) { AuroraShizuku.openAdbWifiPage(context) }
             }
-            Text(
-                text = "配对码由 Android 系统『使用配对码配对设备』弹窗生成，普通应用不能自己生成、" +
-                    "不能替你输入，也不会凭空出现在通知栏；本助手只把状态、端口与操作放进通知栏。",
-                fontSize = 10.sp, color = auroraAmberInk(),
-            )
             if (expanded) {
                 for (s in listOf(
                     "1 开发者选项 → 开启「无线调试」（本卡片可一键跳转）",
