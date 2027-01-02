@@ -214,9 +214,11 @@ fun HomePagerMiuix(
                                     AuroraStatusCard(state = state, actions = actions)
                                     AuroraQuickActionsCard(actions = actions)
                                 }
+                                // v83：仓库与更新独立成 resources 分区，只读态归「功能」页，
+                                // root 态无 FEATURE 目的地时仍由主页承载
+                                "resources" -> AuroraRepoCard(state = state, actions = actions)
                                 "extras" -> {
                                     AuroraInfoCard(state = state)
-                                    AuroraRepoCard(state = state, actions = actions)
                                     AuroraExtrasCard(actions = actions)
                                     // v82：整合卡已并入上方「仓库与更新」卡，无需回挂
                                     AuroraLkmAssetsCard(actions = actions)

@@ -56,7 +56,7 @@ object AuroraNavArch {
     private val PINNED_HOME_CARDS = emptyList<String>()
 
     /** 只读态由「功能」页承载的分区 slot（主页不再渲染）。 */
-    private val FEATURE_SLOTS = listOf("authorize", "tools", "kernel")
+    private val FEATURE_SLOTS = listOf("authorize", "tools", "kernel", "resources")
 
     data class Policy(
         val track: Track,
@@ -118,8 +118,8 @@ object AuroraNavArch {
         Destination.values().forEach {
             appendLine("  ${it.name} → page ${it.pageIndex} · badge=${it.badgeIndex} · ${it.note}")
         }
-        appendLine("自动分配 v76：只读态 00 授权路径 / 02 工具中心 / 03 内核与直达归 FEATURE 页")
-        appendLine("  驱动与授信状态 / 核心状态 / 资源与说明 / 仓库与更新 等全部在主页")
+        appendLine("自动分配 v83：只读态 授权路径 / 工具中心 / 内核与直达 / 仓库与更新 归 FEATURE 页")
+        appendLine("  驱动与授信状态 / 核心状态 / 资源与说明 等仍在主页；root 态无 FEATURE，全部回主页")
         appendLine("  FEATURE 页按 slot 装配真实功能卡，与主页共用 AuroraSectionContent")
         appendLine("  内核态无 FEATURE 目的地，布局与 v68 一致")
         appendLine("-- 接入 --")

@@ -2,12 +2,10 @@ package me.weishu.kernelsu.ui.screen.feature
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -20,28 +18,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
 import me.weishu.kernelsu.ui.component.aurora.AuroraCoreV2
+import me.weishu.kernelsu.ui.component.aurora.AuroraFeatureDeck
+import me.weishu.kernelsu.ui.component.aurora.AuroraFeatureHeader
 import me.weishu.kernelsu.ui.component.aurora.AuroraHubCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraLkmLocalCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraRootState
 import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard
-import me.weishu.kernelsu.ui.component.aurora.AuroraV2Deck
+import me.weishu.kernelsu.ui.component.aurora.AuroraUpstreamSync
 import me.weishu.kernelsu.ui.navigation3.Navigator
+import me.weishu.kernelsu.ui.screen.home.AuroraRepoCard
 import me.weishu.kernelsu.ui.screen.home.AuroraUpstreamCard
 import me.weishu.kernelsu.ui.screen.home.HomeActions
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
 import me.weishu.kernelsu.ui.viewmodel.HomeViewModel
-import top.yukonga.miuix.kmp.basic.Text
 
 /**
- * 「功能」页：只读态导航栏的第二项。
- * 由 AuroraNavArch 自动分配的分区（00 授权路径 / 02 工具中心 / 03 内核与直达）
- * 在这里渲染真实卡片，主页不再需要一路下滑。
- * 顶部按状态栏内边距起排，标题不与系统时间重叠；不再有索引卡与「前往」。
+ * 「功能」页 v83 全新 UI 框架：分区面板式控制台。
+ *
+ * 与主页 v62 的 Deck（标题 + 提示行 + 细线 + 平铺）是两套不同渲染骨架；
+ * 这里无描边、无阴影、无折叠、无编号文字、无长提示，
+ * 分区归属仍由 AuroraNavArch.featureSlots 自动分配。
  */
 @Composable
 fun FeaturePager(
@@ -50,6 +50,7 @@ fun FeaturePager(
     isCurrentPage: Boolean = true,
 ) {
     val viewModel = viewModel<HomeViewModel>()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val actions = remember(navigator, uriHandler, viewModel) {
         HomeActions(
@@ -79,27 +80,36 @@ fun FeaturePager(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "feature-header") {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(text = "功能", fontSize = 20.sp, color = blueprint.style.ink)
-                }
+                AuroraFeatureHeader(
+                    style = blueprint.style,
+                    sectionCount = sections.size,
+                    upstreamLine = AuroraUpstreamSync.line,
+                )
             }
             items(sections, key = { it.slot }) { sec ->
-                AuroraV2Deck(sec.title, sec.hint, blueprint.style) {
+                AuroraFeatureDeck(
+                    title = sec.title,
+                    count = deckCardCount(sec.slot),
+                    style = blueprint.style,
+                ) {
                     when (sec.slot) {
                         "authorize" -> AuroraShizukuCard()
                         "tools" -> AuroraHubCard()
                         "kernel" -> {
                             AuroraUpstreamCard(actions = actions)
                             AuroraLkmLocalCard()
-                            // v82：仓库/官方直达整合卡已并入主页「仓库与更新」，
-                            // 重复项不保留，功能页不再有这张卡
                         }
+                        // v83：图一画圈的「仓库与更新」整卡从主页搬到功能区
+                        "resources" -> AuroraRepoCard(state = uiState, actions = actions)
                     }
                 }
             }
         }
     }
+}
+
+/** 面板右上角只显示卡片数，不写长提示（历轮反馈：字太多）。 */
+private fun deckCardCount(slot: String): Int = when (slot) {
+    "kernel" -> 2
+    else -> 1
 }

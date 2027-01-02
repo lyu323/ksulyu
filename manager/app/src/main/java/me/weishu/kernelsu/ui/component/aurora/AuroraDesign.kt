@@ -356,7 +356,8 @@ fun AuroraArchitectureCard() {
                 AuroraArchAction("复制完整诊断", style) {
                     scope.launch {
                         val t0 = System.nanoTime()
-                        val text = AuroraRuntime.Diagnostics.fullReport(context, capability, ChunqiuDevice.REAL_UNLOCK)
+                        val text = AuroraRuntime.Diagnostics.fullReport(context, capability, ChunqiuDevice.REAL_UNLOCK) +
+                            "\n" + AuroraUpstreamSync.report()
                         AuroraRuntime.Frames.record("完整诊断", t0, System.nanoTime())
                         copyOut("完整系统诊断", text)
                     }

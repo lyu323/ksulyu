@@ -98,6 +98,7 @@ object AuroraCoreV2 {
         Section("03", "kernel", "内核与直达", "LKM 矩阵 · 官方功能直达 · 驱动状态"),
         Section("04", "status", "核心状态", "工作模式 / 快捷操作 / 版本信息"),
         Section("05", "extras", "扩展与资源", "签名 / 内置模块 / 支持链接"),
+        Section("06", "resources", "仓库与更新", "Aurora 发布 / 上游 / 模块仓库"),
     )
     /** 无 root：00 授权路径为专属块，01 起与内核态共用槽位，只换标题与提示。 */
     private val READ_ONLY_SECTIONS = listOf(
@@ -107,6 +108,7 @@ object AuroraCoreV2 {
         Section("03", "kernel", "内核与直达", "官方直达 / LKM"),
         Section("04", "status", "核心状态", "工作模式 / 版本信息"),
         Section("05", "extras", "资源与说明", "官方直达 / 支持链接"),
+        Section("06", "resources", "仓库与更新", "Aurora 发布 / 上游 / 模块仓库"),
     )
 
     /** compact 时去掉最后的扩展分区，保证页头报的分区数与实际渲染数一致。 */
