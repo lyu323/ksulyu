@@ -168,8 +168,66 @@ fun HomePagerMiuix(
                 val homeSections = blueprint.sections.filter { it.slot in homeSlots }
                 items(homeSections, key = { it.slot }) { sec ->
                     AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
-                            AuroraSectionContent(sec.slot, state, actions, monitorActive)
-
+                            when (sec.slot) {
+                                "authorize" -> AuroraShizukuCard()
+                                "hardware" -> {
+                                    if (state.checkUpdateEnabled) {
+                                        UpdateCard(state = state, actions = actions)
+                                    }
+                                    if (state.showManagerPrBuildWarning) {
+                                        WarningCard(stringResource(id = R.string.home_pr_build_warning), level = WarningLevel.Notice)
+                                    } else if (state.showKernelPrBuildWarning) {
+                                        WarningCard(stringResource(id = R.string.home_pr_kernel_warning), level = WarningLevel.Notice)
+                                    }
+                                    if (state.showGkiWarning) {
+                                        WarningCard(stringResource(id = R.string.home_gki_warning), level = WarningLevel.Notice)
+                                    }
+                                    if (state.requiresNewKernel) {
+                                        WarningCard(
+                                            stringResource(
+                                                id = if (state.canInstallKernelUpdate) R.string.require_kernel_version else R.string.require_kernel_version_gki
+                                            ),
+                                            onClick = if (state.canInstallKernelUpdate) actions.onInstallClick else null
+                                        )
+                                    }
+                                    if (state.requiresNewManager) {
+                                        WarningCard(stringResource(id = R.string.require_manager_version))
+                                    }
+                                    if (state.showLkmUpdate) {
+                                        WarningCard(
+                                            message = stringResource(R.string.home_lkm_update_available),
+                                            level = WarningLevel.Notice,
+                                            onClick = actions.onInstallClick,
+                                        )
+                                    }
+                                    if (state.showRootWarning) {
+                                        WarningCard(stringResource(id = R.string.grant_root_failed))
+                                    }
+                                    AuroraHardwareMonitorCard(active = monitorActive)
+                                }
+                                "tools" -> AuroraHubCard()
+                                "kernel" -> {
+                                    AuroraUpstreamCard(actions = actions)
+                                    AuroraLkmLocalCard()
+                                    AuroraDriverStatusCard()
+                                }
+                                "status" -> {
+                                    AuroraStatusCard(state = state, actions = actions)
+                                    AuroraQuickActionsCard(actions = actions)
+                                }
+                                "extras" -> {
+                                    AuroraInfoCard(state = state)
+                                    AuroraRepoCard(state = state, actions = actions)
+                                    AuroraSignatureCard(state = state, actions = actions)
+                                    AuroraExtrasCard(actions = actions)
+                                    AuroraBuiltinModulesCard(actions = actions)
+                                    AuroraLkmAssetsCard(actions = actions)
+                                    SupportLinks(
+                                        onOpenUrl = actions.onOpenUrl,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
                         }
                 }
                 item(key = "aurora-footer") {
@@ -186,7 +244,7 @@ fun HomePagerMiuix(
 }
 
 @Composable
-fun UpdateCard(
+private fun UpdateCard(
     state: HomeUiState,
     actions: HomeActions,
 ) {
@@ -443,7 +501,7 @@ private fun StatusCard(
 }
 
 @Composable
-fun SupportLinks(
+private fun SupportLinks(
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
