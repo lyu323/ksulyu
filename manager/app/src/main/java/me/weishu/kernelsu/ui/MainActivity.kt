@@ -563,7 +563,7 @@ fun MainScreen(
                             0 -> if (contentReady || isCurrentPage) HomePager(navController, bottomInnerPadding, isCurrentPage)
                             1 -> if (contentReady || isCurrentPage) {
                                 if (navPolicy.destinationForPage(1) == AuroraNavArch.Destination.FEATURE) {
-                                    FeaturePager(bottomInnerPadding, isCurrentPage)
+                                    FeaturePager(navController, bottomInnerPadding, isCurrentPage)
                                 } else {
                                     SuperUserPager(navController, bottomInnerPadding, isCurrentPage)
                                 }

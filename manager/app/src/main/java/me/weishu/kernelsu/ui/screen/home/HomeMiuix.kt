@@ -164,68 +164,12 @@ fun HomePagerMiuix(
                 // v65：每个分区独立 item，LazyColumn 才真正按需组合、按需回收。
                 // v63 把所有 Deck 塞进单个 item + 外层 Column，等于全页一次性组合，
                 // 既让首屏被长页头挤满，又让滚动越往下越重。
-                items(blueprint.sections, key = { it.slot }) { sec ->
+                val homeSlots = blueprint.nav.homeSlots(blueprint.sections.map { it.slot }).toSet()
+                val homeSections = blueprint.sections.filter { it.slot in homeSlots }
+                items(homeSections, key = { it.slot }) { sec ->
                     AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
-                            when (sec.slot) {
-                                "authorize" -> AuroraShizukuCard()
-                                "hardware" -> {
-                                    if (state.checkUpdateEnabled) {
-                                        UpdateCard(state = state, actions = actions)
-                                    }
-                                    if (state.showManagerPrBuildWarning) {
-                                        WarningCard(stringResource(id = R.string.home_pr_build_warning), level = WarningLevel.Notice)
-                                    } else if (state.showKernelPrBuildWarning) {
-                                        WarningCard(stringResource(id = R.string.home_pr_kernel_warning), level = WarningLevel.Notice)
-                                    }
-                                    if (state.showGkiWarning) {
-                                        WarningCard(stringResource(id = R.string.home_gki_warning), level = WarningLevel.Notice)
-                                    }
-                                    if (state.requiresNewKernel) {
-                                        WarningCard(
-                                            stringResource(
-                                                id = if (state.canInstallKernelUpdate) R.string.require_kernel_version else R.string.require_kernel_version_gki
-                                            ),
-                                            onClick = if (state.canInstallKernelUpdate) actions.onInstallClick else null
-                                        )
-                                    }
-                                    if (state.requiresNewManager) {
-                                        WarningCard(stringResource(id = R.string.require_manager_version))
-                                    }
-                                    if (state.showLkmUpdate) {
-                                        WarningCard(
-                                            message = stringResource(R.string.home_lkm_update_available),
-                                            level = WarningLevel.Notice,
-                                            onClick = actions.onInstallClick,
-                                        )
-                                    }
-                                    if (state.showRootWarning) {
-                                        WarningCard(stringResource(id = R.string.grant_root_failed))
-                                    }
-                                    AuroraHardwareMonitorCard(active = monitorActive)
-                                }
-                                "tools" -> AuroraHubCard()
-                                "kernel" -> {
-                                    AuroraUpstreamCard(actions = actions)
-                                    AuroraLkmLocalCard()
-                                    AuroraDriverStatusCard()
-                                }
-                                "status" -> {
-                                    AuroraStatusCard(state = state, actions = actions)
-                                    AuroraQuickActionsCard(actions = actions)
-                                }
-                                "extras" -> {
-                                    AuroraInfoCard(state = state)
-                                    AuroraRepoCard(state = state, actions = actions)
-                                    AuroraSignatureCard(state = state, actions = actions)
-                                    AuroraExtrasCard(actions = actions)
-                                    AuroraBuiltinModulesCard(actions = actions)
-                                    AuroraLkmAssetsCard(actions = actions)
-                                    SupportLinks(
-                                        onOpenUrl = actions.onOpenUrl,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                            }
+                            AuroraSectionContent(sec.slot, state, actions, monitorActive)
+
                         }
                 }
                 item(key = "aurora-footer") {

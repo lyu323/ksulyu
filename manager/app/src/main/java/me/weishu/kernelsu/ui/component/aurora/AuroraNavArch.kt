@@ -55,6 +55,9 @@ object AuroraNavArch {
      */
     private val PINNED_HOME_CARDS = emptyList<String>()
 
+    /** 只读态由「功能」页承载的分区 slot（主页不再渲染）。 */
+    private val FEATURE_SLOTS = listOf("authorize", "tools", "kernel")
+
     data class Policy(
         val track: Track,
         val destinations: List<Destination>,
@@ -69,11 +72,13 @@ object AuroraNavArch {
         val destinationCount: Int get() = destinations.size
         val hasFeature: Boolean get() = destinations.contains(Destination.FEATURE)
 
-        /** 自动分配：主页拿全部功能分区（v70）。 */
-        fun homeSlots(all: List<String>): List<String> = all
+        /** 只读态把授权路径 / 工具中心 / 内核与直达搬到「功能」页，主页不再一路下滑。 */
+        fun homeSlots(all: List<String>): List<String> =
+            if (hasFeature) all.filter { it !in FEATURE_SLOTS } else all
 
-        /** 「功能」页拿同一份分区作为索引条目，不再渲染任何功能卡。 */
-        fun featureSlots(all: List<String>): List<String> = if (hasFeature) all else emptyList()
+        /** 「功能」页渲染这几个分区的真实卡片（与主页共用同一装配函数）。 */
+        fun featureSlots(all: List<String>): List<String> =
+            if (hasFeature) all.filter { it in FEATURE_SLOTS } else emptyList()
 
         fun pinnedHomeCards(): List<String> = PINNED_HOME_CARDS
 
@@ -113,9 +118,9 @@ object AuroraNavArch {
         Destination.values().forEach {
             appendLine("  ${it.name} → page ${it.pageIndex} · badge=${it.badgeIndex} · ${it.note}")
         }
-        appendLine("自动分配 v70：全部功能分区归主页，FEATURE 只做分区索引 + 一键跳转")
+        appendLine("自动分配 v76：只读态 00 授权路径 / 02 工具中心 / 03 内核与直达归 FEATURE 页")
         appendLine("  驱动与授信状态 / 核心状态 / 资源与说明 / 仓库与更新 等全部在主页")
-        appendLine("  FEATURE 页不重复渲染卡片，点击索引 → 回主页并滚到对应分区")
+        appendLine("  FEATURE 页按 slot 装配真实功能卡，与主页共用 AuroraSectionContent")
         appendLine("  内核态无 FEATURE 目的地，布局与 v68 一致")
         appendLine("-- 接入 --")
         appendLine("  四个导航栏组件 → destinations（标签 / 图标 / 角标 / pageIndex）")

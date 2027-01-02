@@ -25,6 +25,38 @@ import me.weishu.kernelsu.ui.navigation3.Route
 import me.weishu.kernelsu.ui.viewmodel.HomeViewModel
 import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * HomeActions 唯一构造点：主页与「功能」页共用，避免两处回调漂移。
+ */
+@Composable
+fun rememberHomeActions(navigator: Navigator, viewModel: HomeViewModel): HomeActions {
+    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    val loadingDialog = rememberLoadingDialog()
+    val scope = rememberCoroutineScope()
+    return androidx.compose.runtime.remember(navigator, viewModel) {
+HomeActions(
+    onInstallClick = { navigator.push(Route.Install) },
+    onOpenUrl = uriHandler::openUri,
+    onJailbreakClick = {
+        loadingDialog.showLoading()
+        context.startService(Intent(context, MagicaService::class.java))
+        // Manager will be force-stopped and restarted by late-load on success.
+        // If that doesn't happen within timeout, jailbreak likely failed.
+        scope.launch(Dispatchers.IO) {
+            delay(30_000.milliseconds)
+            withContext(Dispatchers.Main) {
+                loadingDialog.hide()
+                Toast.makeText(context, R.string.jailbreak_timeout, Toast.LENGTH_LONG).show()
+            }
+        }
+    },
+    onNavigate = { route -> navigator.push(route) },
+    onCheckRepoUpdate = viewModel::checkUpdateNow,
+)
+    }
+}
+
 @Composable
 fun HomePager(
     navigator: Navigator,
@@ -33,10 +65,6 @@ fun HomePager(
 ) {
     val viewModel = viewModel<HomeViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val uriHandler = LocalUriHandler.current
-    val context = LocalContext.current
-    val loadingDialog = rememberLoadingDialog()
-    val scope = rememberCoroutineScope()
     if (isCurrentPage) {
         LifecycleResumeEffect(viewModel) {
             viewModel.refresh()
@@ -44,25 +72,7 @@ fun HomePager(
         }
     }
 
-    val actions = HomeActions(
-        onInstallClick = { navigator.push(Route.Install) },
-        onOpenUrl = uriHandler::openUri,
-        onJailbreakClick = {
-            loadingDialog.showLoading()
-            context.startService(Intent(context, MagicaService::class.java))
-            // Manager will be force-stopped and restarted by late-load on success.
-            // If that doesn't happen within timeout, jailbreak likely failed.
-            scope.launch(Dispatchers.IO) {
-                delay(30_000.milliseconds)
-                withContext(Dispatchers.Main) {
-                    loadingDialog.hide()
-                    Toast.makeText(context, R.string.jailbreak_timeout, Toast.LENGTH_LONG).show()
-                }
-            }
-        },
-        onNavigate = { route -> navigator.push(route) },
-        onCheckRepoUpdate = viewModel::checkUpdateNow,
-    )
+    val actions = rememberHomeActions(navigator, viewModel)
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> HomePagerMiuix(
