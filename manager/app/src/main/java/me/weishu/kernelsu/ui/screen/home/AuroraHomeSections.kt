@@ -536,11 +536,32 @@ private fun AuroraQuickTile(
     }
 }
 
-/** 模块仓库入口：内置 module.prop 模板复制已移除，只留在线仓库。 */
+/**
+ * v81 功能区整合卡：把主页「更多功能」里三项仓库/官方直达，与「打开模块仓库」
+ * 合并到「功能」页一处，主页不再散落这些入口。无大标题、无副标题，减少文字密度。
+ */
 @Composable
-fun AuroraBuiltinModulesCard(actions: HomeActions) {
+fun AuroraFeatureResourcesCard(actions: HomeActions) {
     AuroraGlassCard(contentPadding = 8.dp) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            AuroraActionRow(
+                icon = Icons.Rounded.SystemUpdate,
+                title = stringResource(R.string.aurora_extras_check_update),
+                summary = REPO_RELEASES,
+                onClick = actions.onCheckRepoUpdate,
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.CheckCircleOutline,
+                title = stringResource(R.string.aurora_extras_open_release),
+                summary = REPO_RELEASES,
+                onClick = { actions.onOpenUrl(REPO_RELEASES) },
+            )
+            AuroraActionRow(
+                icon = Icons.Rounded.Description,
+                title = stringResource(R.string.aurora_extras_upstream),
+                summary = UPSTREAM_RELEASES,
+                onClick = { actions.onOpenUrl(UPSTREAM_RELEASES) },
+            )
             AuroraActionRow(
                 icon = Icons.Rounded.ViewCarousel,
                 title = stringResource(R.string.aurora_builtin_open_repo),
@@ -691,7 +712,7 @@ fun AuroraSignatureCard(state: HomeUiState, actions: HomeActions) {
 }
 
 
-/** 更多功能：更新检查、常用页面与官方入口。 */
+/** 更多功能：常用页面入口；仓库/官方直达已整合到「功能」页（v81）。 */
 @Composable
 fun AuroraExtrasCard(actions: HomeActions) {
     AuroraGlassCard(contentPadding = 8.dp) {
@@ -709,34 +730,10 @@ fun AuroraExtrasCard(actions: HomeActions) {
                 modifier = Modifier.padding(start = 4.dp, top = 3.dp, bottom = 8.dp),
             )
             AuroraActionRow(
-                icon = Icons.Rounded.SystemUpdate,
-                title = stringResource(R.string.aurora_extras_check_update),
-                summary = REPO_RELEASES,
-                onClick = actions.onCheckRepoUpdate,
-            )
-            AuroraActionRow(
                 icon = Icons.Rounded.PlayArrow,
                 title = stringResource(R.string.aurora_extras_preview_anim),
                 summary = stringResource(R.string.aurora_splash_preview_summary),
                 onClick = { AuroraSplashController.request() },
-            )
-            AuroraActionRow(
-                icon = Icons.Rounded.CheckCircleOutline,
-                title = stringResource(R.string.aurora_extras_open_release),
-                summary = REPO_RELEASES,
-                onClick = { actions.onOpenUrl(REPO_RELEASES) },
-            )
-            AuroraActionRow(
-                icon = Icons.Rounded.Description,
-                title = stringResource(R.string.aurora_extras_upstream),
-                summary = UPSTREAM_RELEASES,
-                onClick = { actions.onOpenUrl(UPSTREAM_RELEASES) },
-            )
-            AuroraActionRow(
-                icon = Icons.Rounded.DesignServices,
-                title = stringResource(R.string.aurora_extras_palette),
-                summary = stringResource(R.string.aurora_extras_palette_summary),
-                onClick = { actions.onNavigate(Route.ColorPalette) },
             )
             AuroraActionRow(
                 icon = Icons.Rounded.Create,

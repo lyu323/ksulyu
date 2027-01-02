@@ -25,13 +25,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
 import me.weishu.kernelsu.ui.component.aurora.AuroraCoreV2
-import me.weishu.kernelsu.ui.component.aurora.AuroraDriverStatusCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraHubCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraLkmLocalCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraRootState
 import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraV2Deck
 import me.weishu.kernelsu.ui.navigation3.Navigator
+import me.weishu.kernelsu.ui.screen.home.AuroraFeatureResourcesCard
 import me.weishu.kernelsu.ui.screen.home.AuroraUpstreamCard
 import me.weishu.kernelsu.ui.screen.home.HomeActions
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
@@ -95,7 +95,9 @@ fun FeaturePager(
                         "kernel" -> {
                             AuroraUpstreamCard(actions = actions)
                             AuroraLkmLocalCard()
-                            AuroraDriverStatusCard(blueprint)
+                            // v81：功能区诊断台删除（主页「状态」卡已有），
+                            // 改挂仓库/官方直达整合卡
+                            AuroraFeatureResourcesCard(actions = actions)
                         }
                     }
                 }

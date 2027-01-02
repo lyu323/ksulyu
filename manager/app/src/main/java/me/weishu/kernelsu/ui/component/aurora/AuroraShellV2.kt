@@ -38,7 +38,7 @@ object AuroraShellV2 {
 }
 
 /**
- * v80：诊断台页头与「驱动与授信状态」合并为同一张综合卡。
+ * v81：主页「状态」卡 = 页头与「驱动与授信状态」合并后的综合卡。
  * 旧页头那一整屏状态文字（轨道 / 样式 / 导航栏 / 电源）全部收进卡的展开区，
  * 默认只显示标题、授信徽标、档位状态行与一句说明，首屏不再被文字占满。
  */
@@ -100,7 +100,7 @@ fun AuroraV2Layout(content: @Composable () -> Unit) {
 fun auroraV2ShellReport(b: AuroraCoreV2.Blueprint): String = buildString {
     appendLine("===== 全新 UI 框架（v62 · 分区式控制台）=====")
     appendLine("顶栏：${AuroraShellV2.chromeTitle(b.sense.root)}（短标题，无渐进模糊玻璃罩）")
-    appendLine("页头：AuroraV2Header 能力徽标 / 轨道 / 档位 / 调度契约")
+    appendLine("页头：AuroraV2Header → 状态卡（能力徽标 / 档位 / 展开含驱动与调度契约）")
     appendLine("骨架：AuroraV2Layout + ${b.sections.size} 个 AuroraV2Deck（标题 / 细线 / 实色面板）")
     b.sections.forEach { appendLine("  [${it.slot}] ${it.title} · ${it.hint}") }
     appendLine("样式：${b.style.name} · ${b.style.desc}")

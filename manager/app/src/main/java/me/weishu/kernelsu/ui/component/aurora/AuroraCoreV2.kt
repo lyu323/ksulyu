@@ -125,8 +125,9 @@ object AuroraCoreV2 {
             gate = g,
             directive = d,
             style = AuroraUiV2.forRoot(root, dark),
-            chrome = if (root) "AURORA / 内核控制台" else "AURORA / 只读诊断台",
-            headline = if (root) "内核控制台" else "只读诊断台",
+            // v81：按用户要求把「诊断台」统一改名为「状态」
+            chrome = "AURORA / 状态",
+            headline = "状态",
             nav = AuroraNavArch.forRoot(root),
             power = AuroraPowerArch.current(),
             sections = if (compact) all.dropLast(1) else all,

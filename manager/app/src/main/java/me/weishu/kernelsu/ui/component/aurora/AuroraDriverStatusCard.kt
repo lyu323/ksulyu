@@ -41,10 +41,10 @@ import me.weishu.kernelsu.R
 import top.yukonga.miuix.kmp.basic.TextButton
 
 /**
- * 诊断台 + 驱动与授信状态综合卡（v80）。
+ * 状态 + 驱动与授信状态综合卡（v80 建，v81 改名）。
  *
- * 传入 blueprint 时即「控制台诊断台」：标题用能力态 headline，状态行并入架构档位，
- * 展开区同时给出驱动明细与架构/调度契约；主页页头与功能页共用同一实现，不再两处重复。
+ * 传入 blueprint 时即主页「状态」卡：标题用 headline，状态行并入架构档位，
+ * 展开区同时给出驱动明细与架构/调度契约；功能区不再重复挂一份（v81）。
  * 只读 Natives 与已探测的能力状态，不申请权限、不起服务、不加载任何驱动。
  * 展开态走 MVC：View 上报 ToggleDetail，状态由 AuroraMvcModel 持有。
  */
@@ -60,8 +60,7 @@ fun AuroraDriverStatusCard(blueprint: AuroraCoreV2.Blueprint? = null) {
     val amber = auroraAmberInk()
     val red = if (AuroraTextPrefs.mode == 1) Color(0xFFFF9AA8) else Color(0xFFC24058)
 
-    val level = if (cap.kernelRoot || cap.root && cap.kernelRoot) 2
-        else if (cap.root) 1 else 0
+    val level = if (cap.kernelRoot) 2 else if (cap.root) 1 else 0
     val stateText = when (level) {
         2 -> stringResource(R.string.aurora_widget_root_full)
         1 -> stringResource(R.string.aurora_widget_root_temp)
@@ -190,7 +189,7 @@ fun AuroraDriverStatusCard(blueprint: AuroraCoreV2.Blueprint? = null) {
                         onClick = {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             val text = buildString {
-                                append("KSUYU · 控制台诊断台 / 驱动与授信状态\n").append(stateText).append('\n')
+                                append("KSUYU · 状态 / 驱动与授信\n").append(stateText).append('\n')
                                 detail.forEach { (k, v) -> append(k).append(": ").append(v).append('\n') }
                                 if (blueprint != null) {
                                     append('\n').append("架构：").append(blueprint.statusLine).append('\n')

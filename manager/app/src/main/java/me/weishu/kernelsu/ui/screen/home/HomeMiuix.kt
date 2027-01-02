@@ -113,7 +113,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.isDynamicColor
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import me.weishu.kernelsu.ui.component.aurora.AuroraDriverStatusCard
 
 @Composable
 fun HomePagerMiuix(
@@ -209,7 +208,7 @@ fun HomePagerMiuix(
                                 "kernel" -> {
                                     AuroraUpstreamCard(actions = actions)
                                     AuroraLkmLocalCard()
-                                    // v80：驱动状态已并入页头诊断台综合卡，这里不再重复挂一份
+                                    // v80：驱动状态已并入页头「状态」综合卡，这里不再重复挂一份
                                 }
                                 "status" -> {
                                     AuroraStatusCard(state = state, actions = actions)
@@ -219,7 +218,11 @@ fun HomePagerMiuix(
                                     AuroraInfoCard(state = state)
                                     AuroraRepoCard(state = state, actions = actions)
                                     AuroraExtrasCard(actions = actions)
-                                    AuroraBuiltinModulesCard(actions = actions)
+                                    // v81：仓库/官方直达整合卡归「功能」页；
+                                    // root 态无 FEATURE 目的地，需挂回主页否则 4 个入口全丢
+                                    if (!blueprint.nav.hasFeature) {
+                                        AuroraFeatureResourcesCard(actions = actions)
+                                    }
                                     AuroraLkmAssetsCard(actions = actions)
                                     SupportLinks(
                                         onOpenUrl = actions.onOpenUrl,
