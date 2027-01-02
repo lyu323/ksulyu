@@ -186,7 +186,7 @@ fun HomePagerMiuix(
 }
 
 @Composable
-private fun UpdateCard(
+fun UpdateCard(
     state: HomeUiState,
     actions: HomeActions,
 ) {
@@ -443,7 +443,7 @@ private fun StatusCard(
 }
 
 @Composable
-private fun SupportLinks(
+fun SupportLinks(
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
