@@ -62,9 +62,8 @@ fun FeaturePager(
     }
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
     val dark = isInDarkTheme()
-    val blueprint = remember(cap.root, cap.shizuku, dark) {
-        AuroraCoreV2.assemble(AuroraCoreV2.sense(cap, false), dark)
-    }
+    // 不冻结在 remember 里：设置页换主题/强调色后，功能页随同一份偏好即时重算
+    val blueprint = AuroraCoreV2.assemble(AuroraCoreV2.sense(cap, false), dark)
     val featureSlots = blueprint.nav.featureSlots(blueprint.sections.map { it.slot }).toSet()
     val sections = blueprint.sections.filter { it.slot in featureSlots }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -94,7 +93,7 @@ fun FeaturePager(
                 }
             }
             items(sections, key = { it.slot }) { sec ->
-                AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
+                AuroraV2Deck(sec.title, sec.hint, blueprint.style) {
                     when (sec.slot) {
                         "authorize" -> AuroraShizukuCard()
                         "tools" -> AuroraHubCard()

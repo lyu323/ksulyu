@@ -175,7 +175,7 @@ fun SettingPagerMaterial(
                         )
                     }
                     actions.onSetAuroraBgImage(uri.toString())
-                    actions.onSetAuroraBgStyle(4)
+                    actions.onSetAuroraBgStyle(4) // STYLE_IMAGE
                 }
             }
             SegmentedColumn(
@@ -206,15 +206,13 @@ fun SettingPagerMaterial(
 
                             ),
                             selectedIndex = uiState.auroraBgStyle,
-                            onItemSelected = actions.onSetAuroraBgStyle
-                        )
-                    },
-                    {
-                        SegmentedListItem(
-                            onClick = { bgPicker.launch("image/*") },
-                            headlineContent = { Text(stringResource(id = R.string.aurora_bg_pick_image)) },
-                            supportingContent = { Text(stringResource(id = R.string.aurora_bg_pick_image_summary)) },
-                            leadingContent = { Icon(Icons.Filled.Palette, stringResource(id = R.string.aurora_bg_pick_image)) }
+                            onItemSelected = { idx ->
+                                if (idx == 4) {
+                                    bgPicker.launch("image/*")
+                                } else {
+                                    actions.onSetAuroraBgStyle(idx)
+                                }
+                            }
                         )
                     },
                     {

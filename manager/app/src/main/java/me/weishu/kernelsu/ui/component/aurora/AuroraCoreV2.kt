@@ -150,7 +150,7 @@ object AuroraCoreV2 {
         appendLine("Render：${b.chrome} / ${b.style.name} / ${b.sections.size} 分区（slot 驱动装配）")
         appendLine("Nav：${b.nav.summary}")
         appendLine("Power：${AuroraPowerArch.stateLine(b.power)}")
-        b.sections.forEach { appendLine("  ${it.id} [${it.slot}] ${it.title} · ${it.hint}") }
+        b.sections.forEach { appendLine("  [${it.slot}] ${it.title} · ${it.hint}") }
         append(actSurface(b))
         appendLine("说明：Blueprint 真实驱动 AuroraV2Shell 分区骨架，不是纯说明文本")
     }

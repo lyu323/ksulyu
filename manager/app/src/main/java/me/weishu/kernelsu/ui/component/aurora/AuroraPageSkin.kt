@@ -625,6 +625,15 @@ fun AuroraPageBackdrop(modifier: Modifier = Modifier) {
 }
 
 
+/**
+ * V2 视觉层用：把所选背景样式的色板暴露成 [底色, 主色, 辅色, 点缀色]。
+ * 设置页改样式后，整页底/卡片/强调色随同一份 Compose 可观察偏好即时重算。
+ */
+fun auroraV2PaletteColors(style: Int, dark: Boolean): List<Color> {
+    val p = palette(style, dark)
+    return listOf(p.base, p.a, p.b, p.c)
+}
+
 /** 四种界面风格：MIUI / Material / 原生 / 经典。前两种沿用极光玻璃，后两种为实色经典外观。 */
 object AuroraUiStyle {
     private const val PREFS = "settings"

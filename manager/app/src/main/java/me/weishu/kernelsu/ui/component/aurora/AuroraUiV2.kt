@@ -123,23 +123,83 @@ object AuroraUiV2 {
         desc = "深雾实底 + 同心弧 + 细线卡片；结构同晨雾纸面，明度跟随系统",
     )
 
-    /** 明度跟随系统主题，结构由能力轨道决定：root=网格控制台 / 无 root=同心弧纸面。 */
-    fun forRoot(root: Boolean, dark: Boolean = true): Scheme = when {
-        root && dark -> ROOT_DARK
-        root -> ROOT_LIGHT
-        dark -> NO_ROOT_DARK
-        else -> NO_ROOT_LIGHT
+    /** 样式名：与设置页「自定义背景」下拉一一对应。 */
+    fun styleName(style: Int): String = when (style) {
+        AuroraBackgroundPrefs.STYLE_MINT -> "薄荷晨曦"
+        AuroraBackgroundPrefs.STYLE_OCEAN -> "深海午夜"
+        AuroraBackgroundPrefs.STYLE_VIOLET -> "紫晶黄昏"
+        AuroraBackgroundPrefs.STYLE_IMAGE -> "自定义图片"
+        AuroraBackgroundPrefs.STYLE_SAKURA -> "樱粉晨光"
+        AuroraBackgroundPrefs.STYLE_AMBER -> "琥珀日落"
+        AuroraBackgroundPrefs.STYLE_NIGHT -> "极夜深蓝"
+        AuroraBackgroundPrefs.STYLE_LIME -> "青柠初夏"
+        AuroraBackgroundPrefs.STYLE_ROSE -> "玫瑰序曲"
+        AuroraBackgroundPrefs.STYLE_GLACIER -> "冰川之境"
+        AuroraBackgroundPrefs.STYLE_MIST -> "雾屿"
+        AuroraBackgroundPrefs.STYLE_CORAL -> "珊瑚暖调"
+        AuroraBackgroundPrefs.STYLE_FOREST -> "林间"
+        AuroraBackgroundPrefs.STYLE_ASTRA -> "星海"
+        AuroraBackgroundPrefs.STYLE_SILVER -> "银雾"
+        else -> "默认极光"
+    }
+
+    /**
+     * v77：配色跟随设置页偏好实时生效（此前固定四套实底，导致「薄荷晨曦 / 强调色 /
+     * 玻璃通透度 / 玻璃效果主题 / 壁纸可见度」点了全部没反应）。
+     * 读取的是 AuroraBackgroundPrefs 的 Compose 可观察 state，在组合中调用会订阅重组。
+     */
+    fun forRoot(root: Boolean, dark: Boolean = true): Scheme {
+        val p = AuroraBackgroundPrefs
+        val pal = auroraV2PaletteColors(p.style, dark)
+        val accent = p.accentColor()
+        val ink = if (dark) Color(0xFFE9F6FA) else Color(0xFF132A33)
+        val subInk = if (dark) Color(0xFF8FA9B8) else Color(0xFF4F6E78)
+        // 卡片遮盖：壁纸可见度 / 通透度 / 全局通透玻璃 / 自定义图片共同决定
+        val alpha = (when (p.backdrop) {
+            0 -> 0.92f
+            2 -> 0.60f
+            else -> 0.80f
+        } * when (p.glass) {
+            1 -> 1.06f
+            2 -> 1.12f
+            else -> 1.0f
+        } * if (p.translucentGlass) 0.94f else 1.0f
+                * if (p.style == AuroraBackgroundPrefs.STYLE_IMAGE) 0.86f else 1.0f)
+            .coerceIn(0.52f, 0.96f)
+        // 玻璃效果主题：水晶=底色 / 雾面=主色 / 液态=强调色 / 彩玻=点缀色
+        val tint = when (p.glassEffect) {
+            1 -> pal[1]
+            2 -> accent
+            3 -> pal[3]
+            else -> pal[0]
+        }
+        val neutral = if (dark) Color(0xFF101D28) else Color(0xFFFFFFFF)
+        return Scheme(
+            name = styleName(p.style),
+            base = pal[0],
+            baseTop = pal[1].copy(alpha = if (dark) 0.34f else 0.42f),
+            baseBottom = pal[2].copy(alpha = if (dark) 0.30f else 0.36f),
+            cardTop = tint.copy(alpha = alpha * 0.34f),
+            cardBottom = neutral.copy(alpha = alpha * 0.68f),
+            rim = accent.copy(alpha = 0.30f),
+            accent = accent,
+            ink = ink,
+            subInk = subInk,
+            grid = Color.Transparent,
+            line = accent.copy(alpha = 0.55f),
+            desc = "${styleName(p.style)} · 强调色随设置 · 无描边 / 无阴影 / 无柔光 / 无圈",
+        )
     }
 
     fun report(root: Boolean? = null): String = buildString {
         appendLine("===== 全新 UI 视觉层（v61）=====")
         appendLine("接管点：AuroraBackdrop（整页根底）/ AuroraGlassCard（全部卡片壳）")
-        appendLine("不再依赖壁纸透出；不透明实底覆盖根层自定义背景")
+        appendLine("配色跟随自定义背景 / 强调色 / 通透度 / 玻璃效果 / 壁纸可见度实时生效")
         listOf(ROOT_DARK, ROOT_LIGHT, NO_ROOT_LIGHT, NO_ROOT_DARK).forEach {
             appendLine("  ${it.name}：${it.desc}")
             appendLine("    底 ${it.baseTop} → ${it.baseBottom} · 卡 ${it.cardTop} → ${it.cardBottom} · 描边 ${it.rim}")
         }
-        appendLine("  无几何层 / 无柔光 / 无圈；仅纯色渐变底 + 顶部 3dp 能力色带")
+        appendLine("  无几何层 / 无柔光 / 无圈 / 无阴影；纯色渐变底或自定义图片 + 顶部 3dp 能力色带")
         appendLine("  明度跟随系统深色/浅色主题，避免深底深字或浅底浅字不可读")
         if (root != null) appendLine("本机解析：${forRoot(root).name}（深色主题示例）")
         appendLine("说明：视觉层为真实渲染组件，不是策略文本；真机观感仍需用户确认")
@@ -154,8 +214,19 @@ fun AuroraV2Backdrop(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(s.baseTop, s.base, s.baseBottom)))
+            .background(s.base)
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(s.baseTop, Color.Transparent, s.baseBottom)))
+        )
+        // 自定义图片：原样清晰透出，不叠暗雾 / 模糊 / 柔光
+        if (AuroraBackgroundPrefs.style == AuroraBackgroundPrefs.STYLE_IMAGE &&
+            AuroraBackgroundPrefs.imageUri.isNotEmpty()
+        ) {
+            AuroraStaticBackdrop(Modifier.fillMaxSize())
+        }
         // 顶部能力色带：一眼区分当前是内核态还是只读态
         Box(
             modifier = Modifier

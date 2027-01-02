@@ -27,6 +27,7 @@ import me.weishu.kernelsu.ui.component.KsuIsValid
 import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
 import me.weishu.kernelsu.ui.component.aurora.liquidGlass
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
+import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailCenterObstructionStart
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailTitleAlpha
@@ -67,6 +68,21 @@ fun SettingPagerMiuix(
     val loadingDialog = rememberLoadingDialog()
     val showUninstallDialog = rememberSaveable { mutableStateOf(false) }
     val showSendLogDialog = rememberSaveable { mutableStateOf(false) }
+
+    val bgContext = LocalContext.current
+    val bgPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                bgContext.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            actions.onSetAuroraBgImage(uri.toString())
+            actions.onSetAuroraBgStyle(AuroraBackgroundPrefs.STYLE_IMAGE)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -129,20 +145,6 @@ fun SettingPagerMiuix(
                             .liquidGlass(),
                         colors = CardDefaults.defaultColors(color = Color.Transparent),
                     ) {
-                        val bgContext = LocalContext.current
-                        val bgPicker = rememberLauncherForActivityResult(
-                            ActivityResultContracts.GetContent()
-                        ) { uri ->
-                            if (uri != null) {
-                                runCatching {
-                                    bgContext.contentResolver.takePersistableUriPermission(
-                                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                    )
-                                }
-                                actions.onSetAuroraBgImage(uri.toString())
-                                actions.onSetAuroraBgStyle(4)
-                            }
-                        }
                         GlassDropdownPreference(
                             backdrop = LocalPageBackdrop.current,
                             title = stringResource(id = R.string.aurora_bg_title),
@@ -168,12 +170,13 @@ fun SettingPagerMiuix(
 
                             ),
                             selectedIndex = uiState.auroraBgStyle,
-                            onSelectedIndexChange = actions.onSetAuroraBgStyle
-                        )
-                        ArrowPreference(
-                            title = stringResource(id = R.string.aurora_bg_pick_image),
-                            summary = stringResource(id = R.string.aurora_bg_pick_image_summary),
-                            onClick = { bgPicker.launch("image/*") }
+                            onSelectedIndexChange = { idx ->
+                                if (idx == AuroraBackgroundPrefs.STYLE_IMAGE) {
+                                    bgPicker.launch("image/*")
+                                } else {
+                                    actions.onSetAuroraBgStyle(idx)
+                                }
+                            }
                         )
                         ArrowPreference(
                             title = stringResource(id = R.string.aurora_bg_reset),

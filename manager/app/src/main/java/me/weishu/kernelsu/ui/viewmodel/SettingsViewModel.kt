@@ -165,10 +165,8 @@ auroraTranslucentGlass = auroraTranslucentGlass,
 
     fun setAuroraBgStyle(value: Int) {
         AuroraBackgroundPrefs.style = value
-        if (value == AuroraBackgroundPrefs.STYLE_IMAGE && AuroraBackgroundPrefs.imageUri.isEmpty()) {
-            // 没选图片时保留上一套色板，避免黑屏
-            return
-        }
+        // 选「自定义图片」但还没选到图时，视觉层用样式色板兜底，不黑屏；
+        // 这里必须同步 uiState，否则下拉选中态看起来像「点了没反应」。
         _uiState.update { it.copy(auroraBgStyle = value) }
     }
 

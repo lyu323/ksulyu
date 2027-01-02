@@ -100,7 +100,7 @@ fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
             )
             Text(text = blueprint.gate.reason, fontSize = 11.sp, color = s.subInk)
             Text(
-                text = "分区 ${blueprint.sections.joinToString("  ") { it.id }} · 样式 ${s.name}",
+                text = "样式 ${s.name}",
                 fontSize = 10.sp,
                 color = s.accent,
             )
@@ -115,12 +115,10 @@ fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
 }
 
 /**
- * 分区容器：左侧编号刻度 + 标题 + 细线，内容统一实色面板。
- * 首页所有旧卡调用被装进 5 个 Deck，布局层级与旧版完全不同。
+ * 分区容器：标题 + 提示 + 细线，内容统一实色面板（编号标记已移除）。
  */
 @Composable
 fun AuroraV2Deck(
-    id: String,
     title: String,
     hint: String,
     style: AuroraUiV2.Scheme,
@@ -130,17 +128,8 @@ fun AuroraV2Deck(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(AuroraShellV2.DECK_GAP),
     ) {
-        // v65：编号 + 标题 + 提示压到同一行，细线单独 1dp，Deck 头部少占一行
+        // v77：编号标记已删除，标题 + 提示同一行，细线单独 1dp
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(style.accent.copy(alpha = 0.16f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(text = id, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = style.accent)
-            }
-            Spacer(Modifier.width(7.dp))
             Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = style.ink)
             Spacer(Modifier.width(7.dp))
             Text(
@@ -179,8 +168,8 @@ fun auroraV2ShellReport(b: AuroraCoreV2.Blueprint): String = buildString {
     appendLine("===== 全新 UI 框架（v62 · 分区式控制台）=====")
     appendLine("顶栏：${AuroraShellV2.chromeTitle(b.sense.root)}（短标题，无渐进模糊玻璃罩）")
     appendLine("页头：AuroraV2Header 能力徽标 / 轨道 / 档位 / 调度契约")
-    appendLine("骨架：AuroraV2Layout + ${b.sections.size} 个 AuroraV2Deck（编号 / 细线 / 实色面板）")
-    b.sections.forEach { appendLine("  ${it.id} [${it.slot}] ${it.title} · ${it.hint}") }
+    appendLine("骨架：AuroraV2Layout + ${b.sections.size} 个 AuroraV2Deck（标题 / 细线 / 实色面板）")
+    b.sections.forEach { appendLine("  [${it.slot}] ${it.title} · ${it.hint}") }
     appendLine("样式：${b.style.name} · ${b.style.desc}")
     appendLine("导航栏：${b.nav.summary}（v64 双轨架构，root / 无 root 均有栏可切页）")
     appendLine("密度：页头默认两行可展开 / Deck 头部单行 / 每分区独立 LazyColumn item")

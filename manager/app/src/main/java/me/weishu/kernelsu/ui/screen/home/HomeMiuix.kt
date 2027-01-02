@@ -167,7 +167,7 @@ fun HomePagerMiuix(
                 val homeSlots = blueprint.nav.homeSlots(blueprint.sections.map { it.slot }).toSet()
                 val homeSections = blueprint.sections.filter { it.slot in homeSlots }
                 items(homeSections, key = { it.slot }) { sec ->
-                    AuroraV2Deck(sec.id, sec.title, sec.hint, blueprint.style) {
+                    AuroraV2Deck(sec.title, sec.hint, blueprint.style) {
                             when (sec.slot) {
                                 "authorize" -> AuroraShizukuCard()
                                 "hardware" -> {
@@ -218,7 +218,6 @@ fun HomePagerMiuix(
                                 "extras" -> {
                                     AuroraInfoCard(state = state)
                                     AuroraRepoCard(state = state, actions = actions)
-                                    AuroraSignatureCard(state = state, actions = actions)
                                     AuroraExtrasCard(actions = actions)
                                     AuroraBuiltinModulesCard(actions = actions)
                                     AuroraLkmAssetsCard(actions = actions)
