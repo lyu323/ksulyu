@@ -747,11 +747,9 @@ fun AuroraSignatureCard(state: HomeUiState, actions: HomeActions) {
 }
 
 
-/** 更多功能：更新检查、证书复制、常用页面与官方入口。 */
+/** 更多功能：更新检查、常用页面与官方入口。 */
 @Composable
 fun AuroraExtrasCard(actions: HomeActions) {
-    val context = LocalContext.current
-    val copied = stringResource(R.string.aurora_extras_copied)
     AuroraGlassCard(contentPadding = 8.dp) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
@@ -777,16 +775,6 @@ fun AuroraExtrasCard(actions: HomeActions) {
                 title = stringResource(R.string.aurora_extras_preview_anim),
                 summary = stringResource(R.string.aurora_splash_preview_summary),
                 onClick = { AuroraSplashController.request() },
-            )
-            AuroraActionRow(
-                icon = Icons.Rounded.Code,
-                title = stringResource(R.string.aurora_extras_copy_cert),
-                summary = "${AURORA_CERT_SHA256.take(16)}…",
-                onClick = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("aurora-cert", AURORA_CERT_SHA256))
-                    Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
-                },
             )
             AuroraActionRow(
                 icon = Icons.Rounded.CheckCircleOutline,
