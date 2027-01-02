@@ -99,6 +99,280 @@ fun SettingPagerMaterial(
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
         ) {
+            KsuIsValid {
+                SegmentedColumn(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
+                    content = listOf(
+                        {
+                            SegmentedSwitchItem(
+                                icon = Icons.Filled.SystemUpdate,
+                                title = stringResource(id = R.string.settings_check_update),
+                                summary = stringResource(id = R.string.settings_check_update_summary),
+                                checked = uiState.checkUpdate,
+                                onCheckedChange = actions.onSetCheckUpdate
+                            )
+                        },
+                        {
+                            SegmentedSwitchItem(
+                                icon = Icons.Filled.SystemUpdateAlt,
+                                title = stringResource(id = R.string.settings_module_check_update),
+                                summary = stringResource(id = R.string.settings_check_update_summary),
+                                checked = uiState.checkModuleUpdate,
+                                onCheckedChange = actions.onSetCheckModuleUpdate
+                            )
+                        }
+                    )
+                )
+            }
+
+            SegmentedColumn(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
+                content = buildList {
+                    add {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.DisplaySettings,
+                            title = stringResource(id = R.string.settings_ui_mode),
+                            summary = stringResource(id = R.string.settings_ui_mode_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_style_miuix),
+                                stringResource(id = R.string.aurora_style_material),
+                                stringResource(id = R.string.aurora_style_native),
+                                stringResource(id = R.string.aurora_style_classic),
+                                stringResource(id = R.string.aurora_style_glass),
+                                stringResource(id = R.string.aurora_style_cinema),
+                                stringResource(id = R.string.aurora_style_compact),
+
+                            ),
+                            selectedIndex = uiState.uiStyle,
+                            onItemSelected = actions.onSetUiStyle
+                        )
+                    }
+                    add {
+                        SegmentedListItem(
+                            onClick = actions.onOpenTheme,
+                            headlineContent = { Text(stringResource(id = R.string.settings_theme)) },
+                            supportingContent = { Text(stringResource(id = R.string.settings_theme_summary)) },
+                            leadingContent = { Icon(Icons.Filled.Palette, stringResource(id = R.string.settings_theme)) },
+                            trailingContent = {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    null
+                                )
+                            }
+                        )
+                    }
+                }
+            )
+
+            val bgContext = LocalContext.current
+            val bgPicker = rememberLauncherForActivityResult(
+                ActivityResultContracts.GetContent()
+            ) { uri ->
+                if (uri != null) {
+                    runCatching {
+                        bgContext.contentResolver.takePersistableUriPermission(
+                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                    actions.onSetAuroraBgImage(uri.toString())
+                    actions.onSetAuroraBgStyle(4)
+                }
+            }
+            SegmentedColumn(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
+                content = listOf(
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.DisplaySettings,
+                            title = stringResource(id = R.string.aurora_bg_title),
+                            summary = stringResource(id = R.string.aurora_bg_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_bg_style_aurora),
+                                stringResource(id = R.string.aurora_bg_style_mint),
+                                stringResource(id = R.string.aurora_bg_style_ocean),
+                                stringResource(id = R.string.aurora_bg_style_violet),
+                                stringResource(id = R.string.aurora_bg_style_image),
+                                stringResource(id = R.string.aurora_bg_style_sakura),
+                                stringResource(id = R.string.aurora_bg_style_amber),
+                                stringResource(id = R.string.aurora_bg_style_night),
+                                stringResource(id = R.string.aurora_bg_style_lime),                                stringResource(id = R.string.aurora_bg_style_rose),
+                                stringResource(id = R.string.aurora_bg_style_glacier),
+                                stringResource(id = R.string.aurora_bg_style_mist),
+                                stringResource(id = R.string.aurora_bg_style_coral),
+                                stringResource(id = R.string.aurora_bg_style_forest),
+                                stringResource(id = R.string.aurora_bg_style_astra),
+                                stringResource(id = R.string.aurora_bg_style_silver),
+
+
+                            ),
+                            selectedIndex = uiState.auroraBgStyle,
+                            onItemSelected = actions.onSetAuroraBgStyle
+                        )
+                    },
+                    {
+                        SegmentedListItem(
+                            onClick = { bgPicker.launch("image/*") },
+                            headlineContent = { Text(stringResource(id = R.string.aurora_bg_pick_image)) },
+                            supportingContent = { Text(stringResource(id = R.string.aurora_bg_pick_image_summary)) },
+                            leadingContent = { Icon(Icons.Filled.Palette, stringResource(id = R.string.aurora_bg_pick_image)) }
+                        )
+                    },
+                    {
+                        SegmentedListItem(
+                            onClick = {
+                                actions.onSetAuroraBgImage("")
+                                actions.onSetAuroraBgStyle(0)
+                            },
+                            headlineContent = { Text(stringResource(id = R.string.aurora_bg_reset)) },
+                            supportingContent = { Text(stringResource(id = R.string.aurora_bg_reset_summary)) },
+                            leadingContent = { Icon(Icons.Filled.RestartAlt, stringResource(id = R.string.aurora_bg_reset)) }
+                        )
+                    }
+                )
+            )
+
+            SegmentedColumn(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
+                content = listOf(
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.Palette,
+                            title = stringResource(id = R.string.aurora_preset_title),
+                            summary = stringResource(id = R.string.aurora_preset_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_preset_aurora),
+                                stringResource(id = R.string.aurora_preset_sakura),
+                                stringResource(id = R.string.aurora_preset_night),
+                                stringResource(id = R.string.aurora_preset_amber),
+                                stringResource(id = R.string.aurora_preset_rose),
+                                stringResource(id = R.string.aurora_preset_glacier),
+                                stringResource(id = R.string.aurora_preset_coral),
+                                stringResource(id = R.string.aurora_preset_astra),
+                                stringResource(id = R.string.aurora_preset_custom),
+                            ),
+                            selectedIndex = uiState.auroraPreset,
+                            onItemSelected = actions.onSetAuroraPreset
+                        )
+                    },
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.DisplaySettings,
+                            title = stringResource(id = R.string.aurora_glass_title),
+                            summary = stringResource(id = R.string.aurora_glass_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_glass_clear),
+                                stringResource(id = R.string.aurora_glass_standard),
+                                stringResource(id = R.string.aurora_glass_soft),
+                            ),
+                            selectedIndex = uiState.auroraGlass,
+                            onItemSelected = actions.onSetAuroraGlass
+                        )
+                    },
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.Palette,
+                            title = stringResource(id = R.string.aurora_accent_title),
+                            summary = stringResource(id = R.string.aurora_accent_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_accent_mint),
+                                stringResource(id = R.string.aurora_accent_cyan),
+                                stringResource(id = R.string.aurora_accent_violet),
+                                stringResource(id = R.string.aurora_accent_sakura),
+                            ),
+                            selectedIndex = uiState.auroraAccent,
+                            onItemSelected = actions.onSetAuroraAccent
+                        )
+                    },
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.DisplaySettings,
+                            title = stringResource(id = R.string.aurora_glass_effect_title),
+                            summary = stringResource(id = R.string.aurora_glass_effect_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_glass_effect_crystal),
+                                stringResource(id = R.string.aurora_glass_effect_frosted),
+                                stringResource(id = R.string.aurora_glass_effect_liquid),
+                                stringResource(id = R.string.aurora_glass_effect_prism),
+                            ),
+                            selectedIndex = uiState.auroraGlassEffect,
+                            onItemSelected = actions.onSetAuroraGlassEffect
+                        )
+                    },
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.Palette,
+                            title = stringResource(id = R.string.aurora_backdrop_title),
+                            summary = stringResource(id = R.string.aurora_backdrop_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_backdrop_soft),
+                                stringResource(id = R.string.aurora_backdrop_clear),
+                                stringResource(id = R.string.aurora_backdrop_ultimate),
+                            ),
+                            selectedIndex = uiState.auroraBackdrop,
+                            onItemSelected = actions.onSetAuroraBackdrop
+                        )
+                    },
+                    {
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.FlashOn,
+                            title = stringResource(id = R.string.aurora_splash_title),
+                            summary = stringResource(id = R.string.aurora_splash_summary),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_splash_rings),
+                                stringResource(id = R.string.aurora_splash_starway),
+                                stringResource(id = R.string.aurora_splash_pulse),
+                                stringResource(id = R.string.aurora_splash_vortex),
+                                stringResource(id = R.string.aurora_splash_grid),
+                                stringResource(id = R.string.aurora_splash_orbit),
+                                stringResource(id = R.string.aurora_splash_butterfly),
+                                stringResource(id = R.string.aurora_splash_prism),
+                                stringResource(id = R.string.aurora_splash_tide),
+                                stringResource(id = R.string.aurora_splash_bloom),
+                                stringResource(id = R.string.aurora_splash_despair),
+
+                            ),
+                            selectedIndex = uiState.auroraSplash,
+                            onItemSelected = actions.onSetAuroraSplash
+                        )
+                    },
+                    {
+                        SegmentedSwitchItem(
+                            icon = Icons.Filled.LayersClear,
+                            title = stringResource(id = R.string.aurora_translucent_title),
+                            summary = stringResource(id = R.string.aurora_translucent_summary),
+                            checked = uiState.auroraTranslucentGlass,
+                            onCheckedChange = actions.onSetAuroraTranslucentGlass
+                        )
+                    },
+                    {
+                        SegmentedSwitchItem(
+                            icon = Icons.Filled.DeveloperMode,
+                            title = stringResource(id = R.string.aurora_perf_title),
+                            summary = stringResource(id = R.string.aurora_perf_summary),
+                            checked = uiState.auroraPerfMode,
+                            onCheckedChange = actions.onSetAuroraPerfMode
+                        )
+                    },
+                    {
+                        SegmentedSwitchItem(
+                            icon = Icons.Filled.Security,
+                            title = stringResource(id = R.string.aurora_motion_title),
+                            summary = stringResource(id = R.string.aurora_motion_summary),
+                            checked = uiState.auroraMotion,
+                            onCheckedChange = actions.onSetAuroraMotion
+                        )
+                    },
+                    {
+                        SegmentedListItem(
+                            onClick = { AuroraSplashController.request() },
+                            headlineContent = { Text(stringResource(id = R.string.aurora_splash_preview)) },
+                            supportingContent = { Text(stringResource(id = R.string.aurora_splash_preview_summary)) },
+                            leadingContent = { Icon(Icons.Filled.FlashOn, stringResource(id = R.string.aurora_splash_preview)) }
+                        )
+                    }
+                )
+            )
+
             val profileTemplate = stringResource(id = R.string.settings_profile_template)
             KsuIsValid {
                 SegmentedColumn(
