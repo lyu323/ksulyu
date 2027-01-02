@@ -1,23 +1,18 @@
 package me.weishu.kernelsu.ui.component.aurora
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -181,46 +176,8 @@ fun AuroraV2Backdrop(modifier: Modifier = Modifier) {
                     )
                 )
         )
-        // 几何层：root 走等距网格，无 root 走柔光同心弧，两者肉眼可辨
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            if (cap.root) {
-                val step = 96.dp.toPx()
-                var x = 0f
-                while (x <= size.width) {
-                    drawLine(s.grid, Offset(x, 0f), Offset(x, size.height), 1f)
-                    x += step
-                }
-                var y = 0f
-                while (y <= size.height) {
-                    drawLine(s.grid, Offset(0f, y), Offset(size.width, y), 1f)
-                    y += step
-                }
-            } else {
-                val c = Offset(size.width * 0.78f, size.height * 0.18f)
-                for (r in listOf(0.35f, 0.62f, 0.95f, 1.32f)) {
-                    drawCircle(color = s.grid, radius = size.width * r, center = c)
-                }
-            }
-        }
-        // 大面积柔光：中心与半径按实际尺寸计算，避免固定像素在不同分辨率上偏到边角
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(s.accent.copy(alpha = if (cap.root) 0.10f else 0.06f), Color.Transparent),
-                    center = Offset(size.width * 0.78f, size.height * 0.12f),
-                    radius = size.width * 1.35f,
-                ),
-                center = Offset(size.width * 0.78f, size.height * 0.12f),
-                radius = size.width * 1.35f,
-            )
-        }
-        // 顶部能力色带：一眼区分当前是内核态还是只读态
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-                .background(Brush.horizontalGradient(listOf(s.accent, s.accent.copy(alpha = 0.15f))))
-        )
+        // v72：删除几何网格 / 同心弧 / 柔光 / 顶部色带等装饰层，
+        // 减少每帧 Canvas 绘制，也不再往壁纸上叠「乱七八糟的东西」。
     }
 }
 
@@ -233,7 +190,7 @@ fun AuroraV2Surface(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(18.dp),
     onClick: (() -> Unit)? = null,
-    contentPadding: Dp = 12.dp,
+    contentPadding: Dp = 10.dp,
     content: @Composable () -> Unit,
 ) {
     val cap by AuroraRootState.state.collectAsStateWithLifecycle()
@@ -244,33 +201,18 @@ fun AuroraV2Surface(
     val alpha = AuroraWallpaperArch.cardAlpha(dark, AuroraBackgroundPrefs.backdrop)
     // v70：自定义壁纸下卡面直接以背景主色为基底，描边换同系低对比色，白边消失
     val (cardTop, cardBottom) = AuroraWallpaperAdapt.surfaceColors(s.cardTop, s.cardBottom)
-    val rim = AuroraWallpaperAdapt.rimColor(s.rim, dark)
-    // v71：卡片只留一层极淡融色底 + 近乎不可见的同系描边，白色框架不再出现
-    val softAlpha = (alpha * 0.72f).coerceIn(0.28f, 0.66f)
+    // v72：卡片 = 背景主色极淡融色底，无描边、无左竖条、无白色框架
+    val softAlpha = (alpha * 0.62f).coerceIn(0.22f, 0.52f)
     var base = modifier
         .fillMaxWidth()
         .background(
             Brush.verticalGradient(listOf(cardTop.copy(alpha = softAlpha), cardBottom.copy(alpha = softAlpha * 0.94f))),
             shape,
         )
-        .border(0.4.dp, rim.copy(alpha = rim.alpha * 0.6f), shape)
     if (onClick != null) base = base.clickable(role = Role.Button, onClick = onClick)
     Box(modifier = base) {
-        // 极淡文字护底：深壁纸压一点白、浅壁纸压一点深，保证文字对比又不挡壁纸
-        val lift = if (adapt.darkBg) Color.White.copy(alpha = 0.10f)
-            else if (adapt.lightBg) Color(0xFF0B1420).copy(alpha = 0.045f)
-            else Color.Transparent
-        if (lift.alpha > 0f) Box(Modifier.matchParentSize().background(lift.copy(alpha = lift.alpha * 0.6f), shape))
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(contentPadding * 2)
-                    .background(Brush.verticalGradient(listOf(s.accent, Color.Transparent)))
-            )
-            Box(modifier = Modifier.padding(contentPadding).weight(1f)) {
-                content()
-            }
+        Box(modifier = Modifier.fillMaxWidth().padding(contentPadding)) {
+            content()
         }
     }
 }

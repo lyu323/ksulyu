@@ -346,17 +346,12 @@ private fun UpdateCard(
                         if (up.phase == AuroraUpdateViewModel.Phase.READY) updateViewModel.installCached()
                         else updateViewModel.downloadAndInstall(newVersion.downloadUrl, newVersion.downloadUrl)
                     }
-                    // v71：不再 ACTION_VIEW 跳 github.com（系统弹「想要打开 GitHub」），
-                    // 复制下载链接不启动任何外部 App
-                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                    // v72：浏览器通道限定 CATEGORY_APP_BROWSER，只交给浏览器下载，
+                    // github.com 域名不会再唤起 GitHub App 弹「想要打开 GitHub」选择框
                     AuroraUpdateButton(
-                        text = "复制下载链接",
+                        text = "浏览器下载",
                         modifier = Modifier.weight(1f),
-                    ) {
-                        clipboard?.setPrimaryClip(
-                            android.content.ClipData.newPlainText("apk", newVersion.downloadUrl)
-                        )
-                    }
+                    ) { updateViewModel.openInBrowser(newVersion.downloadUrl) }
                 }
             }
         }
@@ -675,12 +670,6 @@ private fun InfoCard(
                     fontWeight = FontWeight.Medium,
                     color = colorScheme.onSurface,
                 )
-                Text(
-                    text = content,
-                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                    color = colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
             }
         }
     }
@@ -701,7 +690,7 @@ private fun InfoCard(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {

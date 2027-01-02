@@ -219,7 +219,6 @@ fun AuroraBadge(
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(accent.copy(alpha = if (isInDarkTheme()) 0.16f else 0.13f))
-            .border(0.6.dp, AuroraWallpaperAdapt.rimColor(accent.copy(alpha = 0.28f), isInDarkTheme()), RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -255,7 +254,7 @@ fun AuroraIconTile(
                     listOf(tint.copy(alpha = 0.20f), tint.copy(alpha = 0.07f))
                 )
             )
-            .border(0.6.dp, AuroraWallpaperAdapt.rimColor(tint.copy(alpha = 0.16f), isInDarkTheme()), RoundedCornerShape(13.dp)),
+            .clip(RoundedCornerShape(13.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -364,14 +363,14 @@ fun Modifier.liquidGlass(
     val f = AuroraBackgroundPrefs.glassAlphaFactor()
     // v71：白色描边 / 高光全部去掉，容器压到半透明，融进自定义背景
     val colors = remember(dark, accent, effect, f) {
-        liquidGlassColors(dark, accent, effect, f).map { it.copy(alpha = (it.alpha * 0.55f).coerceAtLeast(0.10f)) }
+        liquidGlassColors(dark, accent, effect, f).map { it.copy(alpha = (it.alpha * 0.38f).coerceAtLeast(0.06f)) }
     }
     val rim = AuroraWallpaperAdapt.rimColor(accent, dark)
     return this.auroraGlassSurface(
         shape = shape,
         highlight = false,
         container = colors,
-        rim = listOf(rim, rim.copy(alpha = 0.06f), rim),
+        rim = listOf(rim.copy(alpha = 0.06f), Color.Transparent, rim.copy(alpha = 0.06f)),
     )
 }
 

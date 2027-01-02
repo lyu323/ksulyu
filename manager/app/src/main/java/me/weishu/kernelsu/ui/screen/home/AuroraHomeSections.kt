@@ -163,15 +163,6 @@ fun AuroraStatusCard(
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onSurface,
                             )
-                            Text(
-                                text = stringResource(
-                                    R.string.home_working_version,
-                                    "$ksuVersion-${state.kernelUAPIVersion}"
-                                ),
-                                fontSize = 13.sp,
-                                color = colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.padding(top = 3.dp),
-                            )
                         }
                     }
                     Spacer(Modifier.height(14.dp))
@@ -210,14 +201,6 @@ fun AuroraStatusCard(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    Text(
-                        text = stringResource(
-                            if (state.isLateLoadMode) R.string.aurora_status_late_hint else R.string.aurora_status_update_hint
-                        ),
-                        fontSize = 12.sp,
-                        color = colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
                 }
             }
         }
@@ -235,14 +218,6 @@ fun AuroraStatusCard(
                         ),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = stringResource(
-                            if (state.kernelVersion.isGKI()) R.string.home_click_to_install else R.string.home_unsupported_reason
-                        ),
-                        fontSize = 13.sp,
-                        color = colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(top = 4.dp),
                     )
                     if (state.isSELinuxPermissive) {
                         TextButton(
@@ -270,14 +245,6 @@ private fun AuroraMiniChip(
             .background(accent.copy(alpha = 0.10f))
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        Text(text = label, fontSize = 11.sp, color = colorScheme.onSurfaceVariantSummary)
-        Text(
-            text = value,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = accent,
-            modifier = Modifier.padding(top = 2.dp),
-        )
     }
 }
 
@@ -343,11 +310,6 @@ fun AuroraInfoCard(state: HomeUiState) {
                     AuroraIconTile(entry.icon, entry.title, tint = entry.tint, size = 38.dp)
                     Spacer(Modifier.width(13.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = entry.title,
-                            fontSize = 13.sp,
-                            color = colorScheme.onSurfaceVariantSummary,
-                        )
                         Text(
                             text = entry.value,
                             fontSize = 15.sp,
@@ -464,12 +426,6 @@ private fun AuroraUpdateBanner(state: HomeUiState, actions: HomeActions) {
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = colorScheme.onSurface,
-                )
-                Text(
-                    text = state.updateCheckMessage ?: stringResource(R.string.aurora_repo_update_hint),
-                    fontSize = 12.sp,
-                    color = colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }
@@ -602,19 +558,7 @@ private fun AuroraActionRow(
         Spacer(Modifier.width(13.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text(
-                summary,
-                fontSize = 12.sp,
-                color = colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(top = 2.dp),
-            )
         }
-        Text(
-            "›",
-            fontSize = 24.sp,
-            color = colorScheme.onSurfaceVariantSummary,
-            modifier = Modifier.padding(end = 6.dp),
-        )
     }
 }
 
@@ -684,12 +628,6 @@ fun AuroraSignatureCard(state: HomeUiState, actions: HomeActions) {
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(
-                        text = stringResource(R.string.aurora_sign_current_cert, shortCert),
-                        fontSize = 12.sp,
-                        color = colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
                 }
             }
             AuroraActionRow(
@@ -699,12 +637,6 @@ fun AuroraSignatureCard(state: HomeUiState, actions: HomeActions) {
                 onClick = { expanded = !expanded },
             )
             if (expanded) {
-                Text(
-                    text = text,
-                    fontSize = 13.sp,
-                    color = colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
-                )
                 AuroraActionRow(
                     icon = Icons.Rounded.Code,
                     title = stringResource(R.string.aurora_overwrite_open_release),
@@ -873,12 +805,6 @@ fun AuroraLkmAssetsCard(actions: HomeActions) {
                         },
                         modifier = Modifier.padding(top = 4.dp),
                         colors = ButtonDefaults.textButtonColorsPrimary(),
-                    )
-                    Text(
-                        text = "备用直链：$LKM_RAW_BASE（apk-assets 分支随发布同步）",
-                        fontSize = 9.sp,
-                        color = colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(start = 4.dp),
                     )
                 }
             }

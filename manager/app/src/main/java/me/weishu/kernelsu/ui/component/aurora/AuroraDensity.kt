@@ -20,7 +20,7 @@ import top.yukonga.miuix.kmp.basic.Text
  */
 object AuroraDensity {
     val concise = mutableStateOf(true)
-    const val THRESHOLD = 52
+    const val THRESHOLD = 34
 
     /** 纯判定，供非 Composable 的报告/摘要复用。 */
     fun summary(text: String): String {
@@ -48,7 +48,7 @@ fun AuroraNoteText(
     val dark = isInDarkTheme()
     val ink = color ?: AuroraWallpaperAdapt.subInk(dark, Color(0xFF5D7482))
     Text(
-        text = if (concise && long) "$shown ${if (expanded) "收起" else "展开"}" else shown,
+        text = shown,
         fontSize = fontSize.sp,
         color = ink,
         modifier = modifier.then(

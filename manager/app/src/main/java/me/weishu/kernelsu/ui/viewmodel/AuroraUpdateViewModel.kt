@@ -134,10 +134,14 @@ class AuroraUpdateViewModel : ViewModel() {
     /** 浏览器跳转安装：沿用原有外部通道。 */
     fun openInBrowser(url: String) {
         if (url.isBlank()) return
-        runCatching {
-            ksuApp.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+        // v72：browser_download_url 是 github.com 域名，不带 CATEGORY_APP_BROWSER 时
+        // 系统会把它交给已安装的 GitHub App，弹出「想要打开 GitHub」选择框。
+        // 限定 APP_BROWSER 后只由浏览器承接下载，不再唤起 GitHub 应用。
+        val browser = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addCategory(Intent.CATEGORY_APP_BROWSER)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        // 没有声明 APP_BROWSER 的浏览器时静默失败，绝不退回普通 VIEW（否则又会唤起 GitHub App）
+        runCatching { ksuApp.startActivity(browser) }
     }
 }

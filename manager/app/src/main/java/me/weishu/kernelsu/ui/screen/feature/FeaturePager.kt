@@ -75,7 +75,7 @@ fun FeaturePager(
             modifier = Modifier
                 .fillMaxHeight()
                 .padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "feature-header") {
                 // v71：顶部状态栏避让，只留标题，不再堆说明文字
@@ -109,7 +109,7 @@ fun FeaturePager(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(text = sec.title, fontSize = 15.sp, color = ink)
                         }
-                        Text(text = "前往 ›", fontSize = 11.sp, color = blueprint.style.accent)
+                        Text(text = "›", fontSize = 11.sp, color = blueprint.style.accent)
                     }
                 }
             }

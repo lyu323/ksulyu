@@ -5,19 +5,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -50,47 +46,22 @@ object AuroraShellV2 {
 /** 全新页头：默认只占两行，点一下展开完整架构详情（v65 密度优化）。 */
 @Composable
 fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
-    val s = blueprint.style
-    // v70：页头与所有卡片共用背景适配结论，不再是一块不透明白卡
-    val adapt = AuroraWallpaperAdapt.snapshot.value
     val dark = isInDarkTheme()
-    val (headTop, headBottom) = AuroraWallpaperAdapt.surfaceColors(s.cardTop, s.cardBottom)
-    // 读 adapt 让换壁纸时页头立即重组，按亮度微调通透度
+    val adapt = AuroraWallpaperAdapt.snapshot.value
+    val (headTop, headBottom) = AuroraWallpaperAdapt.surfaceColors(blueprint.style.cardTop, blueprint.style.cardBottom)
+    // v72：页头只留一行标题，删掉状态行、架构术语、竖条、分隔线
     val headAlpha = (AuroraWallpaperArch.cardAlpha(dark, AuroraBackgroundPrefs.backdrop)
-        + (adapt.luminance - 0.5f) * -0.04f).coerceIn(0.40f, 0.90f)
-    val ink = AuroraWallpaperAdapt.ink(dark, s.ink)
-    val subInk = AuroraWallpaperAdapt.subInk(dark, s.subInk)
-    Column(
+        + (adapt.luminance - 0.5f) * -0.04f).coerceIn(0.30f, 0.72f)
+    val ink = AuroraWallpaperAdapt.ink(dark, blueprint.style.ink)
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(AuroraShellV2.SHAPE)
             .background(Brush.verticalGradient(listOf(
                 headTop.copy(alpha = headAlpha), headBottom.copy(alpha = headAlpha * 0.94f))))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(horizontal = 12.dp, vertical = 7.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(26.dp)
-                    .background(s.accent, AuroraShellV2.SHAPE)
-            )
-            Spacer(Modifier.width(9.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = blueprint.headline,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = ink,
-                )
-                Text(
-                    text = blueprint.statusLine,
-                    fontSize = 11.sp,
-                    color = subInk,
-                )
-            }
-        }
+        Text(text = blueprint.headline, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = ink)
     }
 }
 
@@ -115,33 +86,8 @@ fun AuroraV2Deck(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(AuroraShellV2.DECK_GAP),
     ) {
-        // v65：编号 + 标题 + 提示压到同一行，细线单独 1dp，Deck 头部少占一行
-        // v66：整行可点折叠；收起时完全不组合内部卡片，首页滚动距离大幅缩短
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.then(
-                if (onToggle != null) Modifier.clickable { onToggle() } else Modifier
-            ),
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(style.accent.copy(alpha = 0.16f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(text = id, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = style.accent)
-            }
-            Spacer(Modifier.width(7.dp))
-            Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = deckInk)
-            if (onToggle != null) {
-                Text(
-                    text = if (collapsed) "＋" else "－",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = style.accent,
-                )
-            }
-        }
+        // v72：分区头只留标题一行，编号框 / 提示 / 折叠符号 / 细线全部删除
+        Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = deckInk)
         // 收起 = 不组合：LazyColumn 该 item 只剩标题一行
         if (!collapsed) {
             Column(verticalArrangement = Arrangement.spacedBy(AuroraShellV2.GAP)) {

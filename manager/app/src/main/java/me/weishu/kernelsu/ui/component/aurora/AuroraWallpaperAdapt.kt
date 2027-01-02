@@ -139,11 +139,11 @@ object AuroraWallpaperAdapt {
         val a = current()
         if (!a.hasCustom) return baseTop to baseBottom
         val t = a.tint
-        val lift = if (a.darkBg) 0.16f else 0.10f
+        val lift = if (a.darkBg) 0.10f else 0.05f
         fun mix(base: Color): Color = Color(
-            red = (t.red * 0.72f + base.red * 0.28f + lift).coerceIn(0f, 1f),
-            green = (t.green * 0.72f + base.green * 0.28f + lift).coerceIn(0f, 1f),
-            blue = (t.blue * 0.72f + base.blue * 0.28f + lift).coerceIn(0f, 1f),
+            red = (t.red * 0.88f + base.red * 0.12f + lift).coerceIn(0f, 1f),
+            green = (t.green * 0.88f + base.green * 0.12f + lift).coerceIn(0f, 1f),
+            blue = (t.blue * 0.88f + base.blue * 0.12f + lift).coerceIn(0f, 1f),
             alpha = base.alpha,
         )
         return mix(baseTop) to mix(baseBottom)
@@ -163,7 +163,7 @@ object AuroraWallpaperAdapt {
             green = (t.green * 0.72f).coerceIn(0f, 1f),
             blue = (t.blue * 0.72f).coerceIn(0f, 1f),
         )
-        return target.copy(alpha = 0.20f)
+        return target.copy(alpha = 0.10f)
     }
 
     fun stateLine(): String {

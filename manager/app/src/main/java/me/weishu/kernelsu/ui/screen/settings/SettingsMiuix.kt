@@ -99,6 +99,56 @@ fun SettingPagerMiuix(
                 overscrollEffect = null,
             ) {
                 item {
+                    // v72：恢复上游标准设置项（检查更新 / UI 模式 / 外观主题）。
+                    // 自定义背景、玻璃、强调色、壁纸可见度等 Aurora 外观组按要求不再提供，
+                    // 但设置页不能只剩「发送日志 / 关于」两项。
+                    Card(
+                        modifier = Modifier
+                            .padding(top = 12.dp)
+                            .fillMaxWidth()
+                            .liquidGlass(),
+                        colors = CardDefaults.defaultColors(color = Color.Transparent),
+                    ) {
+                        SwitchPreference(
+                            title = stringResource(id = R.string.settings_check_update),
+                            checked = uiState.checkUpdate,
+                            onCheckedChange = actions.onSetCheckUpdate
+                        )
+                        KsuIsValid {
+                            SwitchPreference(
+                                title = stringResource(id = R.string.settings_module_check_update),
+                                checked = uiState.checkModuleUpdate,
+                                onCheckedChange = actions.onSetCheckModuleUpdate
+                            )
+                        }
+                    }
+                    Card(
+                        modifier = Modifier
+                            .padding(top = 12.dp)
+                            .fillMaxWidth()
+                            .liquidGlass(),
+                        colors = CardDefaults.defaultColors(color = Color.Transparent),
+                    ) {
+                        GlassDropdownPreference(
+                            backdrop = LocalPageBackdrop.current,
+                            title = stringResource(id = R.string.settings_ui_mode),
+                            items = listOf(
+                                stringResource(id = R.string.aurora_style_miuix),
+                                stringResource(id = R.string.aurora_style_material),
+                                stringResource(id = R.string.aurora_style_native),
+                                stringResource(id = R.string.aurora_style_classic),
+                                stringResource(id = R.string.aurora_style_glass),
+                                stringResource(id = R.string.aurora_style_cinema),
+                                stringResource(id = R.string.aurora_style_compact),
+                            ),
+                            selectedIndex = uiState.uiStyle,
+                            onSelectedIndexChange = actions.onSetUiStyle
+                        )
+                        ArrowPreference(
+                            title = stringResource(id = R.string.settings_theme),
+                            onClick = actions.onOpenTheme
+                        )
+                    }
                     if (!AuroraUiStyle.isCompact) {
                         KsuIsValid {
                             Card(
