@@ -1619,3 +1619,11 @@ SukiSU-Nova 非 kernel 部分 GPL-3.0-or-later，本报告与卡内均署名；�
 - 主页 7 处说明文字、设计页 35 行架构文字删除，间距与 contentPadding 收紧
 - `AuroraWallpaperAdapt.snapshot` 统一状态订阅，网格步长加大，减少重组与绘制
 - 新增 `BUGFIX_v71.md`
+
+## v3.3.2-aurora.72 — 设置恢复 / 去装饰 / 融背景 / 浏览器通道
+
+- 浏览器下载限定 CATEGORY_APP_BROWSER，不再唤起 GitHub App
+- 设置页恢复上游标准项，不恢复自定义背景/外观配置组
+- 全 UI 去描边、竖条、编号、细线、色带、几何层；页头/Deck 各减一行
+- 卡片融背景主色权重 88%，删 12 处说明副标题，收紧间距
+- 新增 `BUGFIX_v72.md`
