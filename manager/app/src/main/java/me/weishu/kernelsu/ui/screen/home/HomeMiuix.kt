@@ -209,7 +209,7 @@ fun HomePagerMiuix(
                                 "kernel" -> {
                                     AuroraUpstreamCard(actions = actions)
                                     AuroraLkmLocalCard()
-                                    AuroraDriverStatusCard()
+                                    // v80：驱动状态已并入页头诊断台综合卡，这里不再重复挂一份
                                 }
                                 "status" -> {
                                     AuroraStatusCard(state = state, actions = actions)

@@ -1,7 +1,6 @@
 package me.weishu.kernelsu.ui.component.aurora
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,18 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.weishu.kernelsu.ui.mvc.AuroraMvcAction
-import me.weishu.kernelsu.ui.mvc.rememberAuroraMvcController
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
@@ -45,76 +35,14 @@ object AuroraShellV2 {
     fun chromeTitle(root: Boolean): String = "AURORA"
 }
 
-/** 全新页头：默认只占两行，点一下展开完整架构详情（v65 密度优化）。 */
+/**
+ * v80：诊断台页头与「驱动与授信状态」合并为同一张综合卡。
+ * 旧页头那一整屏状态文字（轨道 / 样式 / 导航栏 / 电源）全部收进卡的展开区，
+ * 默认只显示标题、授信徽标、档位状态行与一句说明，首屏不再被文字占满。
+ */
 @Composable
 fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
-    val s = blueprint.style
-    // MVC：View 只观察 Controller 交还的 Model 状态，点击上报 Action，不自持业务状态
-    val controller = rememberAuroraMvcController()
-    val mvc by controller.state.collectAsStateWithLifecycle()
-    val expanded = mvc.detailExpanded
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(AuroraShellV2.SHAPE)
-            .background(Brush.verticalGradient(listOf(s.cardTop, s.cardBottom)))
-            .clickable { controller.dispatch(AuroraMvcAction.ToggleDetail) }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(26.dp)
-                    .background(s.accent, AuroraShellV2.SHAPE)
-            )
-            Spacer(Modifier.width(9.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = blueprint.headline,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = s.ink,
-                )
-                Text(
-                    text = blueprint.statusLine,
-                    fontSize = 11.sp,
-                    color = s.subInk,
-                )
-            }
-            Text(
-                text = if (expanded) "收起" else "详情",
-                fontSize = 10.sp,
-                color = s.accent,
-            )
-        }
-        Text(
-            text = "轨道 ${blueprint.trackLabel} · 采样 ${blueprint.directive.intervalMs}ms · ${AuroraPowerArch.current().label} (×${AuroraPowerArch.current().intervalScale})",
-            fontSize = 10.sp,
-            color = s.subInk,
-        )
-        if (expanded) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(s.line.copy(alpha = 0.45f))
-            )
-            Text(text = blueprint.gate.reason, fontSize = 11.sp, color = s.subInk)
-            Text(
-                text = "样式 ${s.name}",
-                fontSize = 10.sp,
-                color = s.accent,
-            )
-            Text(
-                text = "导航栏 ${blueprint.nav.track.label} · ${blueprint.nav.destinationCount} 项 · 角标=${if (blueprint.nav.badgeEnabled) "开" else "关"} · 重加载=${if (blueprint.nav.heavyPageLoads) "开" else "关"}",
-                fontSize = 10.sp,
-                color = s.subInk,
-            )
-            Text(text = AuroraPowerArch.stateLine(), fontSize = 10.sp, color = s.subInk)
-        }
-    }
+    AuroraDriverStatusCard(blueprint = blueprint)
 }
 
 /**

@@ -53,6 +53,15 @@ import me.weishu.kernelsu.ui.theme.isInDarkTheme
 private fun frameTabs(): List<String> =
     AuroraNavArch.current().destinations.map { stringResource(it.labelRes) }
 
+/**
+ * 图标索引与标签同源：0=主页(房子) 1=超级用户(盾) 2=功能/模块(四格) 3=设置(齿轮)。
+ * v80 修：此前 FrameIcon 直接用列表下标 i，只读态第 2 项「功能」画成盾牌（超级用户图标），
+ * 最后一项「设置」画成四格；切任何界面风格都会出现「文字已换、图标没换」。
+ */
+@Composable
+private fun frameIcons(): List<Int> =
+    AuroraNavArch.current().destinations.map { it.materialOrdinal }
+
 private data class FrameColors(
     val bg: Color, val bar: Color, val card: Color, val border: Color,
     val inner: Color, val on: Color, val dim: Color, val accent: Color,
@@ -136,6 +145,7 @@ fun NativeMainFrame(
     val c = frameColors()
     val tabs = frameTabs()
     val nav = AuroraNavArch.current()
+    val icons = frameIcons()
     val position = nav.positionOf(selectedPage)
     // 设置页自身已有大标题，框架标题留空避免上下两处「设置」重复
     val frameTitle = if (nav.destinationForPage(selectedPage) == AuroraNavArch.Destination.SETTINGS) ""
@@ -182,7 +192,7 @@ fun NativeMainFrame(
                         contentAlignment = Alignment.Center,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            FrameIcon(index = i, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(18.dp))
+                            FrameIcon(index = icons.getOrElse(i) { 3 }, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             BasicText(
                                 text = label,
@@ -273,6 +283,7 @@ fun ClassicMainFrame(
     val c = frameColors()
     val tabs = frameTabs()
     val nav = AuroraNavArch.current()
+    val icons = frameIcons()
     val position = nav.positionOf(selectedPage)
     // 设置页自身已有大标题，框架标题留空避免上下两处「设置」重复
     val frameTitle = if (nav.destinationForPage(selectedPage) == AuroraNavArch.Destination.SETTINGS) ""
@@ -323,7 +334,7 @@ fun ClassicMainFrame(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            FrameIcon(index = i, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(22.dp))
+                            FrameIcon(index = icons.getOrElse(i) { 3 }, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.height(5.dp))
                             BasicText(
                                 text = label,
@@ -502,6 +513,7 @@ fun GlassMainFrame(
     val c = frameColors()
     val tabs = frameTabs()
     val nav = AuroraNavArch.current()
+    val icons = frameIcons()
     val position = nav.positionOf(selectedPage)
     // 设置页自身已有大标题，框架标题留空避免上下两处「设置」重复
     val frameTitle = if (nav.destinationForPage(selectedPage) == AuroraNavArch.Destination.SETTINGS) ""
@@ -541,7 +553,7 @@ fun GlassMainFrame(
                         contentAlignment = Alignment.Center,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            FrameIcon(index = i, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(16.dp))
+                            FrameIcon(index = icons.getOrElse(i) { 3 }, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             BasicText(
                                 text = label,
@@ -625,6 +637,7 @@ fun CinemaMainFrame(
     val c = frameColors()
     val tabs = frameTabs()
     val nav = AuroraNavArch.current()
+    val icons = frameIcons()
     val position = nav.positionOf(selectedPage)
     // 设置页自身已有大标题，框架标题留空避免上下两处「设置」重复
     val frameTitle = if (nav.destinationForPage(selectedPage) == AuroraNavArch.Destination.SETTINGS) ""
@@ -696,7 +709,7 @@ fun CinemaMainFrame(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            FrameIcon(index = i, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(20.dp))
+                            FrameIcon(index = icons.getOrElse(i) { 3 }, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.height(3.dp))
                             BasicText(
                                 text = label,
@@ -745,6 +758,7 @@ fun CompactMainFrame(
     val c = frameColors()
     val tabs = frameTabs()
     val nav = AuroraNavArch.current()
+    val icons = frameIcons()
     val position = nav.positionOf(selectedPage)
     // 设置页自身已有大标题，框架标题留空避免上下两处「设置」重复
     val frameTitle = if (nav.destinationForPage(selectedPage) == AuroraNavArch.Destination.SETTINGS) ""
@@ -803,7 +817,7 @@ fun CompactMainFrame(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            FrameIcon(index = i, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(19.dp))
+                            FrameIcon(index = icons.getOrElse(i) { 3 }, tint = if (sel) c.accent else c.dim, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.height(3.dp))
                             Box(
                                 Modifier

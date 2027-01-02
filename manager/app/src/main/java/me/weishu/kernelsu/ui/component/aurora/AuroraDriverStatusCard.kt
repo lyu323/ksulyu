@@ -23,9 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.weishu.kernelsu.ui.mvc.AuroraMvcAction
+import me.weishu.kernelsu.ui.mvc.rememberAuroraMvcController
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,15 +41,20 @@ import me.weishu.kernelsu.R
 import top.yukonga.miuix.kmp.basic.TextButton
 
 /**
- * 驱动与授信状态卡：把内核驱动层的信息直接摆到首页，与桌面挂件的 root 三态同源。
+ * 诊断台 + 驱动与授信状态综合卡（v80）。
  *
+ * 传入 blueprint 时即「控制台诊断台」：标题用能力态 headline，状态行并入架构档位，
+ * 展开区同时给出驱动明细与架构/调度契约；主页页头与功能页共用同一实现，不再两处重复。
  * 只读 Natives 与已探测的能力状态，不申请权限、不起服务、不加载任何驱动。
+ * 展开态走 MVC：View 上报 ToggleDetail，状态由 AuroraMvcModel 持有。
  */
 @Composable
-fun AuroraDriverStatusCard() {
+fun AuroraDriverStatusCard(blueprint: AuroraCoreV2.Blueprint? = null) {
     val context = LocalContext.current
     val cap by AuroraRootState.state.collectAsState()
-    var expanded by remember { mutableStateOf(false) }
+    val controller = rememberAuroraMvcController()
+    val mvc by controller.state.collectAsStateWithLifecycle()
+    val expanded = mvc.detailExpanded
     val fg = AuroraTextPrefs.fg()
     val mint = auroraAccentInk()
     val amber = auroraAmberInk()
@@ -93,7 +99,7 @@ fun AuroraDriverStatusCard() {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(R.string.aurora_driver_title),
+                    text = blueprint?.headline ?: stringResource(R.string.aurora_driver_title),
                     fontSize = AuroraTextPrefs.fs(13f),
                     fontWeight = FontWeight.Bold,
                     color = fg,
@@ -103,7 +109,7 @@ fun AuroraDriverStatusCard() {
                     text = if (expanded) "收起" else "详情",
                     fontSize = AuroraTextPrefs.fs(10f),
                     color = mint,
-                    modifier = Modifier.clickable { expanded = !expanded },
+                    modifier = Modifier.clickable { controller.dispatch(AuroraMvcAction.ToggleDetail) },
                 )
             }
             Row(
@@ -121,9 +127,17 @@ fun AuroraDriverStatusCard() {
                     color = stateColor,
                 )
             }
+            if (blueprint != null) {
+                Text(
+                    text = blueprint.statusLine,
+                    fontSize = AuroraTextPrefs.fs(11f),
+                    fontWeight = FontWeight.Bold,
+                    color = fg,
+                )
+            }
             Text(
-                text = if (level == 0) "需要加载匹配 KMI 的 kernelsu.ko 并由内核授信"
-                       else if (level == 1) "临时提权不等于 KSU 授信，超级用户/模块列表可能为空"
+                text = if (level == 0) "需加载匹配 KMI 的 kernelsu.ko 并由内核授信"
+                       else if (level == 1) "临时提权不等于 KSU 授信"
                        else "内核驱动已加载且管理器证书匹配",
                 fontSize = AuroraTextPrefs.fs(10f),
                 color = AuroraTextPrefs.sub(0.62f),
@@ -142,13 +156,49 @@ fun AuroraDriverStatusCard() {
                             Text(v, fontSize = AuroraTextPrefs.fs(10f), fontWeight = FontWeight.Bold, color = fg)
                         }
                     }
+                    if (blueprint != null) {
+                        Box1()
+                        Text(
+                            text = "架构与调度",
+                            fontSize = AuroraTextPrefs.fs(11f),
+                            fontWeight = FontWeight.Bold,
+                            color = mint,
+                        )
+                        Text(
+                            text = "轨道 ${blueprint.trackLabel} · 采样 ${blueprint.directive.intervalMs}ms · ${AuroraPowerArch.current().label}",
+                            fontSize = AuroraTextPrefs.fs(10f),
+                            color = AuroraTextPrefs.sub(0.62f),
+                        )
+                        Text(
+                            text = "样式 ${blueprint.style.name} · 导航栏 ${blueprint.nav.destinationCount} 项",
+                            fontSize = AuroraTextPrefs.fs(10f),
+                            color = AuroraTextPrefs.sub(0.62f),
+                        )
+                        Text(
+                            text = blueprint.nav.summary,
+                            fontSize = AuroraTextPrefs.fs(10f),
+                            color = AuroraTextPrefs.sub(0.62f),
+                        )
+                        Text(
+                            text = AuroraPowerArch.stateLine(),
+                            fontSize = AuroraTextPrefs.fs(10f),
+                            color = AuroraTextPrefs.sub(0.62f),
+                        )
+                    }
                     TextButton(
                         text = "复制驱动诊断",
                         onClick = {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             val text = buildString {
-                                append("KSUYU · 驱动与授信状态\n").append(stateText).append('\n')
+                                append("KSUYU · 控制台诊断台 / 驱动与授信状态\n").append(stateText).append('\n')
                                 detail.forEach { (k, v) -> append(k).append(": ").append(v).append('\n') }
+                                if (blueprint != null) {
+                                    append('\n').append("架构：").append(blueprint.statusLine).append('\n')
+                                    append("轨道 ").append(blueprint.trackLabel)
+                                        .append(" · 采样 ").append(blueprint.directive.intervalMs).append("ms\n")
+                                    append(blueprint.nav.summary).append('\n')
+                                    append(AuroraPowerArch.stateLine()).append('\n')
+                                }
                             }
                             cm.setPrimaryClip(ClipData.newPlainText("KSUYU driver", text))
                             Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()

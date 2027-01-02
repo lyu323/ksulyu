@@ -95,7 +95,7 @@ fun FeaturePager(
                         "kernel" -> {
                             AuroraUpstreamCard(actions = actions)
                             AuroraLkmLocalCard()
-                            AuroraDriverStatusCard()
+                            AuroraDriverStatusCard(blueprint)
                         }
                     }
                 }
