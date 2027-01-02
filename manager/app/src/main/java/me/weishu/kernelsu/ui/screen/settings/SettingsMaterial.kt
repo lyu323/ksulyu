@@ -65,6 +65,9 @@ import me.weishu.kernelsu.ui.component.material.SendLogBottomSheet
 import me.weishu.kernelsu.ui.component.material.SnackBarHost
 import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
 import me.weishu.kernelsu.ui.component.uninstalldialog.UninstallDialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.weishu.kernelsu.ui.mvc.AuroraMvcAction
+import me.weishu.kernelsu.ui.mvc.rememberAuroraMvcController
 
 /**
  * @author weishu
@@ -164,6 +167,10 @@ fun SettingPagerMaterial(
                 }
             )
 
+            // MVC：背景下拉的选中态来自 Model，选择动作上报 Controller
+            val mvcController = rememberAuroraMvcController()
+            val mvc by mvcController.state.collectAsStateWithLifecycle()
+
             val bgContext = LocalContext.current
             val bgPicker = rememberLauncherForActivityResult(
                 ActivityResultContracts.GetContent()
@@ -175,7 +182,7 @@ fun SettingPagerMaterial(
                         )
                     }
                     actions.onSetAuroraBgImage(uri.toString())
-                    actions.onSetAuroraBgStyle(4) // STYLE_IMAGE
+                    mvcController.dispatch(AuroraMvcAction.SelectStyle(4)) // STYLE_IMAGE
                 }
             }
             SegmentedColumn(
@@ -205,12 +212,12 @@ fun SettingPagerMaterial(
 
 
                             ),
-                            selectedIndex = uiState.auroraBgStyle,
+                            selectedIndex = mvc.styleIndex,
                             onItemSelected = { idx ->
                                 if (idx == 4) {
                                     bgPicker.launch("image/*")
                                 } else {
-                                    actions.onSetAuroraBgStyle(idx)
+                                    mvcController.dispatch(AuroraMvcAction.SelectStyle(idx))
                                 }
                             }
                         )
@@ -219,7 +226,7 @@ fun SettingPagerMaterial(
                         SegmentedListItem(
                             onClick = {
                                 actions.onSetAuroraBgImage("")
-                                actions.onSetAuroraBgStyle(0)
+                                mvcController.dispatch(AuroraMvcAction.SelectStyle(0))
                             },
                             headlineContent = { Text(stringResource(id = R.string.aurora_bg_reset)) },
                             supportingContent = { Text(stringResource(id = R.string.aurora_bg_reset_summary)) },

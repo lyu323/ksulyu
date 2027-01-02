@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +22,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.weishu.kernelsu.ui.mvc.AuroraMvcAction
+import me.weishu.kernelsu.ui.mvc.rememberAuroraMvcController
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
@@ -49,13 +49,16 @@ object AuroraShellV2 {
 @Composable
 fun AuroraV2Header(blueprint: AuroraCoreV2.Blueprint) {
     val s = blueprint.style
-    var expanded by remember { mutableStateOf(false) }
+    // MVC：View 只观察 Controller 交还的 Model 状态，点击上报 Action，不自持业务状态
+    val controller = rememberAuroraMvcController()
+    val mvc by controller.state.collectAsStateWithLifecycle()
+    val expanded = mvc.detailExpanded
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(AuroraShellV2.SHAPE)
             .background(Brush.verticalGradient(listOf(s.cardTop, s.cardBottom)))
-            .clickable { expanded = !expanded }
+            .clickable { controller.dispatch(AuroraMvcAction.ToggleDetail) }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

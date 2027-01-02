@@ -28,6 +28,9 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraSplashController
 import me.weishu.kernelsu.ui.component.aurora.liquidGlass
 import me.weishu.kernelsu.ui.component.aurora.AuroraUiStyle
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackgroundPrefs
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.weishu.kernelsu.ui.mvc.AuroraMvcAction
+import me.weishu.kernelsu.ui.mvc.rememberAuroraMvcController
 import me.weishu.kernelsu.ui.component.aurora.AuroraBackdrop
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailCenterObstructionStart
 import me.weishu.kernelsu.ui.component.bottombar.LocalRailTitleAlpha
@@ -69,6 +72,10 @@ fun SettingPagerMiuix(
     val showUninstallDialog = rememberSaveable { mutableStateOf(false) }
     val showSendLogDialog = rememberSaveable { mutableStateOf(false) }
 
+    // MVC：背景下拉的选中态来自 Model，选择动作上报 Controller
+    val mvcController = rememberAuroraMvcController()
+    val mvc by mvcController.state.collectAsStateWithLifecycle()
+
     val bgContext = LocalContext.current
     val bgPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
@@ -80,7 +87,7 @@ fun SettingPagerMiuix(
                 )
             }
             actions.onSetAuroraBgImage(uri.toString())
-            actions.onSetAuroraBgStyle(AuroraBackgroundPrefs.STYLE_IMAGE)
+            mvcController.dispatch(AuroraMvcAction.SelectStyle(AuroraBackgroundPrefs.STYLE_IMAGE))
         }
     }
 
@@ -169,12 +176,13 @@ fun SettingPagerMiuix(
 
 
                             ),
-                            selectedIndex = uiState.auroraBgStyle,
+                            selectedIndex = mvc.styleIndex,
                             onSelectedIndexChange = { idx ->
                                 if (idx == AuroraBackgroundPrefs.STYLE_IMAGE) {
+                                    // View 只接收输入：自定义图片走系统相册，选完由 Controller 落库
                                     bgPicker.launch("image/*")
                                 } else {
-                                    actions.onSetAuroraBgStyle(idx)
+                                    mvcController.dispatch(AuroraMvcAction.SelectStyle(idx))
                                 }
                             }
                         )
@@ -183,7 +191,7 @@ fun SettingPagerMiuix(
                             summary = stringResource(id = R.string.aurora_bg_reset_summary),
                             onClick = {
                                 actions.onSetAuroraBgImage("")
-                                actions.onSetAuroraBgStyle(0)
+                                mvcController.dispatch(AuroraMvcAction.SelectStyle(0))
                             }
                         )
                     }
