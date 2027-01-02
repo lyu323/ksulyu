@@ -80,7 +80,6 @@ import me.weishu.kernelsu.ui.component.material.expressiveTopAppBarColors
 import me.weishu.kernelsu.ui.component.rebootlistpopup.RebootListPopup
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.component.aurora.AuroraDriverStatusCard
-import me.weishu.kernelsu.ui.component.aurora.AuroraNavArch
 
 @Composable
 fun HomePagerMaterial(
@@ -152,10 +151,7 @@ fun HomePagerMaterial(
             AuroraRepoCard(state = state, actions = actions)
             AuroraExtrasCard(actions = actions)
             AuroraQuickActionsCard(actions = actions)
-            // v81：仓库/官方直达整合卡归「功能」页；root 态无 FEATURE 目的地时挂回主页
-            if (!AuroraNavArch.current().hasFeature) {
-                AuroraFeatureResourcesCard(actions = actions)
-            }
+            // v82：整合卡已并入上方「仓库与更新」卡，无需回挂
             SupportLinks(onOpenUrl = actions.onOpenUrl)
             Spacer(
                 Modifier.height(

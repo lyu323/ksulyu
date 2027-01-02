@@ -410,6 +410,14 @@ fun AuroraRepoCard(state: HomeUiState, actions: HomeActions) {
                 summary = stringResource(R.string.aurora_upstream_updates_summary),
                 onClick = { actions.onOpenUrl(UPSTREAM_RELEASES) },
             )
+            // v82：功能区整合卡的 4 项并入此处；其余三项与本卡已有行重复
+            // （检查仓库更新 / 我的 Release / 检查上游版本），只补唯一不重复的模块仓库入口
+            AuroraActionRow(
+                icon = Icons.Rounded.ViewCarousel,
+                title = stringResource(R.string.aurora_builtin_open_repo),
+                summary = stringResource(R.string.aurora_builtin_open_repo_summary),
+                onClick = { actions.onNavigate(Route.ModuleRepo) },
+            )
         }
     }
 }
@@ -533,42 +541,6 @@ private fun AuroraQuickTile(
         AuroraIconTile(icon, title, tint = accent, size = 32.dp)
         Spacer(Modifier.width(8.dp))
         Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-    }
-}
-
-/**
- * v81 功能区整合卡：把主页「更多功能」里三项仓库/官方直达，与「打开模块仓库」
- * 合并到「功能」页一处，主页不再散落这些入口。无大标题、无副标题，减少文字密度。
- */
-@Composable
-fun AuroraFeatureResourcesCard(actions: HomeActions) {
-    AuroraGlassCard(contentPadding = 8.dp) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            AuroraActionRow(
-                icon = Icons.Rounded.SystemUpdate,
-                title = stringResource(R.string.aurora_extras_check_update),
-                summary = REPO_RELEASES,
-                onClick = actions.onCheckRepoUpdate,
-            )
-            AuroraActionRow(
-                icon = Icons.Rounded.CheckCircleOutline,
-                title = stringResource(R.string.aurora_extras_open_release),
-                summary = REPO_RELEASES,
-                onClick = { actions.onOpenUrl(REPO_RELEASES) },
-            )
-            AuroraActionRow(
-                icon = Icons.Rounded.Description,
-                title = stringResource(R.string.aurora_extras_upstream),
-                summary = UPSTREAM_RELEASES,
-                onClick = { actions.onOpenUrl(UPSTREAM_RELEASES) },
-            )
-            AuroraActionRow(
-                icon = Icons.Rounded.ViewCarousel,
-                title = stringResource(R.string.aurora_builtin_open_repo),
-                summary = stringResource(R.string.aurora_builtin_open_repo_summary),
-                onClick = { actions.onNavigate(Route.ModuleRepo) },
-            )
-        }
     }
 }
 

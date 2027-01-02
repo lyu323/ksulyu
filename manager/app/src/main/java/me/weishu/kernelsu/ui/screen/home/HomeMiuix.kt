@@ -218,11 +218,7 @@ fun HomePagerMiuix(
                                     AuroraInfoCard(state = state)
                                     AuroraRepoCard(state = state, actions = actions)
                                     AuroraExtrasCard(actions = actions)
-                                    // v81：仓库/官方直达整合卡归「功能」页；
-                                    // root 态无 FEATURE 目的地，需挂回主页否则 4 个入口全丢
-                                    if (!blueprint.nav.hasFeature) {
-                                        AuroraFeatureResourcesCard(actions = actions)
-                                    }
+                                    // v82：整合卡已并入上方「仓库与更新」卡，无需回挂
                                     AuroraLkmAssetsCard(actions = actions)
                                     SupportLinks(
                                         onOpenUrl = actions.onOpenUrl,

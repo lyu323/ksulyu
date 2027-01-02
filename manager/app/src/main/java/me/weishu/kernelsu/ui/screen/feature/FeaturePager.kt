@@ -31,7 +31,6 @@ import me.weishu.kernelsu.ui.component.aurora.AuroraRootState
 import me.weishu.kernelsu.ui.component.aurora.AuroraShizukuCard
 import me.weishu.kernelsu.ui.component.aurora.AuroraV2Deck
 import me.weishu.kernelsu.ui.navigation3.Navigator
-import me.weishu.kernelsu.ui.screen.home.AuroraFeatureResourcesCard
 import me.weishu.kernelsu.ui.screen.home.AuroraUpstreamCard
 import me.weishu.kernelsu.ui.screen.home.HomeActions
 import me.weishu.kernelsu.ui.theme.isInDarkTheme
@@ -95,9 +94,8 @@ fun FeaturePager(
                         "kernel" -> {
                             AuroraUpstreamCard(actions = actions)
                             AuroraLkmLocalCard()
-                            // v81：功能区诊断台删除（主页「状态」卡已有），
-                            // 改挂仓库/官方直达整合卡
-                            AuroraFeatureResourcesCard(actions = actions)
+                            // v82：仓库/官方直达整合卡已并入主页「仓库与更新」，
+                            // 重复项不保留，功能页不再有这张卡
                         }
                     }
                 }
