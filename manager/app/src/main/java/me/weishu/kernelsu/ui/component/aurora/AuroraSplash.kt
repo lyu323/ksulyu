@@ -582,11 +582,6 @@ private fun SplashFlyInText(replayToken: Int, accent: Color, dark: Boolean) {
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.6.sp,
-                            shadow = Shadow(
-                                color = accent.copy(alpha = 0.55f),
-                                offset = Offset.Zero,
-                                blurRadius = 18f,
-                            ),
                         ),
                     )
                 }
@@ -1676,11 +1671,6 @@ private fun DespairLine(master: State<Float>, glow: Brush, accent: Color, count:
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.sp,
-                    shadow = Shadow(
-                        color = accent.copy(alpha = 0.55f),
-                        offset = Offset.Zero,
-                        blurRadius = 22f,
-                    ),
                 ),
             )
         }

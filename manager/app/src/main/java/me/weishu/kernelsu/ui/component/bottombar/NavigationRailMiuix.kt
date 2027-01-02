@@ -130,15 +130,15 @@ internal fun NavigationRailMiuix(
             }
         }
         GlassNavigationRail(
-            items = BottomBarDestination.entries.mapIndexed { index, destination ->
+            items = navPolicy.destinations.map { d ->
                 GlassNavigationItem(
-                    icon = destination.icon,
-                    label = stringResource(destination.label),
-                    badge = rememberNavigationBadge(index, badgeState),
+                    icon = BottomBarDestination.entries[d.miuixOrdinal].icon,
+                    label = stringResource(d.labelRes),
+                    badge = rememberNavigationBadge(d.badgeIndex, badgeState),
                 )
             },
-            selectedIndex = mainState.selectedPage,
-            onSelect = { mainState.animateToPage(it) },
+            selectedIndex = navPolicy.positionOf(mainState.selectedPage),
+            onSelect = { mainState.animateToPage(navPolicy.pageAt(it)) },
             backdrop = backdrop,
             modifier = Modifier.windowInsetsPadding(miuixSafeInsets()),
             defaultWindowInsetsPadding = false,

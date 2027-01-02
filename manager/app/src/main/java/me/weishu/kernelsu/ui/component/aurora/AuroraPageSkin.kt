@@ -548,7 +548,6 @@ fun AuroraStaticBackdrop(modifier: Modifier = Modifier, phase: Float = 0.34f) {
     val dark = isInDarkTheme()
     val style = AuroraBackgroundPrefs.style
     val uri = AuroraBackgroundPrefs.imageUri
-    val dim = AuroraBackgroundPrefs.dim.coerceIn(0, 70) / 100f
     val p = palette(style, dark)
     val context = LocalContext.current
     val bitmap by produceState<ImageBitmap?>(initialValue = AuroraImageCache.get(uri), key1 = uri) {
@@ -584,45 +583,13 @@ fun AuroraStaticBackdrop(modifier: Modifier = Modifier, phase: Float = 0.34f) {
         }
         val currentBitmap = bitmap
         if (style == AuroraBackgroundPrefs.STYLE_IMAGE && currentBitmap != null) {
-            val blurDp = AuroraBackgroundPrefs.frostBlurDp()
-            if (blurDp > 0f) {
-                // 模糊底：把所有细节先化开，得到"隔着一层玻璃"的柔和质感，不再直刺眼睛
-                Image(
-                    bitmap = currentBitmap,
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize().blur(blurDp.dp),
-                    contentScale = ContentScale.Crop,
-                )
-                // 清晰层：低不透明度叠回去，保留壁纸轮廓与主体，不会糊成一片
-                Image(
-                    bitmap = currentBitmap,
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize().graphicsLayer {
-                        alpha = AuroraBackgroundPrefs.frostClarity()
-                    },
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                Image(
-                    bitmap = currentBitmap,
-                    contentDescription = null,
-                    modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            }
-            val glassAlpha = (dim + AuroraBackgroundPrefs.frostVeil()).coerceAtMost(0.62f)
-            Canvas(modifier = Modifier.matchParentSize()) {
-                // 中性深蓝玻璃蒙层：竖向渐变，上浅下深，文字仍可读
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        listOf(
-                            Color(0xFF0B1420).copy(alpha = glassAlpha * 0.72f),
-                            Color(0xFF0B1420).copy(alpha = glassAlpha),
-                            Color(0xFF0B1420).copy(alpha = glassAlpha * 0.86f),
-                        )
-                    )
-                )
-            }
+            // 暗雾 / 模糊副本已移除：自定义背景原样清晰显示，不再叠深蓝渐变蒙层
+            Image(
+                bitmap = currentBitmap,
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+            )
         }
     }
 }

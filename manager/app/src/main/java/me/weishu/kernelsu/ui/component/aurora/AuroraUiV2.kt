@@ -139,7 +139,7 @@ object AuroraUiV2 {
             appendLine("  ${it.name}：${it.desc}")
             appendLine("    底 ${it.baseTop} → ${it.baseBottom} · 卡 ${it.cardTop} → ${it.cardBottom} · 描边 ${it.rim}")
         }
-        appendLine("  root 后网格 / 无 root 同心弧；卡片左侧强调竖条；顶部 3dp 能力色带")
+        appendLine("  无几何层 / 无柔光 / 无圈；仅纯色渐变底 + 顶部 3dp 能力色带")
         appendLine("  明度跟随系统深色/浅色主题，避免深底深字或浅底浅字不可读")
         if (root != null) appendLine("本机解析：${forRoot(root).name}（深色主题示例）")
         appendLine("说明：视觉层为真实渲染组件，不是策略文本；真机观感仍需用户确认")
@@ -156,39 +156,6 @@ fun AuroraV2Backdrop(modifier: Modifier = Modifier) {
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(s.baseTop, s.base, s.baseBottom)))
     ) {
-        // 几何层：root 走等距网格，无 root 走柔光同心弧，两者肉眼可辨
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            if (cap.root) {
-                val step = 56.dp.toPx()
-                var x = 0f
-                while (x <= size.width) {
-                    drawLine(s.grid, Offset(x, 0f), Offset(x, size.height), 1f)
-                    x += step
-                }
-                var y = 0f
-                while (y <= size.height) {
-                    drawLine(s.grid, Offset(0f, y), Offset(size.width, y), 1f)
-                    y += step
-                }
-            } else {
-                val c = Offset(size.width * 0.78f, size.height * 0.18f)
-                for (r in listOf(0.35f, 0.62f, 0.95f, 1.32f)) {
-                    drawCircle(color = s.grid, radius = size.width * r, center = c)
-                }
-            }
-        }
-        // 大面积柔光：中心与半径按实际尺寸计算，避免固定像素在不同分辨率上偏到边角
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(s.accent.copy(alpha = if (cap.root) 0.10f else 0.06f), Color.Transparent),
-                    center = Offset(size.width * 0.78f, size.height * 0.12f),
-                    radius = size.width * 1.35f,
-                ),
-                center = Offset(size.width * 0.78f, size.height * 0.12f),
-                radius = size.width * 1.35f,
-            )
-        }
         // 顶部能力色带：一眼区分当前是内核态还是只读态
         Box(
             modifier = Modifier

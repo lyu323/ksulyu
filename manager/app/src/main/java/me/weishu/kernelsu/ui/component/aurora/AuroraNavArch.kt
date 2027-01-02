@@ -1,86 +1,126 @@
 package me.weishu.kernelsu.ui.component.aurora
 
 import me.weishu.kernelsu.Natives
+import me.weishu.kernelsu.R
 
 /**
- * v64 双轨导航栏架构：root 权限与无 root 权限都必须有可用导航栏。
+ * v68 双轨导航 + 目的地自动分配。
  *
- * 真因（v63 及之前）：BottomBarMiuix / BottomBarMaterial 在 !isFullFeatured 时
- * 直接 return；MainActivity 的 glassRailState / materialRailState 又要求
- * isFullFeatured 才创建；userScrollEnabled 同时被关掉。于是无 root 时
- * 底栏不渲染、侧栏不渲染、pager 手势也禁用 —— 用户完全无法切页。
+ * 用户要求：无 root 的导航栏是「主页 / 功能 / 设置」，且哪个目的地承载哪些功能
+ * 由架构自动分配，不在各页面里手写。
  *
- * 本层是真实执行契约：MainActivity、四个导航栏 Composable、两个重 Pager
- * 都读同一份 Policy，避免「导航栏有了但页面加载策略没跟上」。
+ * 实现：Destination 是唯一事实来源，带真实 pageIndex、标签资源、两套图标索引与
+ * 角标索引；Policy.destinations 由能力轨道给出，四个导航栏组件、MainActivity 的
+ * pager 分派、首页/功能页的分区归属全部读它。
  *
- * 纯逻辑：不持有 Context、不执行 shell、不联网、不启动协程、不引入新依赖。
+ * HOME 拿「授权路径 / 实时硬件」这类主页分区，其余分区自动归入 FEATURE；
+ * root 态没有 FEATURE 目的地，首页仍拿全部（不改动 root 后的既有体验）。
  */
 object AuroraNavArch {
 
-    enum class Track(val label: String, val note: String) {
-        KERNEL("内核态导航", "root 后：4 项全开 + 角标 + 重量级页面预加载"),
-        READ_ONLY("只读态导航", "无 root：4 项全开 + 无角标 + 跳过应用列表等昂贵加载"),
+    enum class Destination(
+        /** 真实 pager pageIndex，导航栏点击与 pager 分派共用。 */
+        val pageIndex: Int,
+        val labelRes: Int,
+        /** Miuix / Material 两套图标表的索引，避免策略层依赖具体 UI 组件。 */
+        val miuixOrdinal: Int,
+        val materialOrdinal: Int,
+        /** 角标使用的真实 ordinal；-1 表示无角标。 */
+        val badgeIndex: Int,
+        val note: String,
+    ) {
+        HOME(0, R.string.home, 0, 0, -1, "主页：能力、硬件快照与授权引导"),
+        FEATURE(1, R.string.aurora_nav_feature, 2, 2, -1, "功能：首页分区按规则自动归入此页"),
+        SUPERUSER(1, R.string.superuser, 1, 1, 1, "超级用户（仅内核态）"),
+        MODULE(2, R.string.module, 2, 2, 2, "模块（仅内核态）"),
+        SETTINGS(3, R.string.settings, 3, 3, -1, "设置"),
     }
+
+    enum class Track(val label: String, val note: String) {
+        KERNEL("内核态导航", "4 项 + 角标 + 重量级页面加载"),
+        READ_ONLY("只读态导航", "主页 / 功能 / 设置 3 项，功能页自动承接首页分区"),
+    }
+
+    private val ROOT_DESTINATIONS = listOf(
+        Destination.HOME, Destination.SUPERUSER, Destination.MODULE, Destination.SETTINGS,
+    )
+    private val READ_ONLY_DESTINATIONS = listOf(
+        Destination.HOME, Destination.FEATURE, Destination.SETTINGS,
+    )
+
+    /**
+     * v70 分配规则（用户明确要求）：所有功能卡都在主页，一个不留在「功能」页。
+     * 只读态的 FEATURE 目的地保留为「分区索引 + 一键跳主页对应位置」，
+     * 既满足三栏导航，又满足「画圈的都搬到主页」。
+     */
+    private val PINNED_HOME_CARDS = emptyList<String>()
 
     data class Policy(
         val track: Track,
-        /** 目的地数量：两条轨道一致，保证 root / 无 root 都能切到全部 4 页。 */
-        val destinationCount: Int,
-        val barVisible: Boolean,
-        val railStateEnabled: Boolean,
+        val destinations: List<Destination>,
+        val barVisible: Boolean = true,
+        val railStateEnabled: Boolean = true,
         val badgeEnabled: Boolean,
         val pagerGestureEnabled: Boolean,
-        /** 超级用户 / 模块页的昂贵加载：只读态跳过，避免一进页面就扫全量应用列表。 */
         val heavyPageLoads: Boolean,
-        val badgeStateHint: String,
     ) {
-        val summary: String get() =
-            "${track.label} · $destinationCount 项 · 角标=${badgeEnabled} · 手势=${pagerGestureEnabled} · 重加载=${heavyPageLoads}"
-    }
+        /** 真实 pageIndex 列表，与 destinations 一一对应。 */
+        val pages: List<Int> get() = destinations.map { it.pageIndex }
+        val destinationCount: Int get() = destinations.size
+        val hasFeature: Boolean get() = destinations.contains(Destination.FEATURE)
 
-    private const val DESTINATIONS = 4
+        /** 自动分配：主页拿全部功能分区（v70）。 */
+        fun homeSlots(all: List<String>): List<String> = all
+
+        /** 「功能」页拿同一份分区作为索引条目，不再渲染任何功能卡。 */
+        fun featureSlots(all: List<String>): List<String> = if (hasFeature) all else emptyList()
+
+        fun pinnedHomeCards(): List<String> = PINNED_HOME_CARDS
+
+        fun pageAt(position: Int): Int = destinations.getOrElse(position) { Destination.HOME }.pageIndex
+        fun positionOf(page: Int): Int = destinations.indexOfFirst { it.pageIndex == page }.coerceAtLeast(0)
+        fun destinationForPage(page: Int): Destination? = destinations.firstOrNull { it.pageIndex == page }
+
+        val summary: String get() =
+            "${track.label} · ${destinations.joinToString("/") { it.name }} · ${destinations.size} 项 · 角标=${badgeEnabled}"
+    }
 
     fun forRoot(root: Boolean): Policy = if (root) Policy(
         track = Track.KERNEL,
-        destinationCount = DESTINATIONS,
-        barVisible = true,
-        railStateEnabled = true,
+        destinations = ROOT_DESTINATIONS,
         badgeEnabled = true,
         pagerGestureEnabled = true,
         heavyPageLoads = true,
-        badgeStateHint = "超级用户 / 模块角标读内核 allowlist 与模块状态",
     ) else Policy(
         track = Track.READ_ONLY,
-        destinationCount = DESTINATIONS,
-        barVisible = true,
-        railStateEnabled = true,
+        destinations = READ_ONLY_DESTINATIONS,
         badgeEnabled = false,
-        pagerGestureEnabled = true,
+        // page 2 是模块页，只读态不展示；关横滑避免滑进空白页
+        pagerGestureEnabled = false,
         heavyPageLoads = false,
-        badgeStateHint = "只读态不读 allowlist、不跑角标 IO，角标恒为空",
     )
 
-    /** 当前能力对应的策略：以 Natives 内核态判定为准，避免依赖可能尚未刷新的 StateFlow。 */
     fun current(): Policy = forRoot(Natives.isFullFeatured())
-
-    /** 页面加载纯判定，供 SuperUserPager / ModulePager 起加载前过门。 */
     fun allowHeavyPageLoads(): Boolean = current().heavyPageLoads
 
     fun report(root: Boolean? = null): String = buildString {
-        appendLine("===== 双轨导航栏架构（v64）=====")
-        appendLine("规则：无论 root / 无 root，导航栏都必须存在且可切换全部 4 个目的地")
+        appendLine("===== 双轨导航与目的地分配（v68）=====")
         Track.values().forEach {
             val p = forRoot(it == Track.KERNEL)
             appendLine("  ${it.label}：${p.summary}")
-            appendLine("    ${p.badgeStateHint}")
             appendLine("    ${it.note}")
         }
-        appendLine("-- 真实接入点 --")
-        appendLine("  MainActivity → railStateEnabled / pagerGestureEnabled / badgeEnabled")
-        appendLine("  BottomBarMiuix / BottomBarMaterial / NavigationRailMiuix / NavigationRailMaterial → barVisible / badgeEnabled")
-        appendLine("  SuperUserPager / ModulePager → heavyPageLoads")
-        appendLine("  AuroraCoreV2.Blueprint / 完整诊断 / 设计页 → 策略报告")
-        if (root != null) appendLine("本机策略：${forRoot(root).summary}")
-        appendLine("说明：角标关闭属只读轨道性能策略，不是功能缺失；真机导航栏观感仍需用户确认")
+        Destination.values().forEach {
+            appendLine("  ${it.name} → page ${it.pageIndex} · badge=${it.badgeIndex} · ${it.note}")
+        }
+        appendLine("自动分配 v70：全部功能分区归主页，FEATURE 只做分区索引 + 一键跳转")
+        appendLine("  驱动与授信状态 / 核心状态 / 资源与说明 / 仓库与更新 等全部在主页")
+        appendLine("  FEATURE 页不重复渲染卡片，点击索引 → 回主页并滚到对应分区")
+        appendLine("  内核态无 FEATURE 目的地，布局与 v68 一致")
+        appendLine("-- 接入 --")
+        appendLine("  四个导航栏组件 → destinations（标签 / 图标 / 角标 / pageIndex）")
+        appendLine("  MainActivity pager → destinationForPage() 决定渲染 FeaturePager 还是 SuperUserPager")
+        appendLine("  AuroraMainViewModel → homeSlots / featureSlots 下发给两页")
+        if (root != null) appendLine("本机：${forRoot(root).summary}")
     }
 }

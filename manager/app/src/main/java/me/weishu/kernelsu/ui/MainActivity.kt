@@ -106,6 +106,7 @@ import me.weishu.kernelsu.ui.screen.colorpalette.ColorPaletteScreen
 import me.weishu.kernelsu.ui.screen.executemoduleaction.ExecuteModuleActionScreen
 import me.weishu.kernelsu.ui.screen.flash.FlashScreen
 import me.weishu.kernelsu.ui.screen.home.HomePager
+import me.weishu.kernelsu.ui.screen.feature.FeaturePager
 import me.weishu.kernelsu.ui.screen.install.InstallScreen
 import me.weishu.kernelsu.ui.screen.module.ModulePager
 import me.weishu.kernelsu.ui.screen.modulerepo.ModuleRepoDetailScreen
@@ -542,7 +543,8 @@ fun MainScreen(
                     // 4 页常驻会让每页的背景层/模糊副本/列表同时处于组合中，
                     // 滚动与切页争抢主线程；保留前后各 1 页预组合即可顺滑切换。
                     // v65：预组合页数由电源态决定，息屏/后台为 0，省掉一整页组合与绘制
-                    beyondViewportPageCount = if (contentReady) AuroraPowerArch.beyondPageCount() else 0,
+                    beyondViewportPageCount = if (contentReady && navPolicy.pagerGestureEnabled)
+                        AuroraPowerArch.beyondPageCount() else 0,
                     overscrollEffect = null,
                     userScrollEnabled = userScrollEnabled && !interceptPagerGestures && !AuroraUiStyle.isNewFrame,
                     pageNestedScrollConnection = if (interceptPagerGestures) {
@@ -559,8 +561,16 @@ fun MainScreen(
                     MainPagerPage(page, uiMode, railAnimating) {
                         when (page) {
                             0 -> if (contentReady || isCurrentPage) HomePager(navController, bottomInnerPadding, isCurrentPage)
-                            1 -> if (contentReady || isCurrentPage) SuperUserPager(navController, bottomInnerPadding, isCurrentPage)
-                            2 -> if (contentReady || isCurrentPage) ModulePager(bottomInnerPadding, isCurrentPage, moduleViewModel)
+                            1 -> if (contentReady || isCurrentPage) {
+                                if (navPolicy.destinationForPage(1) == AuroraNavArch.Destination.FEATURE) {
+                                    FeaturePager(bottomInnerPadding, isCurrentPage)
+                                } else {
+                                    SuperUserPager(navController, bottomInnerPadding, isCurrentPage)
+                                }
+                            }
+                            2 -> if ((contentReady || isCurrentPage) && navPolicy.destinationForPage(2) != null) {
+                                ModulePager(bottomInnerPadding, isCurrentPage, moduleViewModel)
+                            }
                             3 -> if (contentReady || isCurrentPage) SettingPager(navController, bottomInnerPadding, isCurrentPage)
                         }
                     }

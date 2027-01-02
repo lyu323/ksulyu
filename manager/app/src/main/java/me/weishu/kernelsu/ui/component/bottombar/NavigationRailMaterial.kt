@@ -70,12 +70,14 @@ internal fun NavigationRailMaterial(
     val navPolicy = AuroraNavArch.forRoot(Natives.isFullFeatured())
     val badgeState = if (navPolicy.badgeEnabled) navigationBadge else NavigationBadgeState()
 
-    val items = listOf(
+    val all = listOf(
         Triple(R.string.home, Icons.Filled.Home, Icons.Outlined.Home),
         Triple(R.string.superuser, Icons.Filled.Shield, Icons.Outlined.Shield),
         Triple(R.string.module, Icons.Filled.Extension, Icons.Outlined.Extension),
         Triple(R.string.settings, Icons.Filled.Settings, Icons.Outlined.Settings)
     )
+    val destinations = navPolicy.destinations
+    val items = destinations.map { all[it.materialOrdinal] }
 
     val scope = rememberCoroutineScope()
     val expanded = state.targetValue == WideNavigationRailValue.Expanded
@@ -109,24 +111,25 @@ internal fun NavigationRailMaterial(
             }
         },
     ) {
-        items.forEachIndexed { index, (label, selectedIcon, unselectedIcon) ->
-            val selected = mainPagerState.selectedPage == index
+        items.forEachIndexed { index, (_, selectedIcon, unselectedIcon) ->
+            val realPage = destinations[index].pageIndex
+            val selected = mainPagerState.selectedPage == realPage
             WideNavigationRailItem(
                 railExpanded = expanded,
                 selected = selected,
                 onClick = {
                     if (!selected) {
-                        mainPagerState.animateToPage(index)
+                        mainPagerState.animateToPage(realPage)
                     }
                 },
                 icon = {
                     NavigationIconWithBadge(
                         icon = if (selected) selectedIcon else unselectedIcon,
-                        contentDescription = stringResource(label),
-                        badge = badgeFor(index, badgeState),
+                        contentDescription = stringResource(destinations[index].labelRes),
+                        badge = badgeFor(destinations[index].badgeIndex, badgeState),
                     )
                 },
-                label = { Text(stringResource(label)) }
+                label = { Text(stringResource(destinations[index].labelRes)) }
             )
         }
     }

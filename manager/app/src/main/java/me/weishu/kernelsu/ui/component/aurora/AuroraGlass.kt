@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -67,34 +66,8 @@ fun AuroraBackdrop(modifier: Modifier = Modifier) {
  */
 @Composable
 fun AuroraFrostVeil(modifier: Modifier = Modifier) {
-    val dark = isInDarkTheme()
-    val f = AuroraBackgroundPrefs.glassAlphaFactor()
-    Box(modifier = modifier) {
-        if (!AuroraBackgroundPrefs.perfMode) {
-            val boost = when (AuroraBackgroundPrefs.frost) { 0 -> 1.0f; 2 -> 1.75f; else -> 1.35f }
-            AuroraStaticBackdrop(
-                Modifier
-                    .matchParentSize()
-                    .blur(18.dp)
-                    .graphicsLayer { alpha = (0.24f * f * boost).coerceIn(0.14f, 0.46f) }
-            )
-        }
-        // 柔化用中性深色而非纯白：浅色模式不再整体泛白
-        val veil = Color(0xFF0B1420)
-        Box(
-            Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            veil.copy(alpha = (0.07f * f).coerceAtLeast(0.030f)),
-                            Color.Transparent,
-                            veil.copy(alpha = (0.09f * f).coerceAtLeast(0.038f)),
-                        )
-                    )
-                )
-        )
-    }
+    // 已移除暗雾蒙层与模糊壁纸副本：自定义背景保持清晰，不再叠灰雾。
+    Box(modifier = modifier)
 }
 
 /** 玻璃卡/按钮统一的渐变底：按主题参数缓存 Brush，滚动时不再反复分配。 */
